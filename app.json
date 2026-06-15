@@ -74,8 +74,21 @@
       "expo-font",
       "expo-asset",
       "expo-splash-screen",
-      "@react-native-google-signin/google-signin",
-      "expo-secure-store"
+      [
+        "@react-native-google-signin/google-signin",
+        {
+          "iosUrlScheme": "com.googleusercontent.apps.1234567890-abcdefg"
+        }
+      ],
+      "expo-secure-store",
+      [
+        "expo-build-properties",
+        {
+          "ios": {
+            "deploymentTarget": "16.4"
+          }
+        }
+      ]
     ],
     "extra": {
       "eas": {
