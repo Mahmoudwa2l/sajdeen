@@ -1,0 +1,73 @@
+import React, { createContext, useContext, useState, useEffect } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { lightColors, darkColors, themePalettes } from './colors';
+
+const THEME_KEY = '@sajdeen_theme';
+const THEME_ID_KEY = '@sajdeen_theme_id';
+
+const ThemeContext = createContext({
+  isDark: false,
+  colors: lightColors,
+  themeId: 'default',
+  toggleTheme: () => {},
+  setThemeId: () => {},
+});
+
+export const ThemeProvider = ({ children }) => {
+  const [isDark, setIsDark] = useState(false);
+  const [themeId, setThemeIdState] = useState('default');
+
+  useEffect(() => {
+    loadTheme();
+  }, []);
+
+  const loadTheme = async () => {
+    try {
+      const savedDark = await AsyncStorage.getItem(THEME_KEY);
+      const savedId = await AsyncStorage.getItem(THEME_ID_KEY);
+      if (savedDark !== null) {
+        setIsDark(savedDark === 'dark');
+      }
+      if (savedId !== null) {
+        setThemeIdState(savedId);
+      }
+    } catch (e) {
+      // ignore
+    }
+  };
+
+  const toggleTheme = async () => {
+    const newValue = !isDark;
+    setIsDark(newValue);
+    try {
+      await AsyncStorage.setItem(THEME_KEY, newValue ? 'dark' : 'light');
+    } catch (e) {
+      // ignore
+    }
+  };
+
+  const setThemeId = async (id) => {
+    setThemeIdState(id);
+    try {
+      await AsyncStorage.setItem(THEME_ID_KEY, id);
+    } catch (e) {
+      // ignore
+    }
+  };
+
+  /* Build final colors by merging base + theme palette overrides */
+  const baseColors = isDark ? darkColors : lightColors;
+  const palette = themePalettes[themeId] || themePalettes.default;
+  const overrides = isDark ? (palette.dark || {}) : (palette.light || {});
+  const colors = { ...baseColors, ...overrides };
+
+  return (
+    <ThemeContext.Provider value={{ isDark, colors, themeId, toggleTheme, setThemeId }}>
+      {children}
+    </ThemeContext.Provider>
+  );
+};
+
+export const useTheme = () => useContext(ThemeContext);
+
+export default ThemeContext;

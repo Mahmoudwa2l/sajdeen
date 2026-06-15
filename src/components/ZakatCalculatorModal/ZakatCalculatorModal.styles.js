@@ -1,0 +1,90 @@
+import { StyleSheet } from 'react-native';
+
+export const styles = StyleSheet.create({
+  container: { flex: 1 },
+
+  hero: { paddingHorizontal: 20, paddingBottom: 16, overflow: 'hidden' },
+  decCircle1: {
+    position: 'absolute', width: 160, height: 160, borderRadius: 80,
+    backgroundColor: 'rgba(255,255,255,0.08)', top: -40, right: -30,
+  },
+  decCircle2: {
+    position: 'absolute', width: 100, height: 100, borderRadius: 50,
+    backgroundColor: 'rgba(255,255,255,0.06)', top: 50, right: 50,
+  },
+  heroTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 },
+  rowRTL: { flexDirection: 'row-reverse' },
+  closeBtn: {
+    width: 40, height: 40, borderRadius: 20,
+    backgroundColor: 'rgba(0,0,0,0.22)',
+    alignItems: 'center', justifyContent: 'center',
+  },
+  resetBtn: {
+    width: 40, height: 40, borderRadius: 20,
+    backgroundColor: 'rgba(255,255,255,0.15)',
+    alignItems: 'center', justifyContent: 'center',
+  },
+  heroTitle: { color: '#FFF', fontSize: 18, fontWeight: '800' },
+  nisabRow: {
+    flexDirection: 'row', alignItems: 'center', gap: 6,
+    borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8,
+  },
+  nisabText: { color: 'rgba(255,255,255,0.8)', fontSize: 12, flex: 1 },
+
+  content: { padding: 16, gap: 12 },
+
+  card: {
+    borderRadius: 20, padding: 16,
+    shadowColor: '#000', shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.06, shadowRadius: 10, elevation: 3,
+    gap: 8,
+  },
+  cardLabel: { fontSize: 12, fontWeight: '600' },
+  sectionTitle: { fontSize: 15, fontWeight: '700', marginBottom: 4 },
+  cardHeader: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  cardTitle: { fontSize: 14, fontWeight: '700' },
+  infoText: { fontSize: 13, lineHeight: 21 },
+  textRTL: { textAlign: 'right' },
+
+  currencyRow: { gap: 8, paddingVertical: 4 },
+  currencyPill: {
+    borderRadius: 14, paddingHorizontal: 14, paddingVertical: 7, borderWidth: 1.5,
+  },
+  currencyText: { fontSize: 13, fontWeight: '700' },
+
+  inputRow: {
+    flexDirection: 'row', alignItems: 'center', gap: 10,
+    paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  assetIcon: {
+    width: 36, height: 36, borderRadius: 10,
+    alignItems: 'center', justifyContent: 'center',
+  },
+  assetLabel: { fontSize: 13, fontWeight: '500' },
+  inputWrap: {
+    flexDirection: 'row', alignItems: 'center',
+    borderRadius: 12, borderWidth: 1.5,
+    paddingHorizontal: 10, paddingVertical: 6,
+    minWidth: 110,
+  },
+  currencySymbol: { fontSize: 11, fontWeight: '600', marginRight: 4 },
+  input: { fontSize: 14, fontWeight: '600', minWidth: 70 },
+
+  resultCard: { borderRadius: 20, padding: 20, gap: 16 },
+  resultStatus: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  resultStatusText: { color: '#FFF', fontSize: 14, fontWeight: '700' },
+  resultRows: { gap: 8 },
+  resultLine: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+  },
+  resultLineLabel: { color: 'rgba(255,255,255,0.75)', fontSize: 13 },
+  resultLineVal: { color: '#FFF', fontSize: 13, fontWeight: '600' },
+  resultDivider: { height: 1, marginVertical: 4 },
+  zakatBox: {
+    borderRadius: 16, padding: 16, alignItems: 'center', gap: 6,
+    borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)',
+  },
+  zakatLabel: { color: 'rgba(255,255,255,0.7)', fontSize: 12, fontWeight: '500' },
+  zakatAmount: { color: '#FFF', fontSize: 32, fontWeight: '800', letterSpacing: -1 },
+  disclaimer: { color: 'rgba(255,255,255,0.55)', fontSize: 11, textAlign: 'center' },
+});

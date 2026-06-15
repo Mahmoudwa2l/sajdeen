@@ -1,0 +1,17 @@
+export const surahs = [
+  { number: 1,  name: 'Al Fatihah',  arabicName: 'الفاتحة',  translationKey: 'theOpening',     ayahs: 7,   type: 'Makkiyah' },
+  { number: 2,  name: 'Al Baqarah',  arabicName: 'البقرة',   translationKey: 'theCow',         ayahs: 286, type: 'Madaniyah' },
+  { number: 3,  name: 'Ali Imran',   arabicName: 'آل عمران', translationKey: 'familyOfImran',  ayahs: 200, type: 'Madaniyah' },
+  { number: 4,  name: 'An Nisa',     arabicName: 'النساء',   translationKey: 'theWomen',       ayahs: 176, type: 'Madaniyah' },
+  { number: 5,  name: 'Al Maidah',   arabicName: 'المائدة',  translationKey: 'theTable',       ayahs: 120, type: 'Madaniyah' },
+  { number: 6,  name: "Al An'am",    arabicName: 'الأنعام',  translationKey: 'theCattle',      ayahs: 165, type: 'Makkiyah' },
+  { number: 7,  name: "Al A'raf",    arabicName: 'الأعراف',  translationKey: 'theHeights',     ayahs: 206, type: 'Makkiyah' },
+  { number: 8,  name: 'Al Anfal',    arabicName: 'الأنفال',  translationKey: 'theSpoils',      ayahs: 75,  type: 'Madaniyah' },
+  { number: 9,  name: 'At Tawbah',   arabicName: 'التوبة',   translationKey: 'theRepentance',  ayahs: 129, type: 'Madaniyah' },
+  { number: 10, name: 'Yunus',        arabicName: 'يونس',     translationKey: 'jonah',          ayahs: 109, type: 'Makkiyah' },
+  { number: 11, name: 'Hud',          arabicName: 'هود',      translationKey: 'hud',            ayahs: 123, type: 'Makkiyah' },
+  { number: 12, name: 'Yusuf',        arabicName: 'يوسف',     translationKey: 'joseph',         ayahs: 111, type: 'Makkiyah' },
+  { number: 13, name: "Ar Ra'd",      arabicName: 'الرعد',    translationKey: 'theThunder',     ayahs: 43,  type: 'Madaniyah' },
+  { number: 14, name: 'Ibrahim',      arabicName: 'إبراهيم',  translationKey: 'abraham',        ayahs: 52,  type: 'Makkiyah' },
+  { number: 15, name: 'Al Hijr',      arabicName: 'الحجر',    translationKey: 'theStoneValley', ayahs: 99,  type: 'Makkiyah' },
+];
