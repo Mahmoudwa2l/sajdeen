@@ -19,7 +19,7 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.mahmoudbadr.sajdeen",
       "appleTeamId": "43VJLKFZ47",
-      "buildNumber": "12",
+      "buildNumber": "13",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "UIBackgroundModes": [
@@ -85,7 +85,8 @@
         "expo-build-properties",
         {
           "ios": {
-            "deploymentTarget": "16.4"
+            "deploymentTarget": "16.4",
+            "useFrameworks": "static"
           }
         }
       ]
