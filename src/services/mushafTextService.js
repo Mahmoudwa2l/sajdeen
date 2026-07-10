@@ -5,14 +5,15 @@
  * The data file uses a compact array format to save ~3.5 MB:
  *   [text, isAyahEnd(0|1), ayahNum, surahNum]
  */
-import mushafPagesMin from '../data/mushaf_pages_min.json';
+// import mushafPagesMin from '../data/mushaf_pages_min.json';
 
 /**
  * Returns structured word list for a given page number.
  * Shape: Array<{ text: string, isAyahEnd: boolean, ayahNum: number, surahNum: number }>
  */
 export function fetchPageText(pageNumber) {
-  const compact = mushafPagesMin[String(pageNumber)];
+  // const compact = mushafPagesMin[String(pageNumber)];
+  const compact = null; // Removed temporarily to save storage
   if (!compact) return Promise.resolve([]);
   // Hydrate compact arrays → original object shape
   const words = compact.map(w => ({

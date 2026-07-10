@@ -25,6 +25,7 @@ export const lightColors = {
   cardShadow: 'rgba(0,0,0,0.08)',
   overlay: 'rgba(0,0,0,0.05)',
   statusBar: 'light',
+  bgSubtle: 'rgba(0,0,0,0.03)',
   mosqueOverlay: 'rgba(255,255,255,0.12)',
 };
 
@@ -52,6 +53,7 @@ export const darkColors = {
   cardShadow: 'rgba(0,0,0,0.3)',
   overlay: 'rgba(0,0,0,0.2)',
   statusBar: 'light',
+  bgSubtle: 'rgba(255,255,255,0.05)',
   mosqueOverlay: 'rgba(255,255,255,0.08)',
 };
 

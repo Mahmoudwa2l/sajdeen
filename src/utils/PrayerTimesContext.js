@@ -137,8 +137,12 @@ export const PrayerTimesProvider = ({ children }) => {
     fetchAndCompute();
   }, [i18n.language]);
 
+  const contextValue = React.useMemo(() => ({
+    prayerTimes, locationName, loading, error
+  }), [prayerTimes, locationName, loading, error]);
+
   return (
-    <PrayerTimesContext.Provider value={{ prayerTimes, locationName, loading, error }}>
+    <PrayerTimesContext.Provider value={contextValue}>
       {children}
     </PrayerTimesContext.Provider>
   );

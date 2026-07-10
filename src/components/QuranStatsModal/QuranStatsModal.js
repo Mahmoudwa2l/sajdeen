@@ -12,11 +12,7 @@ import { useTheme } from '../../theme/ThemeContext';
 import { useTranslation } from 'react-i18next';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getBookmarks, getLastRead, getCachedChapters } from '../../services/quranStorage';
-
-/* ── Arabic font helpers ── */
-const arBold = { fontFamily: 'Cairo_700Bold' };
-const arSemi = { fontFamily: 'Cairo_600SemiBold' };
-const arReg  = { fontFamily: 'Cairo_400Regular' };
+import { arBold, arSemi, arReg } from '../../theme/fonts';
 
 const DAYS_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const DAYS_AR = ['أحد', 'إثن', 'ثلا', 'أرب', 'خمي', 'جمع', 'سبت'];

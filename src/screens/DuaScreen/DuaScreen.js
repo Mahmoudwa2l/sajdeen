@@ -40,76 +40,50 @@ const DUA_CATEGORIES = [
   { id: '8', titleKey: 'duaForgiveness',   icon: 'hands-pray',           pack: 'mci', color: '#14B8A6', gradient: ['#14B8A6', '#3B82F6'] },
 ];
 
+import { GenericListItem } from '../../components/GenericListItem';
+
 /* ── Category card – matches QuickActions / LastReadCard style ── */
 const DuaCategoryCard = React.memo(({ category, onPress, colors, isRTL, t }) => {
   const label = t(category.titleKey);
   const duaCount = (duasData[DATA_KEY_MAP[category.id]] || []).length;
 
+  const iconComponent = (
+    <View style={[styles.iconWrap, { backgroundColor: colors.primary + '20' }]}>
+      {category.pack === 'ion' ? (
+        <Ionicons name={category.icon} size={24} color={colors.primary} />
+      ) : (
+        <MaterialCommunityIcons name={category.icon} size={24} color={colors.primary} />
+      )}
+    </View>
+  );
+
   return (
-    <TouchableOpacity
-      style={[styles.card, { backgroundColor: colors.surface, shadowColor: colors.cardShadow }]}
+    <GenericListItem
+      iconComponent={iconComponent}
+      title={label}
+      subtitle={formatNumber(duaCount, isRTL) + ' ' + (isRTL ? 'دعاء' : t('duas'))}
       onPress={onPress}
-      activeOpacity={0.7}
-    >
-      <View style={[styles.cardInner, isRTL && styles.rowRTL]}>
-        {/* Gradient icon – same pattern as QuickActions actionIcon */}
-        <LinearGradient
-          colors={category.gradient}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={styles.iconWrap}
-        >
-          {category.pack === 'ion' ? (
-            <Ionicons name={category.icon} size={24} color="#FFF" />
-          ) : (
-            <MaterialCommunityIcons name={category.icon} size={24} color="#FFF" />
-          )}
-        </LinearGradient>
-
-        {/* Text block */}
-        <View style={[styles.cardText, isRTL && styles.cardTextRTL]}>
-          <Text style={[styles.cardTitle, { color: colors.text }]}>
-            {label}
-          </Text>
-          <Text style={[styles.cardCount, { color: colors.textSecondary }]}>
-            {formatNumber(duaCount, isRTL) + ' ' + (isRTL ? 'دعاء' : t('duas'))}
-          </Text>
-        </View>
-
-        {/* Chevron */}
-        <Ionicons
-          name={isRTL ? 'chevron-back' : 'chevron-forward'}
-          size={18}
-          color={colors.textSecondary}
-        />
-      </View>
-    </TouchableOpacity>
+      isRTL={isRTL}
+    />
   );
 });
 
 /* ── Individual Dua row for Search / Bookmarks ── */
 const DuaRow = React.memo(({ dua, onPress, colors, isRTL, t }) => {
+  const iconComponent = (
+    <View style={[styles.iconWrap, { backgroundColor: colors.primary + '20', borderRadius: 12, width: 48, height: 48, justifyContent: 'center', alignItems: 'center' }]}>
+      <Ionicons name="document-text-outline" size={24} color={colors.primary} />
+    </View>
+  );
+
   return (
-    <TouchableOpacity
-      style={[styles.card, { backgroundColor: colors.surface, shadowColor: colors.cardShadow }]}
+    <GenericListItem
+      iconComponent={iconComponent}
+      title={t(`dua_${dua.id}_source`, { defaultValue: dua.source })}
+      subtitle={t(`dua_${dua.id}_translation`, { defaultValue: dua.translation })}
       onPress={onPress}
-      activeOpacity={0.7}
-    >
-      <View style={[styles.cardInner, isRTL && styles.rowRTL]}>
-        <View style={[styles.iconWrap, { backgroundColor: colors.primary + '20', borderRadius: 12, width: 48, height: 48, justifyContent: 'center', alignItems: 'center' }]}>
-          <Ionicons name="document-text-outline" size={24} color={colors.primary} />
-        </View>
-        <View style={[styles.cardText, isRTL && styles.cardTextRTL]}>
-          <Text style={[styles.cardTitle, { color: colors.text }]} numberOfLines={1}>
-            {t(`dua_${dua.id}_source`, { defaultValue: dua.source })}
-          </Text>
-          <Text style={[styles.cardCount, { color: colors.textSecondary }]} numberOfLines={1}>
-            {t(`dua_${dua.id}_translation`, { defaultValue: dua.translation })}
-          </Text>
-        </View>
-        <Ionicons name={isRTL ? 'chevron-back' : 'chevron-forward'} size={18} color={colors.textSecondary} />
-      </View>
-    </TouchableOpacity>
+      isRTL={isRTL}
+    />
   );
 });
 

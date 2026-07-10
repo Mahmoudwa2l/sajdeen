@@ -15,7 +15,10 @@ import TabSelector from '../../components/TabSelector';
 import SurahListItem from '../../components/SurahListItem';
 import SurahScreen from '../SurahScreen';
 import useChapters from '../../hooks/useChapters';
-import { getBookmarks, getLastRead } from '../../services/quranStorage';
+import {
+  getChapters, getBookmarks, removeBookmark, getLastRead
+} from '../../services/quranStorage';
+import { GenericListItem } from '../../components/GenericListItem';
 import { formatNumber } from '../../utils/formatUtils';
 import juzData from '../../data/juzData';
 
@@ -153,35 +156,26 @@ const QuranScreen = () => {
       ? (chapterMeta?.arabicName ?? item.surahName)
       : (chapterMeta?.name ?? item.surahName);
 
+    const iconComponent = (
+      <View style={[styles.bookmarkIcon, { backgroundColor: colors.primary + '18' }]}>
+        <Ionicons name="bookmark" size={16} color={colors.primary} />
+      </View>
+    );
+
     return (
-      <TouchableOpacity
+      <GenericListItem
         key={String(item.surahId) + ':' + item.ayahNumber}
+        iconComponent={iconComponent}
+        title={`${formatNumber(item.surahId, isRTL)}. ${surahLabel}  –  ${t('ayahNumbered', { count: formatNumber(item.ayahNumber, isRTL) })}`}
+        subtitle={item.arabic}
         onPress={() => {
           setSelectedAyahNumber(item.ayahNumber);
           setSelectedSurahId(item.surahId);
         }}
-        activeOpacity={0.65}
-        style={[
-          styles.bookmarkRow,
-          { backgroundColor: colors.surface, borderBottomColor: colors.border },
-          index === bookmarks.length - 1 && { borderBottomWidth: 0 },
-        ]}
-      >
-        <View style={[styles.bookmarkIcon, { backgroundColor: colors.primary + '18' }]}>
-          <Ionicons name="bookmark" size={16} color={colors.primary} />
-        </View>
-        <View style={{ flex: 1 }}>
-          <Text style={[styles.bookmarkSurah, { color: colors.text }, isRTL && { textAlign: 'right' }]}>
-            {`${formatNumber(item.surahId, isRTL)}. ${surahLabel}  –  ${t('ayahNumbered', { count: formatNumber(item.ayahNumber, isRTL) })}`}
-          </Text>
-          <Text style={[styles.bookmarkArabic, { color: colors.textSecondary }, isRTL && { textAlign: 'right', fontFamily: 'Amiri_400Regular' }]} numberOfLines={2}>
-            {item.arabic}
-          </Text>
-        </View>
-        <Ionicons name={isRTL ? 'chevron-back' : 'chevron-forward'} size={18} color={colors.textSecondary} />
-      </TouchableOpacity>
+        isRTL={isRTL}
+      />
     );
-  }, [bookmarks, allChapters, colors, isRTL]);
+  }, [allChapters, colors, isRTL, t]);
 
   // ─── Surah list ───────────────────────────
   const renderSurah = useCallback(({ item, index }) => (

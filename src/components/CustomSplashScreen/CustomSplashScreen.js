@@ -87,9 +87,10 @@ export default function CustomSplashScreen({ isReady, onFinish }) {
   }, []);
 
   useEffect(() => {
+    let timer;
     if (isReady) {
       // Small delay so the splash screen is visible even if loading is instant
-      setTimeout(() => {
+      timer = setTimeout(() => {
         Animated.timing(containerOpacity, {
           toValue: 0,
           duration: 500,
@@ -101,6 +102,7 @@ export default function CustomSplashScreen({ isReady, onFinish }) {
         });
       }, 500); // Reduce splash delay
     }
+    return () => clearTimeout(timer);
   }, [isReady, containerOpacity, onFinish]);
 
   if (hidden) return null;

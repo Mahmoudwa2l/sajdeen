@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { lightColors, darkColors, themePalettes } from './colors';
 
@@ -36,33 +36,37 @@ export const ThemeProvider = ({ children }) => {
     }
   };
 
-  const toggleTheme = async () => {
-    const newValue = !isDark;
-    setIsDark(newValue);
-    try {
-      await AsyncStorage.setItem(THEME_KEY, newValue ? 'dark' : 'light');
-    } catch (e) {
-      // ignore
-    }
-  };
+  const toggleTheme = useCallback(async () => {
+    setIsDark(prev => {
+      const newValue = !prev;
+      AsyncStorage.setItem(THEME_KEY, newValue ? 'dark' : 'light').catch(() => {});
+      return newValue;
+    });
+  }, []);
 
-  const setThemeId = async (id) => {
+  const setThemeId = useCallback(async (id) => {
     setThemeIdState(id);
     try {
       await AsyncStorage.setItem(THEME_ID_KEY, id);
     } catch (e) {
       // ignore
     }
-  };
+  }, []);
 
   /* Build final colors by merging base + theme palette overrides */
-  const baseColors = isDark ? darkColors : lightColors;
-  const palette = themePalettes[themeId] || themePalettes.default;
-  const overrides = isDark ? (palette.dark || {}) : (palette.light || {});
-  const colors = { ...baseColors, ...overrides };
+  const colors = React.useMemo(() => {
+    const baseColors = isDark ? darkColors : lightColors;
+    const palette = themePalettes[themeId] || themePalettes.default;
+    const overrides = isDark ? (palette.dark || {}) : (palette.light || {});
+    return { ...baseColors, ...overrides };
+  }, [isDark, themeId]);
+
+  const contextValue = React.useMemo(() => ({
+    isDark, colors, themeId, toggleTheme, setThemeId
+  }), [isDark, colors, themeId, toggleTheme, setThemeId]);
 
   return (
-    <ThemeContext.Provider value={{ isDark, colors, themeId, toggleTheme, setThemeId }}>
+    <ThemeContext.Provider value={contextValue}>
       {children}
     </ThemeContext.Provider>
   );

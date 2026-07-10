@@ -11,8 +11,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../theme/ThemeContext';
 import { useTranslation } from 'react-i18next';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { arBold, arSemi, arReg } from '../../theme/fonts';
+import { STORAGE_KEYS } from '../../constants/storageKeys';
 
-const PREMIUM_KEY = '@sajdeen_premium';
+const PREMIUM_KEY = STORAGE_KEYS.PREMIUM;
 const GOLD       = '#D4A017';
 const GOLD_LIGHT = '#F5D76E';
 const GOLD_DARK  = '#8B6914';
@@ -20,13 +22,6 @@ const GOLD_BG    = 'rgba(212,160,23,0.08)';
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 const DISMISS_THRESHOLD = SCREEN_HEIGHT * 0.25;
-
-/* ── Arabic font helpers ── */
-const arBold = { fontFamily: 'Cairo_700Bold' };
-const arSemi = { fontFamily: 'Cairo_600SemiBold' };
-const arReg  = { fontFamily: 'Cairo_400Regular' };
-
-/* ── Premium features data ── */
 const FEATURES = [
   { icon: 'sparkles',              color: '#8B5CF6', key: 'premDetailF1',     descKey: 'premDetailF1Desc' },
   { icon: 'mic-outline',           color: '#EC4899', key: 'premDetailF2',     descKey: 'premDetailF2Desc' },

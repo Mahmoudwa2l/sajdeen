@@ -5,15 +5,11 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { I18nManager } from 'react-native';
 import en from './en.json';
 import ar from './ar.json';
-import es from './es.json';
-import fr from './fr.json';
-import de from './de.json';
-import ur from './ur.json';
 
 const LANGUAGE_KEY = '@sajdeen_language';
 
 /** Supported language codes */
-export const SUPPORTED_LANGS = ['en', 'ar', 'es', 'fr', 'de', 'ur'];
+export const SUPPORTED_LANGS = ['en', 'ar'];
 
 /** Languages that need RTL layout */
 const RTL_LANGS = ['ar'];
@@ -72,10 +68,6 @@ i18n
     resources: {
       en: { translation: en },
       ar: { translation: ar },
-      es: { translation: es },
-      fr: { translation: fr },
-      de: { translation: de },
-      ur: { translation: ur },
     },
     fallbackLng: 'en',
     compatibilityJSON: 'v3',

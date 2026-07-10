@@ -61,21 +61,21 @@ const useVerses = (surahId, reciterSlug = 'ar.alafasy', showTajweed = false) => 
       setError(e.message);
 
       // 3. Local static fallback (arabic text only, no audio)
-      if (!verses.length) {
+      setVerses((currentVerses) => {
+        if (currentVerses.length > 0) return currentVerses;
         const local = quranDataLocal[surahId];
         if (local?.ayahs?.length) {
-          setVerses(
-             local.ayahs.map((a) => ({
-              number: a.number,
-              globalNumber: null,
-              arabic: a.arabic,
-              transliteration: a.transliteration ?? '',
-              translation: a.translation ?? '',
-              audioUrl: null,
-            }))
-          );
+          return local.ayahs.map((a) => ({
+            number: a.number,
+            globalNumber: null,
+            arabic: a.arabic,
+            transliteration: a.transliteration ?? '',
+            translation: a.translation ?? '',
+            audioUrl: null,
+          }));
         }
-      }
+        return currentVerses;
+      });
     } finally {
       if (currentKey.current === key) setLoading(false);
     }

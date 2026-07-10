@@ -1,1 +1,6 @@
 node_modules
+src/data/mushaf_pages_min.json
+src/i18n/es.json
+src/i18n/fr.json
+src/i18n/de.json
+src/i18n/ur.json

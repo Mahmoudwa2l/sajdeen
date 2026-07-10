@@ -608,6 +608,7 @@
   "statsModalTimesRead": "مرة قراءة",
   "reciterTitle": "قراء القرآن",
   "reciterSearch": "ابحث عن قارئ...",
+  "reciterAll": "الكل",
   "reciterSelected": "مختار",
   "reciterNowPlaying": "يُقرأ الآن: {{name}}",
   "reciterCount": "{{count}} قارئ متاح",
@@ -645,5 +646,10 @@
   "timeUntil": "الصلاة القادمة في",
   "makkahLive": "مكة مباشر",
   "tapToWatch": "اضغط لمشاهدة البث المباشر",
-  "liveBadge": "مباشر"
+  "liveBadge": "مباشر",
+  "followUs": "تابعنا",
+  "youtube": "يوتيوب",
+  "instagram": "انستقرام",
+  "twitter": "تويتر",
+  "snapchat": "سناب شات"
 }

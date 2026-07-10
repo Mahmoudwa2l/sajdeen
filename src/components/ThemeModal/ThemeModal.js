@@ -10,13 +10,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../theme/ThemeContext';
 import { useTranslation } from 'react-i18next';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { ModalHeader } from '../ModalHeader';
+import { arBold, arSemi, arReg } from '../../theme/fonts';
+import { STORAGE_KEYS } from '../../constants/storageKeys';
 
-const PREMIUM_KEY = '@sajdeen_premium';
-
-/* ── Arabic font helpers ── */
-const arBold = { fontFamily: 'Cairo_700Bold' };
-const arSemi = { fontFamily: 'Cairo_600SemiBold' };
-const arReg  = { fontFamily: 'Cairo_400Regular' };
+const PREMIUM_KEY = STORAGE_KEYS.PREMIUM;
 
 /* ══════════════════════════════════════
    Theme definitions
@@ -145,18 +143,7 @@ const ThemeModal = ({ visible, onClose }) => {
       <View style={[styles.container, { backgroundColor: colors.background, paddingTop: insets.top + 10 }]}>
 
         {/* ── Header ── */}
-        <View style={[styles.header, isRTL && styles.rowRTL]}>
-          <Text style={[styles.headerTitle, { color: colors.text }, isRTL && [styles.textRTL, arBold]]}>
-            {t('themeTitle')}
-          </Text>
-          <TouchableOpacity
-            style={[styles.closeBtn, { backgroundColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.05)' }]}
-            onPress={onClose}
-            activeOpacity={0.7}
-          >
-            <Ionicons name="close" size={20} color={colors.text} />
-          </TouchableOpacity>
-        </View>
+        <ModalHeader title={t('themeTitle')} onClose={onClose} isRTL={isRTL} />
 
         <ScrollView bounces={false} showsVerticalScrollIndicator={false}>
 
@@ -234,7 +221,7 @@ const ThemeModal = ({ visible, onClose }) => {
             })}
           </View>
 
-          {/* ── Premium Themes ── */}
+          {/* ── Premium Themes (Temporarily removed) ── 
           <Text style={[styles.sectionLabel, { color: colors.textSecondary }, isRTL && [styles.textRTL, arSemi]]}>
             {t('themePremiumSection')}
           </Text>
@@ -290,6 +277,7 @@ const ThemeModal = ({ visible, onClose }) => {
               );
             })}
           </View>
+          */}
 
         </ScrollView>
       </View>

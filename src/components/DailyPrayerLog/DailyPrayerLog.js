@@ -26,7 +26,7 @@ const getDateKey = (date = new Date()) => {
 };
 
 /* ── Single prayer checkbox ── */
-const PrayerCheck = React.memo(({ prayer, status, isExpanded, onMosqueLog, isNext, isCurrent, isFuture, isMissed, onToggle, colors, isRTL, t }) => {
+const PrayerCheck = React.memo(({ prayer, status, onMosqueLog, isNext, isCurrent, isFuture, isMissed, onToggle, colors, isRTL, t }) => {
   const iconMap = {
     fajr:    'partly-sunny-outline',
     dhuhr:   'sunny',
@@ -56,6 +56,7 @@ const PrayerCheck = React.memo(({ prayer, status, isExpanded, onMosqueLog, isNex
       <TouchableOpacity
         style={[styles.prayerCheck, isRTL && styles.rowRTL, isFuture && { opacity: 0.5 }]}
         onPress={onToggle}
+        onLongPress={onMosqueLog}
         activeOpacity={0.7}
         disabled={isFuture}
       >
@@ -99,24 +100,6 @@ const PrayerCheck = React.memo(({ prayer, status, isExpanded, onMosqueLog, isNex
           {isFuture && !isChecked && <Ionicons name="lock-closed" size={12} color={colors.textSecondary} />}
         </View>
       </TouchableOpacity>
-      
-      {isExpanded && !isMosque && (
-        <View style={[styles.mosquePromptContainer, { backgroundColor: colors.primary + '15', borderColor: colors.primary + '30' }, isRTL && styles.rowRTL]}>
-          <Text style={[styles.mosquePromptText, { color: colors.textSecondary }, isRTL && styles.textRTL]}>
-            {t('mosquePrompt', { defaultValue: 'Did you pray in the mosque?' })}
-          </Text>
-          <TouchableOpacity 
-            style={[styles.mosquePromptBtn, { backgroundColor: colors.primary }]}
-            onPress={onMosqueLog}
-            activeOpacity={0.8}
-          >
-            <MaterialCommunityIcons name="mosque" size={14} color="#FFFFFF" />
-            <Text style={styles.mosquePromptBtnText}>
-              {t('mosqueConfirm', { defaultValue: 'Yes, Jama\'ah' })}
-            </Text>
-          </TouchableOpacity>
-        </View>
-      )}
     </View>
   );
 });
@@ -132,7 +115,6 @@ const DailyPrayerLog = ({ prayerTimes, onAzkarPrompt }) => {
   const [notifModalVisible, setNotifModalVisible] = useState(false);
   const [streakModalVisible, setStreakModalVisible] = useState(false);
   const [todayKey, setTodayKey] = useState(getDateKey());
-  const [expandedPrayer, setExpandedPrayer] = useState(null);
 
   const navigation = useNavigation();
 
@@ -207,14 +189,10 @@ const DailyPrayerLog = ({ prayerTimes, onAzkarPrompt }) => {
     if (!currentState) {
       // Unchecked -> Checked (Home)
       updated = { ...logged, [prayer]: 'home' };
-      setExpandedPrayer(prayer);
       isChecking = true;
     } else {
       // Checked -> Unchecked
       updated = { ...logged, [prayer]: false };
-      if (expandedPrayer === prayer) {
-        setExpandedPrayer(null);
-      }
     }
 
     setLogged(updated);
@@ -242,7 +220,6 @@ const DailyPrayerLog = ({ prayerTimes, onAzkarPrompt }) => {
     
     const updated = { ...logged, [prayer]: 'mosque' };
     setLogged(updated);
-    setExpandedPrayer(null);
     
     try {
       const raw = await AsyncStorage.getItem(STORAGE_KEY);
@@ -366,7 +343,6 @@ const DailyPrayerLog = ({ prayerTimes, onAzkarPrompt }) => {
               key={prayer}
               prayer={prayer}
               status={logged[prayer]}
-              isExpanded={expandedPrayer === prayer}
               isNext={index === nextIdx}
               isCurrent={index === status?.currentIdx}
               isFuture={isFuture}

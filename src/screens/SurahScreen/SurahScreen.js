@@ -231,10 +231,11 @@ const SurahScreen = ({ visible, surahNumber, initialAyahNumber = null, allChapte
 
   // ─── Initial Jump ────────────────────────
   useEffect(() => {
+    let timer;
     if (visible && verses.length > 0 && initialAyahNumber) {
       const idx = verses.findIndex(v => v.number === initialAyahNumber);
       if (idx !== -1) {
-        setTimeout(() => {
+        timer = setTimeout(() => {
           const y = ayahLayouts.current[idx];
           if (y !== undefined && scrollRef.current) {
             scrollRef.current.scrollToOffset({ offset: Math.max(0, y - 120), animated: false });
@@ -242,13 +243,14 @@ const SurahScreen = ({ visible, surahNumber, initialAyahNumber = null, allChapte
         }, 150);
       }
     }
+    return () => clearTimeout(timer);
   }, [visible, verses.length, initialAyahNumber]);
 
   // ─── Auto-scroll to active ayah ──────────
   useEffect(() => {
     if (player.activeIndex === null || !scrollRef.current || mushafMode) return;
     // Small delay to ensure render cycle completes
-    setTimeout(() => {
+    const timer = setTimeout(() => {
       try {
         scrollRef.current?.scrollToIndex({
           index: player.activeIndex,
@@ -263,6 +265,7 @@ const SurahScreen = ({ visible, surahNumber, initialAyahNumber = null, allChapte
         }
       }
     }, 100);
+    return () => clearTimeout(timer);
   }, [player.activeIndex, mushafMode]);
 
   // ─── Track last read ─────────────────────
@@ -440,7 +443,7 @@ const SurahScreen = ({ visible, surahNumber, initialAyahNumber = null, allChapte
 
           {/* Right spacer for perfect centering */}
           <View style={{ width: 84, flexDirection: 'row', justifyContent: 'flex-end' }}>
-            {/* Mushaf Button */}
+            {/* Mushaf Button (Temporarily removed)
             <TouchableOpacity
               style={[styles.iconBtn, { backgroundColor: mushafMode ? colors.primary + (isDark ? '30' : '15') : 'transparent', marginRight: 4 }]}
               onPress={() => setMushafMode(!mushafMode)}
@@ -448,6 +451,7 @@ const SurahScreen = ({ visible, surahNumber, initialAyahNumber = null, allChapte
             >
               <Ionicons name="book-outline" size={21} color={mushafMode ? colors.primary : colors.textSecondary} />
             </TouchableOpacity>
+            */}
 
             <TouchableOpacity
               style={[styles.iconBtn, { backgroundColor: colors.primary + (isDark ? '30' : '15') }]}

@@ -122,15 +122,12 @@ const PrayerRow = React.memo(({ prayer, isCurrent, isNext, colors, isRTL, t, onP
           },
         ]}
       >
-        {/* ── Gradient icon ── */}
-        <LinearGradient
-          colors={[prayer.color, prayer.color + 'BB']}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={styles.prayerIcon}
+        {/* ── Vector icon ── */}
+        <View
+          style={[styles.prayerIcon, { backgroundColor: prayer.color + '20' }]}
         >
-          <MaterialCommunityIcons name={prayer.icon} size={20} color="#FFF" />
-        </LinearGradient>
+          <MaterialCommunityIcons name={prayer.icon} size={20} color={prayer.color} />
+        </View>
 
         {/* Name + badge */}
         <View style={[styles.prayerMid, isRTL && styles.rowRTL]}>
@@ -257,14 +254,11 @@ const ToolCard = React.memo(({ label, sub, icon, pack, gradient, onPress, colors
     onPress={onPress}
   >
     <View style={[styles.toolCardInner, isRTL && styles.rowRTL]}>
-      <LinearGradient
-        colors={gradient}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={styles.toolIcon}
+      <View
+        style={[styles.toolIcon, { backgroundColor: colors.primary + '20' }]}
       >
-        {pack === 'ion' ? <Ionicons name={icon} size={22} color="#FFF" /> : <MaterialCommunityIcons name={icon} size={22} color="#FFF" />}
-      </LinearGradient>
+        {pack === 'ion' ? <Ionicons name={icon} size={22} color={colors.primary} /> : <MaterialCommunityIcons name={icon} size={22} color={colors.primary} />}
+      </View>
       <View style={[styles.toolText, isRTL && { alignItems: 'flex-end' }]}>
         <Text style={[styles.toolLabel, { color: colors.text }]}>{label}</Text>
         <Text style={[styles.toolSub, { color: colors.textSecondary }]}>{sub}</Text>

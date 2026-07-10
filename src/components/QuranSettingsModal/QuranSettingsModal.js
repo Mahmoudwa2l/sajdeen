@@ -1,6 +1,6 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import {
-  View, Text, Modal, TouchableOpacity,
+  View, Text, Modal, TouchableOpacity, TextInput, ScrollView,
   ActivityIndicator, StatusBar, Image, Animated, TouchableWithoutFeedback, Dimensions
 } from 'react-native';
 import { PanGestureHandler, State, ScrollView as GHScrollView, GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -9,7 +9,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../theme/ThemeContext';
 import { useTranslation } from 'react-i18next';
-import { fetchReciters } from '../../services/quranApi';
+import { RECITERS } from '../ReciterModal/ReciterModal';
 import {
   getSettings, saveSettings, getSelectedReciter, saveSelectedReciter,
 } from '../../services/quranStorage';
@@ -26,11 +26,21 @@ const QuranSettingsModal = ({ visible, onClose, onSettingsChange }) => {
   const isRTL = ['ar', 'ur'].includes(i18n.language);
   const insets = useSafeAreaInsets();
 
-  const [reciters, setReciters] = useState([]);
-  const [loadingReciters, setLoadingReciters] = useState(false);
+  const [reciters] = useState(RECITERS);
+  const [search, setSearch] = useState('');
   const [selectedReciter, setSelectedReciter] = useState(null);
   const [settings, setSettings] = useState(null);
   const [activeTab, setActiveTab] = useState('display'); // 'display' | 'audio' | 'reciter'
+  const [selectedCountry, setSelectedCountry] = useState(null);
+  const [brokenIds, setBrokenIds] = useState(new Set());
+  const [validating, setValidating] = useState(false);
+  const validatedRef = useRef(false);
+
+  /* Extract unique countries for filter */
+  const countries = useMemo(() => {
+    const set = new Set(RECITERS.map(r => r.country));
+    return Array.from(set);
+  }, []);
 
   /* ── Sheet animation state ── */
   const [isAtTop, setIsAtTop] = useState(true);
@@ -65,12 +75,27 @@ const QuranSettingsModal = ({ visible, onClose, onSettingsChange }) => {
       setSettings(s);
       setSelectedReciter(r);
     });
-    // Fetch reciters
-    setLoadingReciters(true);
-    fetchReciters()
-      .then(setReciters)
-      .catch(() => {})
-      .finally(() => setLoadingReciters(false));
+
+    // Validate audio URLs (once)
+    if (!validatedRef.current) {
+      validatedRef.current = true;
+      setValidating(true);
+      const checkAll = async () => {
+        const broken = new Set();
+        const checks = RECITERS.filter(r => r.audio).map(async (r) => {
+          try {
+            const res = await fetch(r.audio, { method: 'HEAD' });
+            if (!res.ok) broken.add(r.id);
+          } catch {
+            broken.add(r.id);
+          }
+        });
+        await Promise.allSettled(checks);
+        setBrokenIds(broken);
+        setValidating(false);
+      };
+      checkAll();
+    }
   }, [visible]);
 
   /* ── Close ── */
@@ -160,13 +185,21 @@ const QuranSettingsModal = ({ visible, onClose, onSettingsChange }) => {
 
   const selectReciter = async (reciter) => {
     const r = {
-      id: reciter.identifier ?? reciter.id ?? 'ar.alafasy',
-      name: reciter.englishName ?? reciter.name ?? 'Unknown',
+      id: reciter.id,
+      name: reciter.nameEn,
     };
     await saveSelectedReciter(r);
     setSelectedReciter(r);
     onSettingsChange?.({ reciter: r });
   };
+
+  const filteredReciters = reciters.filter((r) => {
+    if (brokenIds.has(r.id)) return false;
+    if (selectedCountry && r.country !== selectedCountry) return false;
+    if (!search) return true;
+    const q = search.toLowerCase();
+    return r.nameEn.toLowerCase().includes(q) || r.nameAr.includes(q);
+  });
 
   if (!settings) return null;
 
@@ -190,44 +223,47 @@ const QuranSettingsModal = ({ visible, onClose, onSettingsChange }) => {
         </Animated.View>
 
         {/* ── Sheet ── */}
-        <PanGestureHandler
-          ref={panRef}
-          enabled={isAtTop}
-          simultaneousHandlers={scrollRef}
-          onGestureEvent={onGestureEvent}
-          onHandlerStateChange={onHandlerStateChange}
-          activeOffsetY={[-10, 10]}
+        <Animated.View
+          style={[
+            styles.sheet,
+            {
+              backgroundColor: colors.background,
+              opacity: sheetOpacity,
+              transform: [{ translateY: panY }, { scale: sheetScale }],
+              borderTopLeftRadius: borderRadius,
+              borderTopRightRadius: borderRadius,
+              shadowOpacity: shadowOpacity,
+              shadowRadius: 20,
+              shadowColor: '#000',
+              shadowOffset: { width: 0, height: -4 },
+            },
+          ]}
         >
-          <Animated.View
-            style={[
-              styles.sheet,
-              {
-                backgroundColor: colors.background,
-                opacity: sheetOpacity,
-                transform: [{ translateY: panY }, { scale: sheetScale }],
-                borderTopLeftRadius: borderRadius,
-                borderTopRightRadius: borderRadius,
-                shadowOpacity: shadowOpacity,
-                shadowRadius: 20,
-                shadowColor: '#000',
-                shadowOffset: { width: 0, height: -4 },
-              },
-            ]}
+          <PanGestureHandler
+            ref={panRef}
+            enabled={isAtTop}
+            simultaneousHandlers={scrollRef}
+            onGestureEvent={onGestureEvent}
+            onHandlerStateChange={onHandlerStateChange}
+            activeOffsetY={[-30, 30]}
           >
-            {/* Drag Handle */}
-            <View style={[styles.dragHandle, { backgroundColor: colors.background }]}>
-              <View style={styles.dragHandleBar} />
-            </View>
+            <View>
+              {/* Drag Handle */}
+              <View style={[styles.dragHandle, { backgroundColor: colors.background }]}>
+                <View style={styles.dragHandleBar} />
+              </View>
 
-            {/* Header */}
-            <View style={[styles.header, { borderBottomColor: colors.border }, isRTL && styles.rowRTL]}>
-              <Text style={[styles.headerTitle, { color: colors.text }]}>
-                {t('quranSettings')}
-              </Text>
-              <TouchableOpacity onPress={dismissSheet} style={[styles.closeBtn, { backgroundColor: colors.surface }]} activeOpacity={0.7}>
-                <Ionicons name="close" size={20} color={colors.text} />
-              </TouchableOpacity>
+              {/* Header */}
+              <View style={[styles.header, { borderBottomColor: colors.border }, isRTL && styles.rowRTL]}>
+                <Text style={[styles.headerTitle, { color: colors.text }]}>
+                  {t('quranSettings')}
+                </Text>
+                <TouchableOpacity onPress={dismissSheet} style={[styles.closeBtn, { backgroundColor: colors.surface }]} activeOpacity={0.7}>
+                  <Ionicons name="close" size={20} color={colors.text} />
+                </TouchableOpacity>
+              </View>
             </View>
+          </PanGestureHandler>
 
             {/* Tabs */}
             <View style={[styles.tabRow, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
@@ -330,52 +366,86 @@ const QuranSettingsModal = ({ visible, onClose, onSettingsChange }) => {
               {/* ── Reciter Tab ── */}
               {activeTab === 'reciter' && (
                 <>
-                  {loadingReciters ? (
-                    <View style={styles.centered}>
-                      <ActivityIndicator size="large" color={colors.primary} />
-                    </View>
-                  ) : reciters.length === 0 ? (
-                    <View style={styles.centered}>
-                      <Text style={{ color: colors.textSecondary }}>
-                        {t('failedToLoadReciters')}
+                  <View style={[styles.searchWrap, { backgroundColor: colors.surface }, isRTL && styles.rowRTL]}>
+                    <Ionicons name="search" size={18} color={colors.textSecondary} />
+                    <TextInput
+                      style={[styles.searchInput, { color: colors.text }, isRTL && { textAlign: 'right' }]}
+                      placeholder={t('search')}
+                      placeholderTextColor={colors.textSecondary}
+                      value={search}
+                      onChangeText={setSearch}
+                      textAlign={isRTL ? 'right' : 'left'}
+                    />
+                    {search ? (
+                      <TouchableOpacity onPress={() => setSearch('')} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                        <Ionicons name="close-circle" size={18} color={colors.textSecondary} />
+                      </TouchableOpacity>
+                    ) : null}
+                  </View>
+
+                  {/* Nationality Filter Chips */}
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={[styles.filterRow, isRTL && { flexDirection: 'row-reverse' }]}
+                    style={{ flexGrow: 0, marginBottom: 12 }}
+                    nestedScrollEnabled={true}
+                  >
+                    <TouchableOpacity
+                      onPress={() => setSelectedCountry(null)}
+                      activeOpacity={0.7}
+                      style={[styles.filterChip, { backgroundColor: !selectedCountry ? colors.primary : colors.surface }]}
+                    >
+                      <Text style={[styles.filterChipText, { color: !selectedCountry ? '#FFF' : colors.textSecondary }]}>
+                        {t('reciterAll')}
                       </Text>
-                    </View>
-                  ) : (
-                    reciters.map((rec) => {
-                      const recId = rec.identifier ?? rec.id ?? '';
-                      const recName = rec.englishName ?? rec.name ?? recId;
-                      const recLang = rec.language;
-                      const isSelected = selectedReciter?.id === recId;
-                      return (
-                        <TouchableOpacity
-                          key={recId}
-                          onPress={() => selectReciter(rec)}
-                          activeOpacity={0.7}
-                          style={[styles.reciterRow, { backgroundColor: isSelected ? colors.primary + '15' : colors.surface, borderColor: isSelected ? colors.primary : colors.border }, isRTL && styles.rowRTL]}
-                        >
-                          <View style={[isSelected ? styles.reciterIconSelected : styles.reciterIcon, isRTL && { marginLeft: 0, marginRight: 0 }]}>
-                            <Image 
-                               source={{ uri: `https://ui-avatars.com/api/?name=${encodeURIComponent(recName)}&size=80&background=${isSelected ? 'transparent' : 'EAEAEA'}&color=${isSelected ? 'FFF' : '555'}`.replace(/background=([0-9A-Fa-f]{6})/, 'background=%23$1').replace(/color=([0-9A-Fa-f]{3,6})/, 'color=%23$1') }} 
-                               style={{ width: '100%', height: '100%' }} 
-                            />
-                          </View>
-                          <View style={{ flex: 1, alignItems: isRTL ? 'flex-end' : 'flex-start' }}>
-                            <Text style={[styles.reciterName, { color: colors.text }, isRTL && { textAlign: 'right' }]}>{recName}</Text>
-                            {recLang ? (
-                              <Text style={[styles.reciterStyle, { color: colors.textSecondary }, isRTL && { textAlign: 'right' }]}>{recLang}</Text>
-                            ) : null}
-                          </View>
-                          {isSelected && <Ionicons name="checkmark-circle" size={20} color={colors.primary} />}
-                        </TouchableOpacity>
-                      );
-                    })
-                  )}
+                    </TouchableOpacity>
+                    {countries.map((c) => (
+                      <TouchableOpacity
+                        key={c}
+                        onPress={() => setSelectedCountry(selectedCountry === c ? null : c)}
+                        activeOpacity={0.7}
+                        style={[styles.filterChip, { backgroundColor: selectedCountry === c ? colors.primary : colors.surface }]}
+                      >
+                        <Text style={[styles.filterChipText, { color: selectedCountry === c ? '#FFF' : colors.textSecondary }]}>
+                          {c}
+                        </Text>
+                      </TouchableOpacity>
+                    ))}
+                  </ScrollView>
+
+                  {filteredReciters.map((rec) => {
+                    const recId = rec.id;
+                    const recName = isRTL ? rec.nameAr : rec.nameEn;
+                    const isSelected = selectedReciter?.id === recId;
+                    return (
+                      <TouchableOpacity
+                        key={recId}
+                        onPress={() => selectReciter(rec)}
+                        activeOpacity={0.7}
+                        style={[styles.reciterRow, { backgroundColor: isSelected ? colors.primary + '15' : colors.surface, borderColor: isSelected ? colors.primary : colors.border }, isRTL && styles.rowRTL]}
+                      >
+                        <View style={[isSelected ? styles.reciterIconSelected : styles.reciterIcon, isRTL && { marginLeft: 0, marginRight: 0 }]}>
+                          <Image 
+                            source={{ uri: `https://ui-avatars.com/api/?name=${encodeURIComponent(rec.nameEn)}&size=80&background=${isSelected ? 'transparent' : 'EAEAEA'}&color=${isSelected ? 'FFF' : '555'}`.replace(/background=([0-9A-Fa-f]{6})/, 'background=%23$1').replace(/color=([0-9A-Fa-f]{3,6})/, 'color=%23$1') }} 
+                            style={{ width: '100%', height: '100%' }} 
+                          />
+                        </View>
+                        <View style={{ flex: 1, alignItems: isRTL ? 'flex-end' : 'flex-start' }}>
+                          <Text style={[styles.reciterName, { color: colors.text }, isRTL && { textAlign: 'right' }]}>{recName}</Text>
+                          <Text style={[styles.reciterStyle, { color: colors.textSecondary }, isRTL && { textAlign: 'right' }]}>
+                            {rec.style} • {rec.country}
+                          </Text>
+                        </View>
+                        {isSelected && <Ionicons name="checkmark-circle" size={20} color={colors.primary} />}
+                      </TouchableOpacity>
+                    );
+                  })}
                 </>
               )}
 
             </GHScrollView>
-          </Animated.View>
-        </PanGestureHandler>
+        </Animated.View>
       </GestureHandlerRootView>
     </Modal>
   );

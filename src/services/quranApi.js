@@ -34,7 +34,7 @@ export const fetchChapters = async () => {
   const res = await fetch(`${QDC_BASE}/chapters?language=en`);
   if (!res.ok) throw new Error(`chapters HTTP ${res.status}`);
   const json = await res.json();
-  return json.chapters ?? [];
+  return json?.chapters ?? [];
 };
 
 // ─────────────────────────────────────────────
@@ -61,16 +61,16 @@ export const fetchVerses = async (
   if (!res.ok) throw new Error(`verses HTTP ${res.status}`);
   const json = await res.json();
 
-  if (json.code !== 200 || !Array.isArray(json.data) || json.data.length < 3) {
+  if (json?.code !== 200 || !Array.isArray(json?.data) || json.data.length < 3) {
     throw new Error('Unexpected verses response format');
   }
 
-  const arabicAyahs       = json.data[0].ayahs ?? [];
-  const translitAyahs     = json.data[1].ayahs ?? [];
-  const translationAyahs  = json.data[2].ayahs ?? [];
+  const arabicAyahs       = json.data?.[0]?.ayahs ?? [];
+  const translitAyahs     = json.data?.[1]?.ayahs ?? [];
+  const translationAyahs  = json.data?.[2]?.ayahs ?? [];
 
   return arabicAyahs.map((ayah, idx) => {
-    let text = ayah.text ?? '';
+    let text = ayah?.text ?? '';
     let translit = translitAyahs[idx]?.text ?? '';
     
     // If it's the first ayah and not Surah Al-Fatiha (1) or At-Tawbah (9), 
@@ -88,15 +88,15 @@ export const fetchVerses = async (
     }
 
     return {
-      number: ayah.numberInSurah,       // local ayah number in this surah (1-based)
-      globalNumber: ayah.number,        // global sequential number 1-6236
+      number: ayah?.numberInSurah,       // local ayah number in this surah (1-based)
+      globalNumber: ayah?.number,        // global sequential number 1-6236
       arabic: text,
       transliteration: translit,
       translation: translationAyahs[idx]?.text ?? '',
-      audioUrl: buildAudioUrl(reciterSlug, ayah.number),
-      juz: ayah.juz,
-      sajda: !!ayah.sajda,
-      page: ayah.page,
+      audioUrl: buildAudioUrl(reciterSlug, ayah?.number),
+      juz: ayah?.juz,
+      sajda: !!ayah?.sajda,
+      page: ayah?.page,
     };
   });
 };
@@ -113,7 +113,7 @@ export const fetchReciters = async () => {
   const res = await fetch(`${ALQ_BASE}/edition/format/audio`);
   if (!res.ok) throw new Error(`reciters HTTP ${res.status}`);
   const json = await res.json();
-  return json.data ?? [];
+  return json?.data ?? [];
 };
 
 // ─────────────────────────────────────────────
@@ -128,7 +128,7 @@ export const fetchPageVersesPositions = async (pageNumber) => {
   const res = await fetch(`${QDC_BASE}/verses/by_page/${pageNumber}?words=true&word_fields=position,text_uthmani`);
   if (!res.ok) throw new Error(`page HTTP ${res.status}`);
   const json = await res.json();
-  return json.verses ?? [];
+  return json?.verses ?? [];
 };
 
 // ─────────────────────────────────────────────

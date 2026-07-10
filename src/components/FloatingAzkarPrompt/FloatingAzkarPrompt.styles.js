@@ -5,7 +5,7 @@ const { width } = Dimensions.get('window');
 export const styles = StyleSheet.create({
   container: {
     position: 'absolute',
-    bottom: 40,
+    bottom: 110, // Increased to clear bottom navbar
     left: 20,
     width: width - 40,
     borderRadius: 20,

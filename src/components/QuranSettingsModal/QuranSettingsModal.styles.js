@@ -115,4 +115,35 @@ export const styles = StyleSheet.create({
   reciterName: { fontSize: 14, fontWeight: '600' },
   reciterStyle: { fontSize: 11, marginTop: 2 },
   rowRTL: { flexDirection: 'row-reverse' },
+
+  searchWrap: {
+    marginBottom: 12,
+    borderRadius: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    gap: 8,
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: 14,
+    fontWeight: '500',
+    paddingVertical: 0,
+  },
+
+  /* ── Nationality Filter ── */
+  filterRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  filterChip: {
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 20,
+  },
+  filterChipText: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
 });

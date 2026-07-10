@@ -608,6 +608,7 @@
   "statsModalTimesRead": "times read",
   "reciterTitle": "Quran Reciters",
   "reciterSearch": "Search reciters...",
+  "reciterAll": "All",
   "reciterSelected": "Selected",
   "reciterNowPlaying": "Playing: {{name}}",
   "reciterCount": "{{count}} Reciters Available",
@@ -645,5 +646,10 @@
   "timeUntil": "Next prayer in",
   "makkahLive": "Makkah Live",
   "tapToWatch": "Tap to watch Live Stream",
-  "liveBadge": "LIVE"
+  "liveBadge": "LIVE",
+  "followUs": "Follow Us",
+  "youtube": "YouTube",
+  "instagram": "Instagram",
+  "twitter": "Twitter",
+  "snapchat": "Snapchat"
 }

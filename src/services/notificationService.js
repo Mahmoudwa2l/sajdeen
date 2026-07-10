@@ -33,6 +33,9 @@ export const DEFAULT_NOTIF_SETTINGS = {
     isha:    true,
   },
 
+  // Athan sound selection
+  azanSound: 'default',
+
   // Khatma reminders
   khatmaEnabled: false,
   khatmaHour:   20,   // 8:00 PM default
@@ -42,6 +45,17 @@ export const DEFAULT_NOTIF_SETTINGS = {
   kahfEnabled: true,
   kahfHour:    7,    // 7:00 AM Friday morning
   kahfMinute:  0,
+};
+
+// Athan sound file mapping
+// These map to files in assets/sounds/ and android/app/src/main/res/raw/
+const AZAN_SOUND_FILES = {
+  default:  'azan_default.wav',
+  makkah:   'azan_makkah.wav',
+  madinah:  'azan_madinah.wav',
+  alaqsa:   'azan_alaqsa.wav',
+  mishary:  'azan_mishary.wav',
+  nasser:   'azan_nasser.wav',
 };
 
 // Prayer display names / arabic names
@@ -62,12 +76,16 @@ Notifications.setNotificationHandler({
   }),
 });
 
-async function ensureChannel() {
+async function ensureChannel(azanSound = 'default') {
   if (Platform.OS === 'android') {
+    // Determine the sound file for the Android channel
+    const soundFile = AZAN_SOUND_FILES[azanSound] || AZAN_SOUND_FILES.default;
+    const channelSound = azanSound === 'default' ? 'default' : soundFile.replace('.wav', '');
+
     await Notifications.setNotificationChannelAsync('prayer', {
       name: 'Azan Reminders',
       importance: Notifications.AndroidImportance.HIGH,
-      sound: 'default',
+      sound: channelSound,
       vibrationPattern: [0, 250, 250, 250],
     });
     await Notifications.setNotificationChannelAsync('reminders', {
@@ -124,7 +142,18 @@ export async function cancelAllNotifications() {
  */
 export async function schedulePrayerNotifications(prayerTimes, settings, lang = 'en') {
   if (!settings.prayerEnabled) return;
-  await ensureChannel();
+
+  const azanSound = settings.azanSound || 'default';
+  await ensureChannel(azanSound);
+
+  // Determine the sound to use in the notification content
+  const soundFile = AZAN_SOUND_FILES[azanSound] || AZAN_SOUND_FILES.default;
+  // On iOS: use the filename directly (must be bundled in the app)
+  // On Android: sound is set on the channel level, so we use 'default' here
+  //             which means "use the channel's configured sound"
+  const notifSound = Platform.OS === 'ios' && azanSound !== 'default'
+    ? soundFile
+    : 'default';
 
   for (const [key, timeStr] of Object.entries(prayerTimes)) {
     if (!settings.prayers[key]) continue;
@@ -147,7 +176,7 @@ export async function schedulePrayerNotifications(prayerTimes, settings, lang = 
       content: {
         title,
         body,
-        sound: 'default',
+        sound: notifSound,
         data: { type: 'prayer', prayer: key },
         ...(Platform.OS === 'android' && { channelId: 'prayer' }),
       },

@@ -19,7 +19,7 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.mahmoudbadr.sajdeen",
       "appleTeamId": "43VJLKFZ47",
-      "buildNumber": "13",
+      "buildNumber": "14",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "UIBackgroundModes": [
@@ -69,7 +69,19 @@
         }
       ],
       "expo-sensors",
-      "expo-notifications",
+      [
+        "expo-notifications",
+        {
+          "sounds": [
+            "./assets/sounds/azan_default.wav",
+            "./assets/sounds/azan_makkah.wav",
+            "./assets/sounds/azan_madinah.wav",
+            "./assets/sounds/azan_alaqsa.wav",
+            "./assets/sounds/azan_mishary.wav",
+            "./assets/sounds/azan_nasser.wav"
+          ]
+        }
+      ],
       "@bacons/apple-targets",
       "expo-font",
       "expo-asset",

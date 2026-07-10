@@ -133,4 +133,20 @@ export const styles = StyleSheet.create({
     marginTop: 16,
     paddingHorizontal: 4,
   },
+
+  /* ── Nationality Filter ── */
+  filterRow: {
+    flexDirection: 'row',
+    paddingHorizontal: 20,
+    gap: 8,
+  },
+  filterChip: {
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 20,
+  },
+  filterChipText: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
 });

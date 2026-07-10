@@ -18,10 +18,6 @@ const DISMISS_THRESHOLD = SCREEN_HEIGHT * 0.25;
 const LANGUAGES = [
   { code: 'en', label: 'English',   native: 'English',    flag: '🇬🇧', rtl: false },
   { code: 'ar', label: 'Arabic',    native: 'العربية',    flag: '🇸🇦', rtl: true  },
-  { code: 'ur', label: 'Urdu',      native: 'اردو',       flag: '🇵🇰', rtl: true  },
-  { code: 'es', label: 'Spanish',   native: 'Español',    flag: '🇪🇸', rtl: false },
-  { code: 'fr', label: 'French',    native: 'Français',   flag: '🇫🇷', rtl: false },
-  { code: 'de', label: 'German',    native: 'Deutsch',    flag: '🇩🇪', rtl: false },
 ];
 
 const LanguageToggle = () => {

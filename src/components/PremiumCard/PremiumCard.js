@@ -9,8 +9,10 @@ import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTheme } from '../../theme/ThemeContext';
 import { useTranslation } from 'react-i18next';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { arBold, arSemi, arReg } from '../../theme/fonts';
+import { STORAGE_KEYS } from '../../constants/storageKeys';
 
-const PREMIUM_KEY = '@sajdeen_premium';
+const PREMIUM_KEY = STORAGE_KEYS.PREMIUM;
 
 /* ── Gold palette ── */
 const GOLD       = '#D4A017';
@@ -25,11 +27,6 @@ const FEATURES = [
   { icon: 'notifications-off-outline', key: 'premiumFeature3' },
   { icon: 'color-palette-outline', key: 'premiumFeature4' },
 ];
-
-/* ── Arabic font helpers ── */
-const arBold = { fontFamily: 'Cairo_700Bold' };
-const arSemi = { fontFamily: 'Cairo_600SemiBold' };
-const arReg  = { fontFamily: 'Cairo_400Regular' };
 
 /* ══════════════════════════════════════
    PremiumCard
