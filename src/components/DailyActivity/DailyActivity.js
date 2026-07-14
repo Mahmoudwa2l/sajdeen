@@ -532,16 +532,16 @@ const DailyActivity = () => {
               onPress={toggleLog}
               style={[
                 styles.activityRow,
-                { backgroundColor: isDone ? colors.primary + '10' : (colors.primaryLight || 'rgba(27,158,142,0.08)') },
+                { backgroundColor: isDone ? colors.primary + '15' : colors.textSecondary + '08' },
                 isRTL && styles.rowRTL,
                 isDone && { borderColor: colors.primary + '30', borderWidth: 1 }
               ]}
             >
               <View style={[styles.activityLeft, isRTL && styles.rowRTL]}>
-                <View style={[styles.logIconCircle, { backgroundColor: isDone ? colors.primary : colors.background }]}>
+                <View style={[styles.logIconCircle, { backgroundColor: isDone ? colors.primary : colors.textSecondary + '15' }]}>
                   <Ionicons name={activity.icon} size={16} color={isDone ? '#FFF' : colors.textSecondary} />
                 </View>
-                <Text style={[styles.activityLabel, { color: isDone ? colors.text : colors.textSecondary }, isDone && styles.activityLabelDone]}>
+                <Text style={[styles.activityLabel, { color: isDone ? colors.primary : colors.text }, isDone && styles.activityLabelDone]}>
                   {displayLabel}
                 </Text>
               </View>

@@ -2,7 +2,7 @@ import React, { useRef, useEffect } from 'react';
 import { View, Text, Animated, PanResponder, TouchableOpacity, Dimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
-import { useNavigation } from '@react-navigation/native';
+import { useRouter } from 'expo-router';
 import { useTheme } from '../../theme/ThemeContext';
 import { styles } from './FloatingAzkarPrompt.styles';
 import Svg, { Circle } from 'react-native-svg';
@@ -17,7 +17,7 @@ const CIRCLE_CIRCUMFERENCE = 2 * Math.PI * CIRCLE_RADIUS;
 const FloatingAzkarPrompt = ({ type, onClose }) => {
   const { colors } = useTheme();
   const { t, i18n } = useTranslation();
-  const navigation = useNavigation();
+  const router = useRouter();
   const isRTL = ['ar', 'ur'].includes(i18n.language);
 
   // We care about both horizontal and vertical movement for swiping
@@ -154,7 +154,7 @@ const FloatingAzkarPrompt = ({ type, onClose }) => {
         <TouchableOpacity 
           onPress={() => {
             onClose();
-            navigation.navigate('Duas');
+            router.push('/duas');
           }} 
           style={[styles.btnPrimary, { backgroundColor: colors.primary }]}
         >

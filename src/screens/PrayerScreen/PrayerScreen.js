@@ -1,4 +1,3 @@
-import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -6,13 +5,16 @@ import {
   TouchableOpacity,
   StatusBar,
   Animated,
+  Dimensions,
 } from 'react-native';
+import React, { useState, useEffect, useRef } from 'react';
 import { styles } from './PrayerScreen.styles';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTheme } from '../../theme/ThemeContext';
 import { useTranslation } from 'react-i18next';
+import Svg, { Path, Circle, G, Rect, Defs, RadialGradient as SvgRadialGradient, Stop } from 'react-native-svg';
 import PrayerInfoModal from '../../components/PrayerInfoModal';
 import TasbeehModal from '../../components/TasbeehModal';
 import IslamicCalendarModal from '../../components/IslamicCalendarModal';
@@ -27,6 +29,93 @@ import {
   getPrayerStatus,
 } from '../../utils/prayerUtils';
 import { formatNumber } from '../../utils/formatUtils';
+
+/* ── Decorative Prayer Icon SVG (background) ── */
+const PrayerIconBg = ({ isRTL }) => (
+  <View
+    style={{
+      position: 'absolute',
+      right: isRTL ? undefined : -20,
+      left: isRTL ? -20 : undefined,
+      bottom: 10,
+      opacity: 0.08,
+      transform: isRTL ? [{ scaleX: -1 }] : [],
+    }}
+    pointerEvents="none"
+  >
+    <Svg width={200} height={200} viewBox="0 0 200 200" fill="none">
+      {/* Mosque dome */}
+      <Path
+        d="M100 20 Q100 20 60 80 Q50 95 50 110 L50 180 L150 180 L150 110 Q150 95 140 80 Q100 20 100 20Z"
+        fill="#FFFFFF"
+      />
+      {/* Inner dome arch */}
+      <Path
+        d="M100 45 Q80 80 75 110 L125 110 Q120 80 100 45Z"
+        fill="#FFFFFF"
+        opacity={0.5}
+      />
+      {/* Minaret left */}
+      <Rect x="30" y="60" width="14" height="120" rx="3" fill="#FFFFFF" />
+      <Path d="M30 60 Q37 35 44 60Z" fill="#FFFFFF" />
+      {/* Minaret right */}
+      <Rect x="156" y="60" width="14" height="120" rx="3" fill="#FFFFFF" />
+      <Path d="M156 60 Q163 35 170 60Z" fill="#FFFFFF" />
+      {/* Crescent on dome */}
+      <G transform="translate(100, 12)">
+        <Circle cx="0" cy="0" r="6" fill="#FFFFFF" />
+        <Circle cx="2" cy="-1" r="5" fill="#FFFFFF" opacity={0.3} />
+      </G>
+      {/* Crescent on left minaret */}
+      <G transform="translate(37, 30)">
+        <Circle cx="0" cy="0" r="3.5" fill="#FFFFFF" />
+        <Circle cx="1.5" cy="-0.5" r="2.8" fill="#FFFFFF" opacity={0.3} />
+      </G>
+      {/* Crescent on right minaret */}
+      <G transform="translate(163, 30)">
+        <Circle cx="0" cy="0" r="3.5" fill="#FFFFFF" />
+        <Circle cx="1.5" cy="-0.5" r="2.8" fill="#FFFFFF" opacity={0.3} />
+      </G>
+      {/* Door */}
+      <Path
+        d="M88 180 L88 145 Q100 130 112 145 L112 180Z"
+        fill="#FFFFFF"
+        opacity={0.4}
+      />
+      {/* Windows */}
+      <Circle cx="80" cy="120" r="6" fill="#FFFFFF" opacity={0.35} />
+      <Circle cx="120" cy="120" r="6" fill="#FFFFFF" opacity={0.35} />
+      {/* Decorative base line */}
+      <Rect x="25" y="178" width="150" height="4" rx="2" fill="#FFFFFF" opacity={0.3} />
+    </Svg>
+  </View>
+);
+
+/* ── Decorative stars pattern ── */
+const StarsPattern = () => (
+  <View
+    style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
+    pointerEvents="none"
+  >
+    <Svg width="100%" height="100%" viewBox="0 0 400 250" preserveAspectRatio="xMidYMid slice" fill="none">
+      {/* Stars scattered across the header */}
+      <Circle cx="50" cy="30" r="1.2" fill="#FFFFFF" opacity={0.25} />
+      <Circle cx="120" cy="55" r="0.8" fill="#FFFFFF" opacity={0.18} />
+      <Circle cx="200" cy="20" r="1" fill="#FFFFFF" opacity={0.22} />
+      <Circle cx="280" cy="45" r="0.9" fill="#FFFFFF" opacity={0.2} />
+      <Circle cx="340" cy="25" r="1.1" fill="#FFFFFF" opacity={0.15} />
+      <Circle cx="80" cy="80" r="0.7" fill="#FFFFFF" opacity={0.12} />
+      <Circle cx="160" cy="40" r="0.6" fill="#FFFFFF" opacity={0.2} />
+      <Circle cx="310" cy="70" r="0.85" fill="#FFFFFF" opacity={0.16} />
+      <Circle cx="370" cy="55" r="0.5" fill="#FFFFFF" opacity={0.18} />
+      <Circle cx="30" cy="60" r="0.6" fill="#FFFFFF" opacity={0.14} />
+      {/* Larger glowing stars */}
+      <Circle cx="90" cy="45" r="1.5" fill="#FFFFFF" opacity={0.1} />
+      <Circle cx="250" cy="35" r="1.8" fill="#FFFFFF" opacity={0.08} />
+      <Circle cx="350" cy="40" r="1.3" fill="#FFFFFF" opacity={0.1} />
+    </Svg>
+  </View>
+);
 
 /* ── Build display list from computed times ── */
 const buildPrayers = (times) =>
@@ -338,24 +427,44 @@ const PrayerScreen = () => {
     },
   ];
 
+  const scrollY = useRef(new Animated.Value(0)).current;
+
   return (
     <>
-      <StatusBar barStyle="light-content" backgroundColor={colors.headerGradientStart} />
-      <ScrollView
-        style={[styles.container, { backgroundColor: colors.background }]}
+      <StatusBar translucent barStyle="light-content" backgroundColor="transparent" />
+
+      <Animated.ScrollView
+        style={styles.container}
         showsVerticalScrollIndicator={false}
         bounces={false}
+        onScroll={Animated.event(
+          [{ nativeEvent: { contentOffset: { y: scrollY } } }],
+          { useNativeDriver: true }
+        )}
+        scrollEventThrottle={16}
       >
-        {/* ── Header — same teal gradient as all other screens ── */}
+        {/* ── Header – kept visually fixed via translateY ── */}
+        <Animated.View style={{ transform: [{ translateY: scrollY }], zIndex: 0, elevation: 0 }}>
+          {/* ── Enhanced Header — prayer-themed gradient with mosque silhouette ── */}
         <LinearGradient
           colors={[colors.headerGradientStart, colors.headerGradientEnd]}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={[styles.header, { paddingTop: insets.top + 40 }]}
         >
-          {/* Decorative circles */}
+          {/* Stars pattern across the sky */}
+          <StarsPattern />
+
+          {/* Mosque silhouette icon in background */}
+          <PrayerIconBg isRTL={isRTL} />
+
+          {/* Decorative circles — enhanced with more layers */}
           <View style={[styles.decCircle1, isRTL ? { right: undefined, left: -30 } : { right: -30 }]} />
           <View style={[styles.decCircle2, isRTL ? { right: undefined, left: 80 } : { right: 80 }]} />
+          <View style={[styles.decCircle3, isRTL ? { right: undefined, left: 20 } : { right: 20 }]} />
+
+          {/* Soft radial glow behind the clock */}
+          <View style={[styles.glowOrb, isRTL ? { right: undefined, left: 30 } : { left: 30 }]} />
 
           {/* Live clock — isolated component to prevent full-tree rerenders */}
           <LiveClock colors={colors} isRTL={isRTL} formatClock={formatClock} />
@@ -383,9 +492,22 @@ const PrayerScreen = () => {
             </View>
           )}
         </LinearGradient>
+        </Animated.View>
 
-        {/* ── Content — same –24 overlap as HomeScreen / DuaScreen ── */}
-        <View style={styles.content}>
+        {/* Solid content sheet that scrolls up over the header */}
+        <View style={[
+          styles.content, 
+          { 
+            backgroundColor: colors.background, 
+            minHeight: Dimensions.get('window').height,
+            borderTopLeftRadius: 32,
+            borderTopRightRadius: 32,
+            paddingTop: 24,
+            marginTop: -80, // Override the -24, pull it higher
+            zIndex: 1,
+            elevation: 10,
+          }
+        ]}>
 
           {/* ── Prayer times card ── */}
           <View style={[styles.card, { backgroundColor: colors.surface, shadowColor: colors.cardShadow }]}>
@@ -445,7 +567,7 @@ const PrayerScreen = () => {
           </View>
 
         </View>
-      </ScrollView>
+      </Animated.ScrollView>
 
       {/* ── Modals ── */}
       <PrayerInfoModal

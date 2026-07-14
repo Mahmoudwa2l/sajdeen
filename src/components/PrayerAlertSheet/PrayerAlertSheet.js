@@ -19,6 +19,8 @@ import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createAudioPlayer, setAudioModeAsync } from 'expo-audio';
+import { getNotifSettings, saveNotifSettings, scheduleAllNotifications } from '../../services/notificationService';
+import useSharedPrayerTimes from '../../utils/PrayerTimesContext';
 
 const STORAGE_KEY = '@sajdeen_prayer_alerts';
 
@@ -58,6 +60,7 @@ const PrayerAlertSheet = () => {
   const { t, i18n } = useTranslation();
   const insets = useSafeAreaInsets();
   const isRTL = ['ar', 'ur'].includes(i18n.language);
+  const { prayerTimes } = useSharedPrayerTimes();
   const [open, setOpen] = useState(false);
   const [state, setState] = useState(DEFAULT_STATE);
 
@@ -172,15 +175,25 @@ const PrayerAlertSheet = () => {
   useEffect(() => {
     (async () => {
       try {
-        const raw = await AsyncStorage.getItem(STORAGE_KEY);
-        if (raw) setState({ ...DEFAULT_STATE, ...JSON.parse(raw) });
+        const settings = await getNotifSettings();
+        setState({
+          enabled: settings.prayers,
+          sound: settings.azanSound || 'default'
+        });
       } catch {}
     })();
   }, []);
 
   const persist = async (next) => {
     setState(next);
-    try { await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(next)); } catch {}
+    try {
+      const updatedSettings = await saveNotifSettings({
+        prayers: next.enabled,
+        azanSound: next.sound,
+      });
+      const lang = ['ar', 'ur'].includes(i18n.language) ? 'ar' : 'en';
+      await scheduleAllNotifications(prayerTimes, updatedSettings, lang);
+    } catch {}
   };
 
   const togglePrayer = (key) => {

@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { getLastRead, getCachedChapters } from '../../services/quranStorage';
 import { formatNumber } from '../../utils/formatUtils';
 import { Ionicons } from '@expo/vector-icons';
-import { useFocusEffect } from '@react-navigation/native';
+import { useFocusEffect } from 'expo-router';
 
 const LastReadCard = ({ onContinue }) => {
   const { colors } = useTheme();

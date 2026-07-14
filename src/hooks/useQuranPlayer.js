@@ -39,6 +39,7 @@ const useQuranPlayer = () => {
 
   // Track playback status listener
   const statusListenerRef = useRef(null);
+  const shouldAutoPlayRef = useRef(false);
 
   /* Pre-buffer cache */
   const cacheRef = useRef({});
@@ -153,11 +154,22 @@ const useQuranPlayer = () => {
       player.playbackRate = speedRef.current;
     } catch(e) {}
 
+    // Set intent to auto-play once loaded
+    shouldAutoPlayRef.current = true;
+
     // Listen to status updates natively
     statusListenerRef.current = player.addListener('playbackStatusUpdate', (status) => {
       if (!status.isLoaded) {
         setIsLoading(status.isBuffering || false);
         return;
+      }
+
+      if (shouldAutoPlayRef.current && !status.playing) {
+        try {
+          player.play();
+        } catch(e) {}
+      } else if (status.playing) {
+        shouldAutoPlayRef.current = false;
       }
 
       setIsPlaying(status.playing);
@@ -197,7 +209,7 @@ const useQuranPlayer = () => {
       setIsLoading(false);
       setIsPlaying(true);
     } catch(e) {
-      setIsLoading(false);
+      setIsLoading(true);
       setIsPlaying(false);
     }
 
@@ -213,22 +225,28 @@ const useQuranPlayer = () => {
     _clearCache();
   }, [_clearCache]);
 
-  const playAyah = useCallback((index) => {
-    _playIndex(index);
-  }, [_playIndex]);
-
   const togglePlay = useCallback(() => {
     if (!soundRef.current) return;
     try {
-      if (soundRef.current.playing) {
+      if (soundRef.current.playing || shouldAutoPlayRef.current) {
         soundRef.current.pause();
+        shouldAutoPlayRef.current = false;
         setIsPlaying(false);
       } else {
+        shouldAutoPlayRef.current = true;
         soundRef.current.play();
         setIsPlaying(true);
       }
     } catch (e) {}
   }, []);
+
+  const playAyah = useCallback((index) => {
+    if (activeIdxRef.current === index && soundRef.current) {
+      togglePlay();
+    } else {
+      _playIndex(index);
+    }
+  }, [_playIndex, togglePlay]);
 
   const playNext = useCallback(() => {
     const cur = activeIdxRef.current ?? 0;

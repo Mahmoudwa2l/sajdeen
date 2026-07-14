@@ -1,11 +1,11 @@
-import { StyleSheet, Dimensions } from 'react-native';
+import { StyleSheet, Dimensions, Platform } from 'react-native';
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 
 export const styles = StyleSheet.create({
   backdrop: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(15, 23, 42, 0.75)', // Deep dark overlay
+    backgroundColor: 'rgba(0, 0, 0, 0.4)', // Softer dark overlay
   },
   backdropTouch: {
     flex: 1,
@@ -18,47 +18,54 @@ export const styles = StyleSheet.create({
     height: SCREEN_HEIGHT * 0.85,
     borderTopLeftRadius: 36,
     borderTopRightRadius: 36,
+    borderCurve: 'continuous',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: -10 },
-    shadowOpacity: 0.1,
-    shadowRadius: 20,
+    shadowOpacity: 0.15,
+    shadowRadius: 30,
     elevation: 24,
     overflow: 'hidden',
   },
   dragHandle: {
     alignItems: 'center',
-    paddingTop: 12,
+    paddingTop: 14,
     paddingBottom: 8,
-    borderTopLeftRadius: 36,
-    borderTopRightRadius: 36,
   },
   dragHandleBar: {
-    width: 48,
+    width: 44,
     height: 5,
-    borderRadius: 3,
+    borderRadius: 2.5,
     backgroundColor: 'rgba(150, 150, 150, 0.3)',
   },
   header: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    paddingHorizontal: 24, paddingBottom: 16, borderBottomWidth: 1,
+    paddingHorizontal: 24, paddingBottom: 12, paddingTop: 4,
   },
-  headerTitle: { fontSize: 20, fontWeight: '700', fontFamily: 'Inter_700Bold' },
-  closeBtn: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  headerTitle: { fontSize: 22, fontWeight: '800', fontFamily: 'Inter_700Bold', letterSpacing: -0.5 },
+  closeBtn: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
 
-  tabRow: { flexDirection: 'row', borderBottomWidth: 1 },
+  tabRow: { 
+    flexDirection: 'row', 
+    marginHorizontal: 20, 
+    marginVertical: 12,
+    borderRadius: 14, 
+    padding: 4,
+    borderCurve: 'continuous'
+  },
   tab: {
     flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
-    gap: 5, paddingVertical: 12,
+    gap: 6, paddingVertical: 10, borderRadius: 10, borderCurve: 'continuous'
   },
-  tabLabel: { fontSize: 12, fontWeight: '600' },
+  tabLabel: { fontSize: 13 },
 
-  content: { padding: 16, gap: 12, paddingBottom: 60 },
+  content: { padding: 20, gap: 14, paddingBottom: 60 },
   centered: { paddingTop: 40, alignItems: 'center' },
 
   settingCard: {
-    borderRadius: 16, padding: 16, gap: 12,
+    borderRadius: 20, padding: 16, gap: 12,
+    borderCurve: 'continuous',
     shadowColor: '#000', shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05, shadowRadius: 6, elevation: 2,
+    shadowOpacity: 0.04, shadowRadius: 8, elevation: 1,
   },
   settingLabelRow: { 
     flexDirection: 'row', 
@@ -66,68 +73,64 @@ export const styles = StyleSheet.create({
     gap: 10 
   },
   settingLabel: { 
-    fontSize: 14, 
+    fontSize: 15, 
     fontWeight: '600',
-    textAlign: 'left' // default
   },
 
-  segmented: { flexDirection: 'row', gap: 6 },
+  segmented: { flexDirection: 'row', gap: 8 },
   segment: {
-    width: 40, height: 36, borderRadius: 10,
+    width: 44, height: 40, borderRadius: 12, borderCurve: 'continuous',
     alignItems: 'center', justifyContent: 'center',
-    backgroundColor: 'rgba(128,128,128,0.12)',
+    backgroundColor: 'rgba(128,128,128,0.1)',
   },
-  segmentText: { fontSize: 14, fontWeight: '700' },
-
-  speedRow: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
-  speedBtn: {
-    paddingHorizontal: 14, paddingVertical: 8, borderRadius: 10,
-    backgroundColor: 'rgba(128,128,128,0.12)',
-  },
-  speedText: { fontSize: 13, fontWeight: '600' },
+  segmentText: { fontSize: 15, fontWeight: '700' },
 
   toggle: {
-    width: 46, height: 26, borderRadius: 13, alignSelf: 'flex-end',
+    width: 48, height: 28, borderRadius: 14, alignSelf: 'flex-end',
     justifyContent: 'center',
   },
   toggleThumb: {
-    position: 'absolute', width: 22, height: 22, borderRadius: 11,
+    position: 'absolute', width: 24, height: 24, borderRadius: 12,
     backgroundColor: '#FFF',
     shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 3, elevation: 2,
   },
 
   reciterRow: {
-    flexDirection: 'row', alignItems: 'center', gap: 12,
-    borderRadius: 14, padding: 12, borderWidth: 1.5,
+    flexDirection: 'row', alignItems: 'center', gap: 14,
+    borderRadius: 18, padding: 12, borderWidth: 1.5,
+    borderCurve: 'continuous',
   },
   reciterIcon: {
-    width: 36, height: 36, borderRadius: 10,
+    width: 44, height: 44, borderRadius: 14,
     alignItems: 'center', justifyContent: 'center',
-    backgroundColor: 'rgba(128,128,128,0.12)',
+    backgroundColor: 'rgba(128,128,128,0.1)',
     overflow: 'hidden',
+    borderCurve: 'continuous',
   },
   reciterIconSelected: {
-    width: 36, height: 36, borderRadius: 10,
+    width: 44, height: 44, borderRadius: 14,
     alignItems: 'center', justifyContent: 'center',
-    backgroundColor: '#10B981', // using primary-like green
+    backgroundColor: '#10B981', 
     overflow: 'hidden',
+    borderCurve: 'continuous',
   },
-  reciterName: { fontSize: 14, fontWeight: '600' },
-  reciterStyle: { fontSize: 11, marginTop: 2 },
+  reciterName: { fontSize: 15, fontWeight: '600', letterSpacing: -0.3 },
+  reciterStyle: { fontSize: 12, marginTop: 3 },
   rowRTL: { flexDirection: 'row-reverse' },
 
   searchWrap: {
-    marginBottom: 12,
-    borderRadius: 12,
+    marginBottom: 16,
+    borderRadius: 16,
+    borderCurve: 'continuous',
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
     gap: 8,
   },
   searchInput: {
     flex: 1,
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: '500',
     paddingVertical: 0,
   },
@@ -138,12 +141,13 @@ export const styles = StyleSheet.create({
     gap: 8,
   },
   filterChip: {
-    paddingHorizontal: 14,
-    paddingVertical: 7,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
     borderRadius: 20,
+    borderCurve: 'continuous',
   },
   filterChipText: {
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '600',
   },
 });

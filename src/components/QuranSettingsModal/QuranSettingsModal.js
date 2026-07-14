@@ -17,7 +17,6 @@ import {
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 const DISMISS_THRESHOLD = SCREEN_HEIGHT * 0.25;
 
-const SPEEDS = [0.75, 1.0, 1.25, 1.5, 2.0];
 const FONT_SIZES = ['small', 'medium', 'large'];
 
 const QuranSettingsModal = ({ visible, onClose, onSettingsChange }) => {
@@ -254,32 +253,39 @@ const QuranSettingsModal = ({ visible, onClose, onSettingsChange }) => {
               </View>
 
               {/* Header */}
-              <View style={[styles.header, { borderBottomColor: colors.border }, isRTL && styles.rowRTL]}>
+              <View style={[styles.header, isRTL && styles.rowRTL]}>
                 <Text style={[styles.headerTitle, { color: colors.text }]}>
                   {t('quranSettings')}
                 </Text>
-                <TouchableOpacity onPress={dismissSheet} style={[styles.closeBtn, { backgroundColor: colors.surface }]} activeOpacity={0.7}>
-                  <Ionicons name="close" size={20} color={colors.text} />
+                <TouchableOpacity onPress={dismissSheet} style={[styles.closeBtn, { backgroundColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.05)' }]} activeOpacity={0.7}>
+                  <Ionicons name="close" size={18} color={colors.textSecondary} />
                 </TouchableOpacity>
               </View>
             </View>
           </PanGestureHandler>
 
             {/* Tabs */}
-            <View style={[styles.tabRow, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
-              {TABS.map((tab) => (
-                <TouchableOpacity
-                  key={tab.key}
-                  style={[styles.tab, activeTab === tab.key && { borderBottomColor: colors.primary, borderBottomWidth: 2.5 }, isRTL && styles.rowRTL]}
-                  onPress={() => setActiveTab(tab.key)}
-                  activeOpacity={0.7}
-                >
-                  <Ionicons name={tab.icon} size={16} color={activeTab === tab.key ? colors.primary : colors.textSecondary} />
-                  <Text style={[styles.tabLabel, { color: activeTab === tab.key ? colors.primary : colors.textSecondary }]}>
-                    {tab.label}
-                  </Text>
-                </TouchableOpacity>
-              ))}
+            <View style={[styles.tabRow, { backgroundColor: isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.04)' }, isRTL && styles.rowRTL]}>
+              {TABS.map((tab) => {
+                const isActive = activeTab === tab.key;
+                return (
+                  <TouchableOpacity
+                    key={tab.key}
+                    style={[
+                      styles.tab, 
+                      isActive && { backgroundColor: colors.surface, shadowColor: '#000', shadowOpacity: 0.05, shadowRadius: 3, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
+                      isRTL && styles.rowRTL
+                    ]}
+                    onPress={() => setActiveTab(tab.key)}
+                    activeOpacity={0.7}
+                  >
+                    <Ionicons name={tab.icon} size={15} color={isActive ? colors.primary : colors.textSecondary} />
+                    <Text style={[styles.tabLabel, { color: isActive ? colors.text : colors.textSecondary, fontWeight: isActive ? '700' : '600' }]}>
+                      {tab.label}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
             </View>
 
             <GHScrollView 
@@ -338,28 +344,6 @@ const QuranSettingsModal = ({ visible, onClose, onSettingsChange }) => {
                     icon="play-skip-forward-outline" label={t('autoPlayNext')} colors={colors} isRTL={isRTL}
                     control={<Toggle value={settings.autoPlay} onToggle={(v) => updateSetting('autoPlay', v)} color={colors.primary} />}
                   />
-                  <View style={[styles.settingCard, { backgroundColor: colors.surface }]}>
-                    <View style={[styles.settingLabelRow, isRTL && styles.rowRTL]}>
-                      <Ionicons name="speedometer-outline" size={18} color={colors.primary} />
-                      <Text style={[styles.settingLabel, { color: colors.text }, isRTL && { textAlign: 'right' }]}>
-                        {t('playbackSpeed')}
-                      </Text>
-                    </View>
-                    <View style={[styles.speedRow, isRTL && styles.rowRTL]}>
-                      {SPEEDS.map((sp) => (
-                        <TouchableOpacity
-                          key={sp}
-                          onPress={() => updateSetting('playbackSpeed', sp)}
-                          style={[styles.speedBtn, settings.playbackSpeed === sp && { backgroundColor: colors.primary }]}
-                          activeOpacity={0.7}
-                        >
-                          <Text style={[styles.speedText, { color: settings.playbackSpeed === sp ? '#FFF' : colors.textSecondary }]}>
-                            {sp + 'x'}
-                          </Text>
-                        </TouchableOpacity>
-                      ))}
-                    </View>
-                  </View>
                 </>
               )}
 
@@ -427,7 +411,7 @@ const QuranSettingsModal = ({ visible, onClose, onSettingsChange }) => {
                       >
                         <View style={[isSelected ? styles.reciterIconSelected : styles.reciterIcon, isRTL && { marginLeft: 0, marginRight: 0 }]}>
                           <Image 
-                            source={{ uri: `https://ui-avatars.com/api/?name=${encodeURIComponent(rec.nameEn)}&size=80&background=${isSelected ? 'transparent' : 'EAEAEA'}&color=${isSelected ? 'FFF' : '555'}`.replace(/background=([0-9A-Fa-f]{6})/, 'background=%23$1').replace(/color=([0-9A-Fa-f]{3,6})/, 'color=%23$1') }} 
+                            source={{ uri: `https://ui-avatars.com/api/?name=${encodeURIComponent(rec.nameEn)}&size=88&background=${isSelected ? 'transparent' : 'EAEAEA'}&color=${isSelected ? 'FFF' : '555'}`.replace(/background=([0-9A-Fa-f]{6})/, 'background=%23$1').replace(/color=([0-9A-Fa-f]{3,6})/, 'color=%23$1') }} 
                             style={{ width: '100%', height: '100%' }} 
                           />
                         </View>
@@ -455,12 +439,16 @@ const QuranSettingsModal = ({ visible, onClose, onSettingsChange }) => {
 
 const SettingRow = ({ icon, label, control, colors, isRTL }) => (
   <View style={[styles.settingCard, { backgroundColor: colors.surface }]}>
-    <View style={[styles.settingLabelRow, isRTL && styles.rowRTL]}>
-      <Ionicons name={icon} size={18} color={colors.primary} />
-      <Text style={[styles.settingLabel, { color: colors.text }, isRTL && { textAlign: 'right' }]}>{label}</Text>
-    </View>
-    <View style={isRTL && { alignItems: 'flex-start' }}>
-      {control}
+    <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+      <View style={[styles.settingLabelRow, isRTL && styles.rowRTL]}>
+        <View style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: colors.primary + '15', alignItems: 'center', justifyContent: 'center' }}>
+          <Ionicons name={icon} size={17} color={colors.primary} />
+        </View>
+        <Text style={[styles.settingLabel, { color: colors.text }, isRTL && { textAlign: 'right' }]}>{label}</Text>
+      </View>
+      <View style={isRTL && { alignItems: 'flex-start' }}>
+        {control}
+      </View>
     </View>
   </View>
 );
@@ -469,7 +457,7 @@ const Toggle = ({ value, onToggle, color }) => (
   <TouchableOpacity
     onPress={() => onToggle(!value)}
     activeOpacity={0.8}
-    style={[styles.toggle, { backgroundColor: value ? color : '#CCC' }]}
+    style={[styles.toggle, { backgroundColor: value ? color : 'rgba(120,120,120,0.25)' }]}
   >
     <View style={[styles.toggleThumb, { left: value ? 22 : 2 }]} />
   </TouchableOpacity>

@@ -51,8 +51,19 @@ try {
 }
 
 const SCREEN_WIDTH = Dimensions.get('window').width;
-const TAB_BAR_H = 20;    // horizontal margin each side
-const TAB_BAR_RADIUS = 26;
+
+/*
+ * ── Geometry ──
+ * Apple's iOS capsule: borderRadius = height / 2.
+ * The bubble indicator is concentric: inset by BUBBLE_INSET on all sides,
+ * so its radius = (BAR_HEIGHT - 2 * BUBBLE_INSET) / 2.
+ */
+const TAB_BAR_H = 16;
+const BAR_HEIGHT = 64;
+const BAR_RADIUS = BAR_HEIGHT / 2;              // 32 — perfect capsule
+const BUBBLE_INSET = 6;
+const BUBBLE_HEIGHT = BAR_HEIGHT - BUBBLE_INSET * 2;  // 52
+const BUBBLE_RADIUS = BUBBLE_HEIGHT / 2;              // 26
 
 /* ═══════════════════════════════════════════
    Animated glass bubble indicator
@@ -62,16 +73,16 @@ const GlassBubble = ({ activeIndex, tabCount, colors, isDark }) => {
   const paddingH = 6;
   const barInnerWidth = SCREEN_WIDTH - TAB_BAR_H * 2 - paddingH * 2;
   const tabWidth = barInnerWidth / tabCount;
-  const bubbleWidth = tabWidth * 0.72;
+  const bubbleWidth = tabWidth * 0.78;
   const bubbleOffset = paddingH + ((tabWidth - bubbleWidth) / 2);
 
   const translateX = useSharedValue(activeIndex * tabWidth + bubbleOffset);
 
   useEffect(() => {
     translateX.value = withSpring(activeIndex * tabWidth + bubbleOffset, {
-      damping: 20,
-      stiffness: 220,
-      mass: 0.7,
+      damping: 18,
+      stiffness: 200,
+      mass: 0.6,
       overshootClamping: false,
     });
   }, [activeIndex, tabWidth, bubbleOffset]);
@@ -87,13 +98,12 @@ const GlassBubble = ({ activeIndex, tabCount, colors, isDark }) => {
         {
           width: bubbleWidth,
           borderColor: isDark
-            ? 'rgba(255,255,255,0.18)'
-            : 'rgba(255,255,255,0.85)',
-          /* subtle inner shadow effect */
+            ? 'rgba(255,255,255,0.14)'
+            : 'rgba(255,255,255,0.9)',
           shadowColor: isDark ? '#FFF' : '#000',
-          shadowOpacity: isDark ? 0.08 : 0.06,
-          shadowOffset: { width: 0, height: 2 },
-          shadowRadius: 6,
+          shadowOpacity: isDark ? 0.05 : 0.08,
+          shadowOffset: { width: 0, height: 1 },
+          shadowRadius: 8,
           overflow: 'hidden',
         },
         animatedStyle,
@@ -102,8 +112,8 @@ const GlassBubble = ({ activeIndex, tabCount, colors, isDark }) => {
       <LinearGradient
         colors={
           isDark
-            ? ['rgba(255,255,255,0.18)', 'rgba(255,255,255,0.05)']
-            : ['rgba(255,255,255,0.85)', 'rgba(255,255,255,0.45)']
+            ? ['rgba(255,255,255,0.15)', 'rgba(255,255,255,0.04)']
+            : ['rgba(255,255,255,0.92)', 'rgba(255,255,255,0.50)']
         }
         start={{ x: 0, y: 0 }}
         end={{ x: 0, y: 1 }}
@@ -171,6 +181,8 @@ const TabButton = React.memo(({ label, icon, isFocused, onPress, onLongPress, co
           labelStyle,
         ]}
         numberOfLines={1}
+        adjustsFontSizeToFit={true}
+        minimumFontScale={0.8}
       >
         {label}
       </Animated.Text>
@@ -365,7 +377,8 @@ const styles = StyleSheet.create({
   /* ── Glass shell (iOS 26+) ── */
   glassShell: {
     marginHorizontal: TAB_BAR_H,
-    borderRadius: TAB_BAR_RADIUS,
+    borderRadius: BAR_RADIUS,
+    borderCurve: 'continuous',
     overflow: 'hidden',
     width: SCREEN_WIDTH - TAB_BAR_H * 2,
   },
@@ -373,35 +386,37 @@ const styles = StyleSheet.create({
   /* ── Blur shell (iOS <26) ── */
   blurShell: {
     marginHorizontal: TAB_BAR_H,
-    borderRadius: TAB_BAR_RADIUS,
+    borderRadius: BAR_RADIUS,
+    borderCurve: 'continuous',
     overflow: 'hidden',
     width: SCREEN_WIDTH - TAB_BAR_H * 2,
-    /* Apple-like shadow */
+    /* Refined Apple-like shadow */
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.18,
-    shadowRadius: 24,
-    /* thin border for definition */
-    borderWidth: 0.5,
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.20,
+    shadowRadius: 30,
+    /* Hairline border for crisp definition */
+    borderWidth: StyleSheet.hairlineWidth,
     borderColor: 'rgba(255,255,255,0.25)',
   },
 
   /* ── Solid shell (Android) ── */
   solidShell: {
     marginHorizontal: TAB_BAR_H,
-    borderRadius: TAB_BAR_RADIUS,
+    borderRadius: BAR_RADIUS,
+    borderCurve: 'continuous',
     width: SCREEN_WIDTH - TAB_BAR_H * 2,
     borderWidth: 1,
-    elevation: 16,
+    elevation: 20,
   },
 
   /* Specular highlight — thin light strip on top */
   specularHighlight: {
     position: 'absolute',
     top: 0,
-    left: 16,
-    right: 16,
-    height: 0.5,
+    left: 24,
+    right: 24,
+    height: StyleSheet.hairlineWidth,
     borderRadius: 1,
   },
 
@@ -409,17 +424,18 @@ const styles = StyleSheet.create({
   innerBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 8,
+    height: BAR_HEIGHT,
     paddingHorizontal: 6,
   },
 
   /* ── Glass bubble (active indicator) ── */
   bubble: {
     position: 'absolute',
-    top: 5,
-    bottom: 5,
-    borderRadius: 20,
-    borderWidth: 0.5,
+    top: BUBBLE_INSET,
+    bottom: BUBBLE_INSET,
+    borderRadius: BUBBLE_RADIUS,
+    borderCurve: 'continuous',
+    borderWidth: StyleSheet.hairlineWidth,
   },
 
   /* ── Tab button ── */

@@ -11,6 +11,8 @@ export const GenericListItem = React.memo(({
   isRTL, 
   hideChevron = false,
   containerStyle,
+  titleNumberOfLines = 0,
+  subtitleNumberOfLines = 0,
 }) => {
   const { colors } = useTheme();
 
@@ -31,11 +33,17 @@ export const GenericListItem = React.memo(({
           </View>
         )}
         <View style={[styles.cardText, isRTL && styles.cardTextRTL]}>
-          <Text style={[styles.cardTitle, { color: colors.text }]} numberOfLines={1}>
+          <Text 
+            style={[styles.cardTitle, { color: colors.text }]} 
+            numberOfLines={titleNumberOfLines > 0 ? titleNumberOfLines : undefined}
+          >
             {title}
           </Text>
           {subtitle ? (
-            <Text style={[styles.cardSubtitle, { color: colors.textSecondary }]} numberOfLines={2}>
+            <Text 
+              style={[styles.cardSubtitle, { color: colors.textSecondary }]} 
+              numberOfLines={subtitleNumberOfLines > 0 ? subtitleNumberOfLines : undefined}
+            >
               {subtitle}
             </Text>
           ) : null}

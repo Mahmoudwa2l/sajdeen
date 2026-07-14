@@ -18,37 +18,7 @@ import BottomTabs from './src/navigation/BottomTabs';
 import './src/i18n';
 import { useFonts, Amiri_400Regular, Amiri_700Bold } from '@expo-google-fonts/amiri';
 import { Cairo_400Regular, Cairo_600SemiBold, Cairo_700Bold } from '@expo-google-fonts/cairo';
-import {
-  getNotifSettings,
-  scheduleAllNotifications,
-  requestNotificationPermission,
-} from './src/services/notificationService';
-import { calcPrayerTimes } from './src/utils/prayerUtils';
-import * as Location from 'expo-location';
 
-async function bootstrapNotifications() {
-  try {
-    const granted = await requestNotificationPermission();
-    if (!granted) return;
-
-    const settings = await getNotifSettings();
-    if (!settings.prayerEnabled && !settings.khatmaEnabled && !settings.kahfEnabled) return;
-
-    // Get location for prayer times
-    const { status } = await Location.requestForegroundPermissionsAsync();
-    if (status !== 'granted') return;
-
-    const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
-    const prayerTimes = calcPrayerTimes(loc.coords.latitude, loc.coords.longitude);
-
-    // Schedule all enabled notifications
-    const lang = settings._lang || 'en'; // fallback; real lang set by NotificationSettings
-    await scheduleAllNotifications(prayerTimes, settings, lang);
-  } catch (e) {
-    // Silent – notifications are non-critical
-    console.warn('[notifications] bootstrap error:', e.message);
-  }
-}
 
 export default function App() {
   const [fontsLoaded] = useFonts({
@@ -62,7 +32,7 @@ export default function App() {
   const [splashIsDone, setSplashIsDone] = useState(false);
 
   useEffect(() => {
-    bootstrapNotifications();
+    // Other startup logic can go here
   }, []);
 
   return (

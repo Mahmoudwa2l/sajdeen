@@ -662,14 +662,14 @@ const ListHeader = React.memo(({ surahNumber, chapterMeta, prevChapter, nextChap
       ) : <View style={styles.tabItem} />}
 
       <View style={[styles.tabActive, { borderBottomColor: colors.primary }]}>
-        <Text style={[styles.tabTextActive, { color: colors.primary }]} numberOfLines={1}>
+        <Text style={[styles.tabTextActive, { color: colors.primary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
           {chapterMeta ? `${formatNumber(surahNumber, isRTL)}. ${isRTL ? chapterMeta.arabicName : chapterMeta.name}` : ''}
         </Text>
       </View>
 
       {nextChapter ? (
         <TouchableOpacity style={styles.tabItem} onPress={() => onNavigate(nextChapter.number)} activeOpacity={0.7}>
-          <Text style={[styles.tabText, { color: colors.textSecondary }]} numberOfLines={1}>
+          <Text style={[styles.tabText, { color: colors.textSecondary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
             {`${formatNumber(nextChapter.number, isRTL)}. `}{isRTL ? nextChapter.arabicName : nextChapter.name}
           </Text>
         </TouchableOpacity>

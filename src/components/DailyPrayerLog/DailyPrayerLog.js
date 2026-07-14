@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { View, Text, TouchableOpacity, Animated, AppState, Alert, LayoutAnimation, Platform, UIManager } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
 import { styles } from './DailyPrayerLog.styles';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
@@ -26,7 +25,7 @@ const getDateKey = (date = new Date()) => {
 };
 
 /* ── Single prayer checkbox ── */
-const PrayerCheck = React.memo(({ prayer, status, onMosqueLog, isNext, isCurrent, isFuture, isMissed, onToggle, colors, isRTL, t }) => {
+const PrayerCheck = React.memo(({ prayer, status, onMosqueLog, isNext, isCurrent, isFuture, onToggle, colors, isRTL, t }) => {
   const iconMap = {
     fajr:    'partly-sunny-outline',
     dhuhr:   'sunny',
@@ -116,7 +115,6 @@ const DailyPrayerLog = ({ prayerTimes, onAzkarPrompt }) => {
   const [streakModalVisible, setStreakModalVisible] = useState(false);
   const [todayKey, setTodayKey] = useState(getDateKey());
 
-  const navigation = useNavigation();
 
   const loadData = useCallback(async () => {
     try {
@@ -239,15 +237,7 @@ const DailyPrayerLog = ({ prayerTimes, onAzkarPrompt }) => {
   const status = prayerTimes ? getPrayerStatus(prayerTimes) : null;
   const nextIdx = status ? status.nextIdx : -1;
 
-  const missedCount = PRAYERS.filter((prayer, index) => {
-    if (!prayerTimes) return false;
-    const now = new Date();
-    const nowMin = now.getHours() * 60 + now.getMinutes();
-    const [h, m] = (prayerTimes[prayer] || '00:00').split(':').map(Number);
-    const pMin = h * 60 + m;
-    return nowMin >= pMin && index !== status?.currentIdx && !logged[prayer];
-  }).length;
-  const hasMissed = missedCount > 0;
+
 
   return (
     <View style={[styles.card, { backgroundColor: colors.surface, shadowColor: colors.cardShadow }]}>
@@ -313,17 +303,8 @@ const DailyPrayerLog = ({ prayerTimes, onAzkarPrompt }) => {
 
       {/* Prayer checkboxes */}
       <View style={styles.prayerList}>
-        {hasMissed && (
-          <View style={[styles.missedBanner, isRTL && styles.rowRTL]}>
-            <Ionicons name="information-circle-outline" size={16} color="#EF4444" />
-            <Text style={[styles.missedBannerText, isRTL && styles.textRTL]}>
-              {t('missedCatchUp', { count: formatNumber(missedCount, isRTL) }) || `You missed ${formatNumber(missedCount, isRTL)} prayer(s), but you can still catch up!`}
-            </Text>
-          </View>
-        )}
         {PRAYERS.map((prayer, index) => {
           let isFuture = false;
-          let isMissed = false;
 
           if (prayerTimes) {
             const now = new Date();
@@ -333,8 +314,6 @@ const DailyPrayerLog = ({ prayerTimes, onAzkarPrompt }) => {
 
             if (nowMin < pMin) {
               isFuture = true;
-            } else if (index !== status?.currentIdx && !logged[prayer]) {
-              isMissed = true;
             }
           }
 
@@ -346,7 +325,6 @@ const DailyPrayerLog = ({ prayerTimes, onAzkarPrompt }) => {
               isNext={index === nextIdx}
               isCurrent={index === status?.currentIdx}
               isFuture={isFuture}
-              isMissed={isMissed}
               onToggle={() => togglePrayer(prayer)}
               onMosqueLog={() => logMosque(prayer)}
               colors={colors}

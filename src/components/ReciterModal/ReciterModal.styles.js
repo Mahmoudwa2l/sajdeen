@@ -135,18 +135,26 @@ export const styles = StyleSheet.create({
   },
 
   /* ── Nationality Filter ── */
+  filterContainer: {
+    height: 44,
+    marginBottom: 10,
+  },
   filterRow: {
     flexDirection: 'row',
-    paddingHorizontal: 20,
-    gap: 8,
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    height: 44,
   },
   filterChip: {
-    paddingHorizontal: 14,
-    paddingVertical: 7,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
     borderRadius: 20,
+    marginRight: 8,
   },
   filterChipText: {
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '600',
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
 });

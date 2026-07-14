@@ -79,6 +79,18 @@ export const PrayerTimesProvider = ({ children }) => {
       }
       setPrayerTimes(times);
 
+      // Schedule notifications using the accurate times
+      try {
+        const { getNotifSettings, scheduleAllNotifications } = require('../services/notificationService');
+        const settings = await getNotifSettings();
+        if (settings.prayerEnabled || settings.khatmaEnabled || settings.kahfEnabled) {
+          const lang = isArabic ? 'ar' : 'en';
+          await scheduleAllNotifications(times, settings, lang);
+        }
+      } catch (err) {
+        console.warn('[notifications] scheduling error:', err?.message);
+      }
+
       // Reverse-geocode city name
       try {
         if (isArabic) {

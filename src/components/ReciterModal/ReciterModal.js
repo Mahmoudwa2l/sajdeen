@@ -211,10 +211,10 @@ const ReciterModal = ({ visible, onClose }) => {
             styles.reciterName,
             { color: isSelected ? r.color : colors.text },
             isRTL && [styles.textRTL, arSemi],
-          ]}>
+          ]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
             {isRTL ? r.nameAr : r.nameEn}
           </Text>
-          <Text style={[styles.reciterStyle, { color: colors.textSecondary }, isRTL && [styles.textRTL, arReg]]}>
+          <Text style={[styles.reciterStyle, { color: colors.textSecondary }, isRTL && [styles.textRTL, arReg]]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
             {r.style} • {r.country}
           </Text>
         </View>
@@ -278,55 +278,46 @@ const ReciterModal = ({ visible, onClose }) => {
         </View>
 
         {/* ── Nationality Filter ── */}
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={[styles.filterRow, isRTL && { flexDirection: 'row-reverse' }]}
-          style={{ flexGrow: 0, marginBottom: 10 }}
-        >
-          <TouchableOpacity
-            onPress={() => setSelectedCountry(null)}
-            activeOpacity={0.7}
-            style={[
-              styles.filterChip,
-              {
-                backgroundColor: !selectedCountry
-                  ? colors.primary
-                  : (isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.05)'),
-              },
-            ]}
+        <View style={styles.filterContainer}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.filterRow}
           >
-            <Text style={[
-              styles.filterChipText,
-              { color: !selectedCountry ? '#FFF' : colors.textSecondary },
-              isRTL && arSemi,
-            ]}>
-              {t('reciterAll')}
-            </Text>
-          </TouchableOpacity>
-          {countries.map((c) => (
-            <TouchableOpacity
-              key={c}
-              onPress={() => setSelectedCountry(selectedCountry === c ? null : c)}
-              activeOpacity={0.7}
-              style={[
-                styles.filterChip,
-                {
-                  backgroundColor: selectedCountry === c
-                    ? colors.primary
-                    : (isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.05)'),
-                },
-              ]}
-            >
-              <Text style={[
-                styles.filterChipText,
-                { color: selectedCountry === c ? '#FFF' : colors.textSecondary },
-              ]}>
-                {c}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
+            {[null, ...countries].map((c) => {
+              const isActive = selectedCountry === c;
+              // Strip emoji flag prefix from country labels for chips
+              const label = c === null
+                ? t('reciterAll')
+                : c.replace(/[\u{1F1E0}-\u{1F1FF}]+\s*/gu, '').trim();
+              return (
+                <TouchableOpacity
+                  key={c ?? '__all__'}
+                  onPress={() => setSelectedCountry(c)}
+                  activeOpacity={0.7}
+                  style={[
+                    styles.filterChip,
+                    {
+                      backgroundColor: isActive
+                        ? colors.primary
+                        : (isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.05)'),
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.filterChipText,
+                      { color: isActive ? '#FFF' : colors.textSecondary },
+                      isRTL && arSemi,
+                    ]}
+                  >
+                    {label}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
+        </View>
 
         {/* ── Now Playing bar ── */}
         {playingReciter ? (
