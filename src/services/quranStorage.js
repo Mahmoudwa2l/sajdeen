@@ -96,7 +96,6 @@ const DEFAULT_SETTINGS = {
   showTajweed: false,
   playbackSpeed: 1.0,
   autoPlay: true,
-  mushafMode: false,
 };
 
 export const getSettings = async () => {

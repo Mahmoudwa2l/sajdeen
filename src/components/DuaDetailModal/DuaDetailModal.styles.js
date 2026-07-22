@@ -27,7 +27,7 @@ export const styles = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center',
   },
   heroTitle: {
-    color: '#FFF', fontSize: 24, fontWeight: '800',
+    color: '#FFF', fontSize: 24, lineHeight: 36, fontWeight: '800',
     letterSpacing: -0.3, textAlign: 'center',
   },
   heroPill: {
@@ -35,7 +35,7 @@ export const styles = StyleSheet.create({
     borderRadius: 20, paddingHorizontal: 16, paddingVertical: 6,
     borderWidth: 1, borderColor: 'rgba(255,255,255,0.28)',
   },
-  heroPillText: { color: '#FFF', fontSize: 13, fontWeight: '700' },
+  heroPillText: { color: '#FFF', fontSize: 13, lineHeight: 20, fontWeight: '700' },
   decCircle1: {
     position: 'absolute', width: 200, height: 200, borderRadius: 100,
     backgroundColor: 'rgba(255,255,255,0.09)', top: -50, right: -30,
@@ -70,7 +70,7 @@ export const styles = StyleSheet.create({
 
   /* Empty */
   emptyWrap: { paddingTop: 60, alignItems: 'center', gap: 14 },
-  emptyText: { fontSize: 14, textAlign: 'center' },
+  emptyText: { fontSize: 14, lineHeight: 21, textAlign: 'center' },
 
   /* Duas list */
   duasList: { gap: 16 },
@@ -94,8 +94,8 @@ export const styles = StyleSheet.create({
     width: 28, height: 28, borderRadius: 14,
     alignItems: 'center', justifyContent: 'center', borderWidth: 1.5,
   },
-  numText: { fontSize: 12, fontWeight: '800' },
-  sourceText: { flex: 1, fontSize: 12, fontWeight: '500' },
+  numText: { fontSize: 12, lineHeight: 18, fontWeight: '800' },
+  sourceText: { flex: 1, fontSize: 12, lineHeight: 18, fontWeight: '500' },
   arabicBox: {
     paddingHorizontal: 18, paddingVertical: 16,
     borderTopWidth: StyleSheet.hairlineWidth,
@@ -126,5 +126,5 @@ export const styles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', gap: 5,
     paddingHorizontal: 14, paddingVertical: 8, borderRadius: 16, borderWidth: 1,
   },
-  actionLabel: { fontSize: 12, fontWeight: '600' },
+  actionLabel: { fontSize: 12, lineHeight: 18, fontWeight: '600' },
 });

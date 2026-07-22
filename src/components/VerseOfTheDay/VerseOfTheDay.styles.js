@@ -37,7 +37,7 @@ export const styles = StyleSheet.create({
   },
   badgeText: {
     color: '#FFFFFF',
-    fontSize: 12,
+    fontSize: 12, lineHeight: 18,
     fontWeight: '700',
   },
   arabicText: {
@@ -67,7 +67,7 @@ export const styles = StyleSheet.create({
     textAlign: 'right',
   },
   reference: {
-    fontSize: 12,
+    fontSize: 12, lineHeight: 18,
     color: 'rgba(255,255,255,0.6)',
     textAlign: 'center',
     fontWeight: '600',
@@ -91,7 +91,7 @@ export const styles = StyleSheet.create({
   },
   actionText: {
     color: '#FFFFFF',
-    fontSize: 13,
+    fontSize: 13, lineHeight: 20,
     fontWeight: '600',
   },
 });

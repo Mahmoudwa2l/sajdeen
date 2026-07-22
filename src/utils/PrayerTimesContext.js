@@ -9,7 +9,7 @@
  * prayer time computations on startup.
  * ─────────────────────────────────────────────────────────────
  */
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import * as Location from 'expo-location';
 import { useTranslation } from 'react-i18next';
 import { calcPrayerTimes, FALLBACK_TIMES } from './prayerUtils';
@@ -27,8 +27,14 @@ export const PrayerTimesProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [coords, setCoords] = useState(null);
+  const [activeAzanPrayer, setActiveAzanPrayer] = useState(null);
+  const alertedPrayersTodayRef = useRef({ date: null, alerted: {} });
+
   const { i18n } = useTranslation();
   const isArabic = ['ar', 'ur'].includes(i18n.language);
+
+  const prayerTimesRef = useRef(prayerTimes);
+  useEffect(() => { prayerTimesRef.current = prayerTimes; }, [prayerTimes]);
 
   const fetchAndCompute = async () => {
     setLoading(true);
@@ -55,7 +61,16 @@ export const PrayerTimesProvider = ({ children }) => {
         const mm = String(today.getMonth() + 1).padStart(2, '0');
         const yyyy = today.getFullYear();
         const apiUrl = `https://api.aladhan.com/v1/timings/${dd}-${mm}-${yyyy}?latitude=${latitude}&longitude=${longitude}`;
-        const resp = await fetch(apiUrl, { timeout: 8000 });
+        
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 8000);
+        let resp;
+        try {
+          resp = await fetch(apiUrl, { signal: controller.signal });
+        } finally {
+          clearTimeout(timeoutId);
+        }
+
         const json = await resp.json();
         if (json.code === 200 && json.data && json.data.timings) {
           const t = json.data.timings;
@@ -63,6 +78,7 @@ export const PrayerTimesProvider = ({ children }) => {
           const clean = (s) => (s || '').split(' ')[0];
           times = {
             fajr:    clean(t.Fajr),
+            sunrise: clean(t.Sunrise),
             dhuhr:   clean(t.Dhuhr),
             asr:     clean(t.Asr),
             maghrib: clean(t.Maghrib),
@@ -140,7 +156,41 @@ export const PrayerTimesProvider = ({ children }) => {
       fetchAndCompute();
     }, msUntilMidnight);
 
-    return () => clearTimeout(timer);
+    // Live clock check for in-app Azan trigger
+    const ticker = setInterval(async () => {
+      if (loading || error) return;
+      
+      const dt = new Date();
+      const HH = String(dt.getHours()).padStart(2, '0');
+      const MM = String(dt.getMinutes()).padStart(2, '0');
+      const currentHM = `${HH}:${MM}`;
+      
+      const todayDate = dt.toDateString();
+      if (alertedPrayersTodayRef.current.date !== todayDate) {
+        alertedPrayersTodayRef.current = { date: todayDate, alerted: {} };
+      }
+
+      const latestTimes = prayerTimesRef.current;
+      if (latestTimes) {
+        for (const pKey of ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha']) {
+          if (latestTimes[pKey] === currentHM && !alertedPrayersTodayRef.current.alerted[pKey]) {
+            alertedPrayersTodayRef.current.alerted[pKey] = true;
+            try {
+              const { getNotifSettings } = require('../services/notificationService');
+              const settings = await getNotifSettings();
+              if (settings && settings.prayers && settings.prayers[pKey]) {
+                setActiveAzanPrayer(pKey);
+              }
+            } catch (_) {}
+          }
+        }
+      }
+    }, 15000); // check every 15s
+
+    return () => {
+      clearTimeout(timer);
+      clearInterval(ticker);
+    };
   }, []);
 
   // Re-run when language changes (re-fetch prayer times + update location name)
@@ -149,9 +199,13 @@ export const PrayerTimesProvider = ({ children }) => {
     fetchAndCompute();
   }, [i18n.language]);
 
+  const dismissAzan = () => {
+    setActiveAzanPrayer(null);
+  };
+
   const contextValue = React.useMemo(() => ({
-    prayerTimes, locationName, loading, error
-  }), [prayerTimes, locationName, loading, error]);
+    prayerTimes, locationName, loading, error, activeAzanPrayer, dismissAzan, coords
+  }), [prayerTimes, locationName, loading, error, activeAzanPrayer, coords]);
 
   return (
     <PrayerTimesContext.Provider value={contextValue}>

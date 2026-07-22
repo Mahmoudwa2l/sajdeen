@@ -76,7 +76,7 @@ export const styles = StyleSheet.create({
   content: {
     paddingHorizontal: 16,
     paddingBottom: 100,
-    marginTop: -24,
+    paddingTop: 16,
     zIndex: 3,
   },
 
@@ -118,14 +118,19 @@ export const styles = StyleSheet.create({
   },
 
   /* Prayer row */
-  prayerList: { gap: 6 },
+  prayerList: { gap: 12 },
   prayerRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
     borderRadius: 16,
-    paddingVertical: 12,
-    paddingHorizontal: 12,
-    gap: 12,
+    paddingVertical: 16,
+    paddingHorizontal: 16,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    elevation: 2,
+    backgroundColor: '#FFFFFF',
   },
   prayerIcon: {
     width: 40,
@@ -178,6 +183,7 @@ export const styles = StyleSheet.create({
     fontWeight: '700',
     paddingHorizontal: 4,
     paddingBottom: 12,
+    marginTop: 24,
     letterSpacing: 0.3,
   },
 
@@ -216,4 +222,13 @@ export const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '400',
   },
+
+  /* Prayer row active states */
+  prayerRowActive: { borderColor: 'rgba(26, 158, 143, 0.5)', borderWidth: 1, backgroundColor: 'rgba(26, 158, 143, 0.1)' },
+  prayerLeft: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  prayerIconCircle: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(26, 158, 143, 0.1)' },
+  prayerNameActive: { fontFamily: 'Cairo_700Bold', color: '#1A9E8F' },
+  prayerSubtitle: { fontFamily: 'Cairo_400Regular', fontSize: 12, color: '#888' },
+  prayerRight: { alignItems: 'flex-end' },
+  prayerTimeActive: { fontFamily: 'Cairo_700Bold', color: '#1A9E8F' },
 });

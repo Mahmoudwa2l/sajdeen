@@ -1,0 +1,10 @@
+appId: com.sajdeen.app # Update this with your actual bundle ID or package name
+---
+- launchApp
+- assertVisible: "Start Reciting" # Assuming English locale for E2E tests, checking if the empty state text is visible
+- tapOn: "Start Reciting"
+- assertVisible: "Surah" # Validates it navigates to the Surah page
+- back
+- assertVisible: "Daily Log" # Check if some other section is visible on home
+- swipe:
+    direction: DOWN

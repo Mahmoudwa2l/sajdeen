@@ -12,7 +12,7 @@ export const styles = StyleSheet.create({
     paddingBottom: 14,
   },
   headerTitle: {
-    fontSize: 20,
+    fontSize: 20, lineHeight: 30,
     fontWeight: '800',
     letterSpacing: -0.3,
   },
@@ -36,7 +36,7 @@ export const styles = StyleSheet.create({
   },
   searchInput: {
     flex: 1,
-    fontSize: 14,
+    fontSize: 14, lineHeight: 21,
     fontWeight: '500',
     paddingVertical: 0,
   },
@@ -57,7 +57,7 @@ export const styles = StyleSheet.create({
   },
   nowPlayingText: {
     flex: 1,
-    fontSize: 12,
+    fontSize: 12, lineHeight: 18,
     fontWeight: '600',
   },
   stopBtn: {
@@ -83,22 +83,22 @@ export const styles = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center',
   },
   rankNumber: {
-    fontSize: 16, fontWeight: '800', letterSpacing: -0.5,
+    fontSize: 16, lineHeight: 24, fontWeight: '800', letterSpacing: -0.5,
   },
   reciterInfo: {
     flex: 1,
   },
   reciterName: {
-    fontSize: 14,
+    fontSize: 14, lineHeight: 21,
     fontWeight: '700',
     marginBottom: 2,
   },
   reciterStyle: {
-    fontSize: 11,
+    fontSize: 11, lineHeight: 17,
     fontWeight: '500',
   },
   reciterCountry: {
-    fontSize: 10,
+    fontSize: 10, lineHeight: 15,
     fontWeight: '500',
     marginTop: 2,
   },
@@ -108,7 +108,7 @@ export const styles = StyleSheet.create({
     borderRadius: 8,
   },
   selectedText: {
-    fontSize: 9,
+    fontSize: 9, lineHeight: 14,
     fontWeight: '700',
     color: '#FFFFFF',
     letterSpacing: 0.4,
@@ -125,7 +125,7 @@ export const styles = StyleSheet.create({
 
   /* ── Section header ── */
   sectionLabel: {
-    fontSize: 11,
+    fontSize: 11, lineHeight: 17,
     fontWeight: '700',
     letterSpacing: 0.5,
     textTransform: 'uppercase',
@@ -152,9 +152,8 @@ export const styles = StyleSheet.create({
     marginRight: 8,
   },
   filterChipText: {
-    fontSize: 13,
+    fontSize: 13, lineHeight: 20,
     fontWeight: '600',
-    includeFontPadding: false,
     textAlignVertical: 'center',
   },
 });

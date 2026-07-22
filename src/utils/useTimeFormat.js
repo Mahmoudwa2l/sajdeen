@@ -27,6 +27,8 @@ export function convertPrayerTime(hhMM, format, lang) {
   const isAr = lang === 'ar';
   const locale = isAr ? 'ar-EG' : 'en-US';
 
+  if (isNaN(h) || isNaN(m)) return hhMM;
+
   if (format === '12h') {
     const period = h >= 12 ? (isAr ? 'مساءً' : 'PM') : (isAr ? 'صباحاً' : 'AM');
     const h12    = h % 12 || 12;

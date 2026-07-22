@@ -14,7 +14,7 @@ const HexagonBadge = ({ number, color, bgColor, isRTL }) => (
         fill={bgColor}
       />
     </Svg>
-    <Text style={[styles.hexNumber, { color }]}>{formatNumber(number, isRTL)}</Text>
+    <Text style={[styles.hexNumber, { color }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{formatNumber(number, isRTL)}</Text>
   </View>
 );
 

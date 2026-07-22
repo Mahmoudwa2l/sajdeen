@@ -48,6 +48,7 @@ export const styles = StyleSheet.create({
   startTitle: {
     fontFamily: 'Cairo_700Bold',
     fontSize: 15,
+    lineHeight: 22,
     color: '#FFFFFF',
     marginBottom: 2,
   },

@@ -35,13 +35,13 @@ export const styles = StyleSheet.create({
     flex: 1,
   },
   bannerTitle: {
-    fontSize: 17,
+    fontSize: 17, lineHeight: 26,
     fontWeight: '800',
     color: '#FFFFFF',
     letterSpacing: 0.2,
   },
   bannerSub: {
-    fontSize: 12,
+    fontSize: 12, lineHeight: 18,
     fontWeight: '500',
     color: 'rgba(255,255,255,0.75)',
     marginTop: 2,
@@ -96,30 +96,30 @@ export const styles = StyleSheet.create({
     borderRadius: 8,
   },
   bestValueText: {
-    fontSize: 9,
+    fontSize: 9, lineHeight: 14,
     fontWeight: '800',
     color: '#FFFFFF',
     letterSpacing: 0.6,
     textTransform: 'uppercase',
   },
   planDuration: {
-    fontSize: 12,
+    fontSize: 12, lineHeight: 18,
     fontWeight: '600',
     marginTop: 8,
     marginBottom: 4,
   },
   planPrice: {
-    fontSize: 22,
+    fontSize: 22, lineHeight: 33,
     fontWeight: '800',
     letterSpacing: -0.5,
   },
   planPeriod: {
-    fontSize: 11,
+    fontSize: 11, lineHeight: 17,
     fontWeight: '500',
     marginTop: 2,
   },
   planSavings: {
-    fontSize: 10,
+    fontSize: 10, lineHeight: 15,
     fontWeight: '700',
     marginTop: 6,
     paddingHorizontal: 8,
@@ -145,7 +145,7 @@ export const styles = StyleSheet.create({
     elevation: 5,
   },
   upgradeBtnText: {
-    fontSize: 15,
+    fontSize: 15, lineHeight: 23,
     fontWeight: '700',
     color: '#FFFFFF',
     letterSpacing: 0.3,
@@ -159,7 +159,7 @@ export const styles = StyleSheet.create({
     marginBottom: 6,
   },
   restoreText: {
-    fontSize: 12,
+    fontSize: 12, lineHeight: 18,
     fontWeight: '600',
   },
 
@@ -180,7 +180,7 @@ export const styles = StyleSheet.create({
     backgroundColor: '#50C878',
   },
   activeLabel: {
-    fontSize: 14,
+    fontSize: 14, lineHeight: 21,
     fontWeight: '700',
   },
   activeStatusBadge: {
@@ -190,7 +190,7 @@ export const styles = StyleSheet.create({
     backgroundColor: 'rgba(80, 200, 120, 0.15)',
   },
   activeStatusText: {
-    fontSize: 11,
+    fontSize: 11, lineHeight: 17,
     fontWeight: '700',
     color: '#50C878',
   },
@@ -203,7 +203,7 @@ export const styles = StyleSheet.create({
     borderTopWidth: 1,
   },
   renewalText: {
-    fontSize: 12,
+    fontSize: 12, lineHeight: 18,
     fontWeight: '500',
   },
 
@@ -219,7 +219,7 @@ export const styles = StyleSheet.create({
     paddingVertical: 5,
   },
   featureText: {
-    fontSize: 12,
+    fontSize: 12, lineHeight: 18,
     fontWeight: '500',
   },
 
@@ -234,7 +234,7 @@ export const styles = StyleSheet.create({
     borderTopWidth: 1,
   },
   cancelText: {
-    fontSize: 12,
+    fontSize: 12, lineHeight: 18,
     fontWeight: '600',
     color: '#FF4444',
   },

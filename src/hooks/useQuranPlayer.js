@@ -10,6 +10,7 @@
  *  - PRE-BUFFERING: caches next 3 ayahs for instant gapless playback
  */
 import { useState, useRef, useCallback, useEffect } from 'react';
+import { Image } from 'react-native';
 import { createAudioPlayer, setAudioModeAsync } from 'expo-audio';
 
 export const LOOP_MODE = {
@@ -36,8 +37,9 @@ const useQuranPlayer = () => {
   const loopRef = useRef(loopMode);
   const autoPlayRef = useRef(autoPlay);
   const speedRef = useRef(playbackSpeed);
+  const lastPosSecRef = useRef(null);
 
-  // Track playback status listener
+  /* Track playback status listener */
   const statusListenerRef = useRef(null);
   const shouldAutoPlayRef = useRef(false);
 
@@ -71,6 +73,7 @@ const useQuranPlayer = () => {
 
   /* ── Unload current sound ── */
   const _unloadCurrent = useCallback(() => {
+    lastPosSecRef.current = null;
     if (statusListenerRef.current) {
       statusListenerRef.current.remove();
       statusListenerRef.current = null;
@@ -136,7 +139,7 @@ const useQuranPlayer = () => {
     if (player) {
       delete cacheRef.current[index];
     } else {
-      player = createAudioPlayer(verse.audioUrl, { updateInterval: 250, downloadFirst: true });
+      player = createAudioPlayer(verse.audioUrl, { updateInterval: 500, downloadFirst: true });
     }
     
     soundRef.current = player;
@@ -147,6 +150,8 @@ const useQuranPlayer = () => {
       player.setActiveForLockScreen(true, {
         title: `Ayah ${ayahNumber}`,
         artist: 'Sajdeen Quran',
+        albumTitle: 'Holy Quran',
+        artworkUrl: Image.resolveAssetSource(require('../../assets/icon.png')).uri,
       });
     } catch(e) {}
     
@@ -176,9 +181,13 @@ const useQuranPlayer = () => {
       setIsLoading(status.isBuffering || false);
 
       if (status.duration && status.duration > 0) {
-        // expo-audio returns currentTime and duration in SECONDS, but UI expects millis
-        setPositionMillis(Math.floor((status.currentTime || 0) * 1000));
-        setDurationMillis(Math.floor(status.duration * 1000));
+        const curSec = Math.floor(status.currentTime || 0);
+        if (curSec !== lastPosSecRef.current) {
+          lastPosSecRef.current = curSec;
+          setPositionMillis(Math.floor((status.currentTime || 0) * 1000));
+        }
+        const durMillis = Math.floor(status.duration * 1000);
+        setDurationMillis((prev) => (prev !== durMillis ? durMillis : prev));
       }
 
       if (status.didJustFinish && !status.loop) {
@@ -199,7 +208,6 @@ const useQuranPlayer = () => {
           activeIdxRef.current = null;
           setIsPlaying(false);
           setPositionMillis(0);
-          setDurationMillis(0);
         }
       }
     });

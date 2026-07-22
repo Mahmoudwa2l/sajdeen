@@ -13,75 +13,80 @@
 import { NativeTabs, Icon, Label, VectorIcon } from 'expo-router/unstable-native-tabs';
 import { useTranslation } from 'react-i18next';
 import { Ionicons } from '@expo/vector-icons';
+import { useTheme } from '../../src/theme/ThemeContext';
 
 export default function TabLayout() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const { colors } = useTheme();
+  const isRTL = ['ar', 'ur'].includes(i18n.language);
+
+  const triggers = [
+    {
+      name: "index",
+      label: t('home'),
+      sf: { default: 'house', selected: 'house.fill' },
+      androidSrc: {
+        default: <VectorIcon family={Ionicons} name="home-outline" />,
+        selected: <VectorIcon family={Ionicons} name="home" />
+      }
+    },
+    {
+      name: "duas",
+      label: t('duas'),
+      sf: { default: 'heart', selected: 'heart.fill' },
+      androidSrc: {
+        default: <VectorIcon family={Ionicons} name="heart-outline" />,
+        selected: <VectorIcon family={Ionicons} name="heart" />
+      }
+    },
+    {
+      name: "quran",
+      label: t('quran'),
+      sf: { default: 'book', selected: 'book.fill' },
+      androidSrc: {
+        default: <VectorIcon family={Ionicons} name="book-outline" />,
+        selected: <VectorIcon family={Ionicons} name="book" />
+      }
+    },
+    {
+      name: "prayer",
+      label: t('prayer'),
+      sf: { default: 'calendar', selected: 'calendar' },
+      androidSrc: {
+        default: <VectorIcon family={Ionicons} name="calendar-outline" />,
+        selected: <VectorIcon family={Ionicons} name="calendar" />
+      }
+    },
+    {
+      name: "profile",
+      label: t('profile'),
+      sf: { default: 'gearshape', selected: 'gearshape.fill' },
+      androidSrc: {
+        default: <VectorIcon family={Ionicons} name="settings-outline" />,
+        selected: <VectorIcon family={Ionicons} name="settings" />
+      }
+    }
+  ];
+
+  // Reverse triggers order visually for RTL layout
+  const displayTriggers = isRTL ? [...triggers].reverse() : triggers;
 
   return (
     <NativeTabs
+      key={`native-tabs-${i18n.language}`}
+      tintColor={colors.primary}
+      backgroundColor={colors.surface}
+      disableTransparentOnScrollEdge={true}
       screenOptions={{
         headerShown: false,
       }}
     >
-      {/* ── Home ── */}
-      <NativeTabs.Trigger name="index">
-        <Label>{t('home')}</Label>
-        <Icon
-          sf={{ default: 'house', selected: 'house.fill' }}
-          androidSrc={{
-            default: <VectorIcon family={Ionicons} name="home-outline" />,
-            selected: <VectorIcon family={Ionicons} name="home" />
-          }}
-        />
-      </NativeTabs.Trigger>
-
-      {/* ── Duas ── */}
-      <NativeTabs.Trigger name="duas">
-        <Label>{t('duas')}</Label>
-        <Icon
-          sf={{ default: 'heart', selected: 'heart.fill' }}
-          androidSrc={{
-            default: <VectorIcon family={Ionicons} name="heart-outline" />,
-            selected: <VectorIcon family={Ionicons} name="heart" />
-          }}
-        />
-      </NativeTabs.Trigger>
-
-      {/* ── Quran ── */}
-      <NativeTabs.Trigger name="quran">
-        <Label>{t('quran')}</Label>
-        <Icon
-          sf={{ default: 'book', selected: 'book.fill' }}
-          androidSrc={{
-            default: <VectorIcon family={Ionicons} name="book-outline" />,
-            selected: <VectorIcon family={Ionicons} name="book" />
-          }}
-        />
-      </NativeTabs.Trigger>
-
-      {/* ── Prayer ── */}
-      <NativeTabs.Trigger name="prayer">
-        <Label>{t('prayer')}</Label>
-        <Icon
-          sf={{ default: 'calendar', selected: 'calendar' }}
-          androidSrc={{
-            default: <VectorIcon family={Ionicons} name="calendar-outline" />,
-            selected: <VectorIcon family={Ionicons} name="calendar" />
-          }}
-        />
-      </NativeTabs.Trigger>
-
-      {/* ── Profile ── */}
-      <NativeTabs.Trigger name="profile">
-        <Label>{t('profile')}</Label>
-        <Icon
-          sf={{ default: 'person', selected: 'person.fill' }}
-          androidSrc={{
-            default: <VectorIcon family={Ionicons} name="person-outline" />,
-            selected: <VectorIcon family={Ionicons} name="person" />
-          }}
-        />
-      </NativeTabs.Trigger>
+      {displayTriggers.map((trigger) => (
+        <NativeTabs.Trigger key={trigger.name} name={trigger.name}>
+          <Label>{trigger.label}</Label>
+          <Icon sf={trigger.sf} androidSrc={trigger.androidSrc} />
+        </NativeTabs.Trigger>
+      ))}
     </NativeTabs>
   );
 }

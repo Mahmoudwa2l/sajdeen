@@ -10,14 +10,14 @@ import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTheme } from '../../theme/ThemeContext';
 import { useTranslation } from 'react-i18next';
 import useVerses from '../../hooks/useVerses';
-import useQuranPlayer, { LOOP_MODE } from '../../hooks/useQuranPlayer';
+import useQuranPlayer from '../../hooks/useQuranPlayer';
 import {
   getBookmarks, toggleBookmark, isBookmarked, setLastRead,
-  getSettings, getSelectedReciter, saveSettings,
+  getSettings, getSelectedReciter,
 } from '../../services/quranStorage';
 import QuranSettingsModal from '../../components/QuranSettingsModal';
 import VerseShareModal from '../../components/VerseShareModal';
-import MushafScreen from '../MushafScreen';
+
 import { formatNumber } from '../../utils/formatUtils';
 import { BlurView } from 'expo-blur';
 
@@ -85,7 +85,22 @@ const SurahScreen = ({ visible, surahNumber, initialAyahNumber = null, allChapte
   const [showMiniPlayer, setShowMiniPlayer] = useState(false);
   const [shareModalOpen, setShareModalOpen] = useState(false);
   const [verseToShare, setVerseToShare] = useState(null);
-  const [mushafMode, setMushafMode] = useState(false);
+
+  // Highlight state for jumped ayahs
+  const [highlightedAyah, setHighlightedAyah] = useState(initialAyahNumber);
+
+  useEffect(() => {
+    if (initialAyahNumber) {
+      setHighlightedAyah(initialAyahNumber);
+    }
+  }, [initialAyahNumber, visible]);
+
+  useEffect(() => {
+    if (highlightedAyah !== null) {
+      const timer = setTimeout(() => setHighlightedAyah(null), 3000);
+      return () => clearTimeout(timer);
+    }
+  }, [highlightedAyah]);
 
   // ─── Swipe to close animation ──────────────
   const SCREEN_WIDTH = Dimensions.get('window').width;
@@ -120,7 +135,8 @@ const SurahScreen = ({ visible, surahNumber, initialAyahNumber = null, allChapte
 
   const onGestureEvent = (e) => {
     const { translationX } = e.nativeEvent;
-    if (translationX > 0) { // Swipe left-to-right
+    // In RTL / LTR layout, drag right to dismiss requires intentional swipe (>20px offset)
+    if (translationX > 20) {
       slideAnim.setValue(translationX);
     }
   };
@@ -128,7 +144,7 @@ const SurahScreen = ({ visible, surahNumber, initialAyahNumber = null, allChapte
   const onHandlerStateChange = (e) => {
     if (e.nativeEvent.oldState === State.ACTIVE) {
       const { translationX, velocityX } = e.nativeEvent;
-      if (translationX > SCREEN_WIDTH * 0.25 || velocityX > 500) {
+      if (translationX > SCREEN_WIDTH * 0.35 || velocityX > 750) {
         dismissScreen();
       } else {
         Animated.spring(slideAnim, {
@@ -236,11 +252,16 @@ const SurahScreen = ({ visible, surahNumber, initialAyahNumber = null, allChapte
       const idx = verses.findIndex(v => v.number === initialAyahNumber);
       if (idx !== -1) {
         timer = setTimeout(() => {
-          const y = ayahLayouts.current[idx];
-          if (y !== undefined && scrollRef.current) {
-            scrollRef.current.scrollToOffset({ offset: Math.max(0, y - 120), animated: false });
+          try {
+            scrollRef.current?.scrollToIndex({
+              index: idx,
+              animated: false,
+              viewPosition: 0.1, // Show a bit of context above
+            });
+          } catch (e) {
+            // onScrollToIndexFailed will handle the fallback
           }
-        }, 150);
+        }, 300); // slightly longer wait to ensure layout is ready
       }
     }
     return () => clearTimeout(timer);
@@ -248,7 +269,7 @@ const SurahScreen = ({ visible, surahNumber, initialAyahNumber = null, allChapte
 
   // ─── Auto-scroll to active ayah ──────────
   useEffect(() => {
-    if (player.activeIndex === null || !scrollRef.current || mushafMode) return;
+    if (player.activeIndex === null || !scrollRef.current) return;
     // Small delay to ensure render cycle completes
     const timer = setTimeout(() => {
       try {
@@ -266,7 +287,7 @@ const SurahScreen = ({ visible, surahNumber, initialAyahNumber = null, allChapte
       }
     }, 100);
     return () => clearTimeout(timer);
-  }, [player.activeIndex, mushafMode]);
+  }, [player.activeIndex]);
 
   // ─── Track last read ─────────────────────
   const onAyahPress = useCallback(async (verse, index) => {
@@ -280,17 +301,7 @@ const SurahScreen = ({ visible, surahNumber, initialAyahNumber = null, allChapte
     });
   }, [surahNumber, chapterMeta, player]);
 
-  // ─── Handle clicks on Mushaf mode ────────
-  const onMushafAyahPress = useCallback((clickedSurahId, clickedAyahNumber) => {
-    if (clickedSurahId !== surahNumber) {
-      onNavigate(clickedSurahId);
-      return;
-    }
-    const index = verses.findIndex(v => v.number === clickedAyahNumber);
-    if (index !== -1) {
-      onAyahPress(verses[index], index);
-    }
-  }, [surahNumber, verses, onNavigate, onAyahPress]);
+
 
   // ─── Bookmark ayah ───────────────────────
   const onBookmarkAyah = useCallback(async (verse) => {
@@ -334,6 +345,7 @@ const SurahScreen = ({ visible, surahNumber, initialAyahNumber = null, allChapte
   // ─── Render individual ayah ───────────────
   const renderAyah = useCallback(({ item: ayah, index }) => {
     const isActive = player.activeIndex === index;
+    const isHighlighted = ayah.number === highlightedAyah;
     const bookmarked = isBookmarked(bookmarks, surahNumber, ayah.number);
 
     return (
@@ -345,6 +357,7 @@ const SurahScreen = ({ visible, surahNumber, initialAyahNumber = null, allChapte
           styles.ayahCard,
           { borderBottomColor: colors.border + '50' },
           isActive && { backgroundColor: colors.primary + '12' },
+          isHighlighted && { backgroundColor: colors.primary + '33' }, // temporary highlight
         ]}
       >
         {/* Badge row */}
@@ -401,7 +414,7 @@ const SurahScreen = ({ visible, surahNumber, initialAyahNumber = null, allChapte
         )}
       </View>
     );
-  }, [player.activeIndex, player.isPlaying, bookmarks, showTranslit, showTranslation, showTajweed, arabicFontSize, colors, isDark, isRTL, surahNumber, onAyahPress, onBookmarkAyah]);
+  }, [player.activeIndex, player.isPlaying, bookmarks, showTranslit, showTranslation, showTajweed, arabicFontSize, colors, isDark, isRTL, surahNumber, onAyahPress, onBookmarkAyah, highlightedAyah]);
 
   // ─── JSX ─────────────────────────────────
   return (
@@ -443,15 +456,7 @@ const SurahScreen = ({ visible, surahNumber, initialAyahNumber = null, allChapte
 
           {/* Right spacer for perfect centering */}
           <View style={{ width: 84, flexDirection: 'row', justifyContent: 'flex-end' }}>
-            {/* Mushaf Button (Temporarily removed)
-            <TouchableOpacity
-              style={[styles.iconBtn, { backgroundColor: mushafMode ? colors.primary + (isDark ? '30' : '15') : 'transparent', marginRight: 4 }]}
-              onPress={() => setMushafMode(!mushafMode)}
-              activeOpacity={0.7}
-            >
-              <Ionicons name="book-outline" size={21} color={mushafMode ? colors.primary : colors.textSecondary} />
-            </TouchableOpacity>
-            */}
+
 
             <TouchableOpacity
               style={[styles.iconBtn, { backgroundColor: colors.primary + (isDark ? '30' : '15') }]}
@@ -478,17 +483,6 @@ const SurahScreen = ({ visible, surahNumber, initialAyahNumber = null, allChapte
               {t('failedToLoad')}
             </Text>
           </View>
-        ) : mushafMode ? (
-          <MushafScreen 
-            surahId={surahNumber}
-            initialPage={verses.length > 0 ? verses[0].page : 1}
-            targetPage={player.activeIndex !== null ? verses[player.activeIndex]?.page : null}
-            ayahNumber={player.activeIndex !== null ? verses[player.activeIndex]?.number : null}
-            showMiniPlayer={showMiniPlayer}
-            onAyahClick={onMushafAyahPress}
-            verses={verses}
-            chapterMeta={chapterMeta}
-          />
         ) : (
           <FlatList
             ref={scrollRef}
@@ -583,14 +577,7 @@ const SurahScreen = ({ visible, surahNumber, initialAyahNumber = null, allChapte
                 <Text style={[styles.miniReciterLabel, { color: colors.primary }]} numberOfLines={1}>
                   {reciterName}
                 </Text>
-                {mushafMode && verses[player.activeIndex]?.page && (
-                  <Text style={[styles.miniPageLabel, { color: colors.textSecondary }]} numberOfLines={1}>
-                    {isRTL 
-                      ? `صفحة ${formatNumber(verses[player.activeIndex].page, isRTL)}`
-                      : `Page ${verses[player.activeIndex].page}`
-                    }
-                  </Text>
-                )}
+
               </View>
 
               <View style={[styles.miniMainControls, isRTL && styles.miniMainControlsRTL]}>

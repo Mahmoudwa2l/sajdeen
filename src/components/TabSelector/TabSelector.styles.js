@@ -21,7 +21,7 @@ export const styles = StyleSheet.create({
     borderRadius: 20,
   },
   tabText: {
-    fontSize: 14,
+    fontSize: 14, lineHeight: 21,
     fontWeight: '600',
   },
 });

@@ -61,6 +61,16 @@ export const ThemeProvider = ({ children }) => {
     return { ...baseColors, ...overrides };
   }, [isDark, themeId]);
 
+  /* Update the OS-level system UI background color to prevent white flashes */
+  useEffect(() => {
+    try {
+      const SystemUI = require('expo-system-ui');
+      SystemUI.setBackgroundColorAsync(colors.background).catch(() => {});
+    } catch (e) {
+      // expo-system-ui might not be installed, ignore
+    }
+  }, [colors.background]);
+
   const contextValue = React.useMemo(() => ({
     isDark, colors, themeId, toggleTheme, setThemeId
   }), [isDark, colors, themeId, toggleTheme, setThemeId]);

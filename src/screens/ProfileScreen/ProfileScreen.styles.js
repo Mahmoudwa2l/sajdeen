@@ -5,7 +5,7 @@ export const styles = StyleSheet.create({
     flex: 1,
   },
   title: {
-    fontSize: 28,
+    fontSize: 28, lineHeight: 42,
     fontWeight: '800',
     paddingHorizontal: 20,
     paddingTop: 16,
@@ -46,7 +46,7 @@ export const styles = StyleSheet.create({
     flex: 1,
   },
   profileName: {
-    fontSize: 18,
+    fontSize: 18, lineHeight: 27,
     fontWeight: '700',
     marginBottom: 4,
   },
@@ -61,7 +61,7 @@ export const styles = StyleSheet.create({
     borderRadius: 4,
   },
   locationLabel: {
-    fontSize: 12,
+    fontSize: 12, lineHeight: 18,
     fontWeight: '500',
   },
   editBtn: {
@@ -74,7 +74,7 @@ export const styles = StyleSheet.create({
 
   /* ── Section ── */
   sectionHeader: {
-    fontSize: 14,
+    fontSize: 14, lineHeight: 21,
     fontWeight: '700',
     paddingHorizontal: 24,
     paddingTop: 20,
@@ -119,11 +119,11 @@ export const styles = StyleSheet.create({
     flex: 1,
   },
   settingTitle: {
-    fontSize: 15,
+    fontSize: 15, lineHeight: 23,
     fontWeight: '600',
   },
   settingSubtitle: {
-    fontSize: 11,
+    fontSize: 11, lineHeight: 17,
     marginTop: 2,
     fontWeight: '400',
   },
@@ -144,7 +144,7 @@ export const styles = StyleSheet.create({
     borderRadius: 6,
   },
   premiumBadgeText: {
-    fontSize: 8,
+    fontSize: 8, lineHeight: 12,
     fontWeight: '800',
     color: '#FFFFFF',
     letterSpacing: 0.4,

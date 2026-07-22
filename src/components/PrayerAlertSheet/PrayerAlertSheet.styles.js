@@ -19,17 +19,17 @@ export const styles = StyleSheet.create({
     alignSelf: 'center', marginBottom: 14,
   },
   sheetTitle: {
-    fontSize: 18, fontWeight: '800',
+    fontSize: 18, lineHeight: 27, fontWeight: '800',
     textAlign: 'center', marginBottom: 4,
   },
   sheetSubtitle: {
-    fontSize: 12, fontWeight: '500',
+    fontSize: 12, lineHeight: 18, fontWeight: '500',
     textAlign: 'center', marginBottom: 18,
   },
 
   /* ── Section label ── */
   sectionLabel: {
-    fontSize: 12, fontWeight: '700',
+    fontSize: 12, lineHeight: 18, fontWeight: '700',
     letterSpacing: 0.5,
     marginBottom: 10, marginTop: 6,
     textTransform: 'uppercase',
@@ -48,7 +48,7 @@ export const styles = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center',
   },
   prayerName: {
-    flex: 1, fontSize: 15, fontWeight: '600',
+    flex: 1, fontSize: 15, lineHeight: 23, fontWeight: '600',
     marginHorizontal: 12,
   },
 
@@ -69,7 +69,7 @@ export const styles = StyleSheet.create({
     borderWidth: 1.5,
   },
   soundChipLabel: {
-    fontSize: 13, fontWeight: '600',
+    fontSize: 13, lineHeight: 20, fontWeight: '600',
   },
 
   /* ── Done button ── */
@@ -80,7 +80,7 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
   },
   doneBtnText: {
-    fontSize: 15, fontWeight: '700',
+    fontSize: 15, lineHeight: 23, fontWeight: '700',
     color: '#FFFFFF',
   },
 
@@ -92,6 +92,6 @@ export const styles = StyleSheet.create({
     borderWidth: 1,
   },
   pillText: {
-    fontSize: 13, fontWeight: '700', letterSpacing: 0.3,
+    fontSize: 13, lineHeight: 20, fontWeight: '700', letterSpacing: 0.3,
   },
 });

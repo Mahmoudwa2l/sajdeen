@@ -8,8 +8,8 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 10, paddingVertical: 6,
     borderWidth: 1,
   },
-  flag: { fontSize: 15 },
-  pillCode: { fontSize: 12, fontWeight: '800', letterSpacing: 0.5 },
+  flag: { fontSize: 15, lineHeight: 23 },
+  pillCode: { fontSize: 12, lineHeight: 18, fontWeight: '800', letterSpacing: 0.5 },
 
   /* backdrop */
   backdrop: {
@@ -31,7 +31,7 @@ export const styles = StyleSheet.create({
     alignSelf: 'center', marginBottom: 16,
   },
   sheetTitle: {
-    fontSize: 17, fontWeight: '800',
+    fontSize: 17, lineHeight: 26, fontWeight: '800',
     textAlign: 'center', marginBottom: 16,
   },
 
@@ -43,8 +43,8 @@ export const styles = StyleSheet.create({
     paddingVertical: 13, paddingHorizontal: 14,
     borderWidth: 1,
   },
-  langFlag: { fontSize: 26 },
+  langFlag: { fontSize: 26, lineHeight: 39 },
   langText: { flex: 1 },
-  langNative: { fontSize: 16, fontWeight: '700' },
-  langLabel:  { fontSize: 12, marginTop: 1 },
+  langNative: { fontSize: 16, lineHeight: 24, fontWeight: '700' },
+  langLabel:  { fontSize: 12, lineHeight: 18, marginTop: 1 },
 });

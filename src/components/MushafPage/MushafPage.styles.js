@@ -29,7 +29,7 @@ export const mushafPageStyles = StyleSheet.create({
     backgroundColor: '#FDF8F0',
   },
   stateText: {
-    fontSize: 13,
+    fontSize: 13, lineHeight: 20,
     color: '#8B6914',
     fontFamily: 'Amiri_400Regular',
     textAlign: 'center',
@@ -59,11 +59,10 @@ export const mushafPageStyles = StyleSheet.create({
   },
   surahNameAr: {
     fontFamily: 'Amiri_700Bold',
-    fontSize: 20,
+    fontSize: 20, lineHeight: 30,
     color: '#3A2E1A',
     writingDirection: 'rtl',
-    includeFontPadding: false,
-  },
+    },
 
   // ── Combined header (merged page header + surah banner) ─────────────────
   // Used when a surah starts at the top of the page to save vertical space
@@ -81,7 +80,7 @@ export const mushafPageStyles = StyleSheet.create({
   },
   combinedHeaderSideText: {
     fontFamily: 'Amiri_400Regular',
-    fontSize: 11,
+    fontSize: 11, lineHeight: 17,
     color: '#8B6914',
   },
   combinedHeaderCenter: {
@@ -107,11 +106,10 @@ export const mushafPageStyles = StyleSheet.create({
   },
   combinedHeaderSurahName: {
     fontFamily: 'Amiri_700Bold',
-    fontSize: 17,
+    fontSize: 17, lineHeight: 26,
     color: '#3A2E1A',
     writingDirection: 'rtl',
-    includeFontPadding: false,
-  },
+    },
 
   // ── Basmala ─────────────────────────────────────────────────────────────
   basmala: {
@@ -140,8 +138,7 @@ export const mushafPageStyles = StyleSheet.create({
     color: '#1A1A1A',
     textAlign: 'justify',
     writingDirection: 'rtl',
-    includeFontPadding: false,
-  },
+    },
   ayahMarker: {
     fontFamily: 'Amiri_400Regular',
     fontSize: FONT_SIZE - 3,
@@ -160,12 +157,12 @@ export const mushafPageStyles = StyleSheet.create({
   },
   headerText: {
     fontFamily: 'Amiri_400Regular',
-    fontSize: 11,
+    fontSize: 11, lineHeight: 17,
     color: '#8B6914',
   },
   headerSurahName: {
     fontFamily: 'Amiri_700Bold',
-    fontSize: 12,
+    fontSize: 12, lineHeight: 18,
     color: '#1B6B5A',
     textAlign: 'center',
     flex: 1,
@@ -183,7 +180,7 @@ export const mushafPageStyles = StyleSheet.create({
   },
   footerText: {
     fontFamily: 'Amiri_400Regular',
-    fontSize: 11,
+    fontSize: 11, lineHeight: 17,
     color: '#8B6914',
     minWidth: 40,
   },
@@ -191,7 +188,7 @@ export const mushafPageStyles = StyleSheet.create({
     textAlign: 'right',
   },
   footerOrnament: {
-    fontSize: 14,
+    fontSize: 14, lineHeight: 21,
     color: '#D4AF37',
     textAlign: 'center',
   },

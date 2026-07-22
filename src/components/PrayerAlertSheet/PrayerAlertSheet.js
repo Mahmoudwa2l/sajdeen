@@ -36,12 +36,10 @@ const PRAYERS = [
 ];
 
 const ATHAN_SOUNDS = [
-  { id: 'default',  labelKey: 'notifAzanDefault', url: 'https://archive.org/download/adhan_202303/adhan-alharam-almakaa.mp3' },
-  { id: 'makkah',   labelKey: 'notifAzanMakkah',  url: 'https://archive.org/download/adhan_202303/adhan-alharam-almakaa.mp3' },
-  { id: 'madinah',  labelKey: 'notifAzanMadinah', url: 'https://archive.org/download/adhan_202303/alharam-almudnaa.mp3' },
-  { id: 'alaqsa',   labelKey: 'notifAzanAlAqsa',  url: 'https://archive.org/download/adhan_202303/adhan-alquds.mp3' },
-  { id: 'mishary',  labelKey: 'notifAzanMishary', url: 'https://archive.org/download/adhan_202303/musharaa-bin%20rashid-aleafasaa.mp3' },
-  { id: 'alqatami', labelKey: 'notifAzanNasser',  url: 'https://archive.org/download/adhan_202303/nasir-alqatamaa.mp3' },
+  { id: 'default',  labelKey: 'notifAzanDefault', asset: require('../../../assets/sounds/azan_default.wav') },
+  { id: 'makkah',   labelKey: 'notifAzanMakkah',  asset: require('../../../assets/sounds/azan_makkah.wav') },
+  { id: 'madinah',  labelKey: 'notifAzanMadinah', asset: require('../../../assets/sounds/azan_madinah.wav') },
+  { id: 'mishary',  labelKey: 'notifAzanMishary', asset: require('../../../assets/sounds/azan_mishary.wav') },
 ];
 
 const DEFAULT_STATE = {
@@ -55,7 +53,7 @@ const DEFAULT_STATE = {
   sound: 'default',
 };
 
-const PrayerAlertSheet = () => {
+const PrayerAlertSheet = ({ triggerVariant = 'pill' }) => {
   const { colors, isDark } = useTheme();
   const { t, i18n } = useTranslation();
   const insets = useSafeAreaInsets();
@@ -236,9 +234,10 @@ const PrayerAlertSheet = () => {
       await setAudioModeAsync({
         playsInSilentMode: true,
         shouldPlayInBackground: false,
+        interruptionMode: 'doNotMix',
       });
 
-      const player = createAudioPlayer(soundItem.url);
+      const player = createAudioPlayer(soundItem.asset, { downloadFirst: true });
       player.addListener('playbackStatusUpdate', (status) => {
         if (status.didJustFinish) {
           setPlayingId(null);
@@ -252,6 +251,7 @@ const PrayerAlertSheet = () => {
       setPlayingId(soundItem.id);
       setLoadingId(null);
     } catch (e) {
+      console.error('Failed to play Azan:', e);
       setLoadingId(null);
       setPlayingId(null);
     }
@@ -260,24 +260,41 @@ const PrayerAlertSheet = () => {
   // Count how many prayers are enabled
   const enabledCount = Object.values(state.enabled).filter(Boolean).length;
   const pillLabel = enabledCount === 5
-    ? (isRTL ? 'الكل' : 'All')
+    ? (isRTL ? ' الكل ' : 'All')
     : enabledCount === 0
-      ? (isRTL ? 'إيقاف' : 'Off')
+      ? (isRTL ? ' إيقاف ' : 'Off')
       : `${enabledCount}/5`;
 
   return (
     <>
-      {/* Trigger pill — same style as TimeFormatToggle */}
-      <TouchableOpacity
-        style={[styles.pill, { backgroundColor: colors.surface, borderColor: colors.border }]}
-        onPress={() => setOpen(true)}
-        activeOpacity={0.7}
-      >
-        <Text style={[styles.pillText, { color: enabledCount > 0 ? colors.primary : colors.textSecondary }]}>
-          {pillLabel}
-        </Text>
-        <Ionicons name="chevron-down" size={12} color={colors.textSecondary} />
-      </TouchableOpacity>
+      {triggerVariant === 'icon' ? (
+        <TouchableOpacity
+          style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.15)', alignItems: 'center', justifyContent: 'center' }}
+          onPress={() => setOpen(true)}
+          activeOpacity={0.7}
+        >
+          <Ionicons name="notifications-outline" size={20} color="#FFF" />
+        </TouchableOpacity>
+      ) : triggerVariant === 'logBtn' ? (
+        <TouchableOpacity
+          onPress={() => setOpen(true)}
+          style={{ width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.textSecondary + '20' }}
+          activeOpacity={0.7}
+        >
+          <Ionicons name="notifications-outline" size={18} color={colors.textSecondary} />
+        </TouchableOpacity>
+      ) : (
+        <TouchableOpacity
+          style={[styles.pill, { backgroundColor: colors.surface, borderColor: colors.border }]}
+          onPress={() => setOpen(true)}
+          activeOpacity={0.7}
+        >
+          <Text style={[styles.pillText, { color: enabledCount > 0 ? colors.primary : colors.textSecondary }, isRTL && { letterSpacing: 0 }]}>
+            {pillLabel}
+          </Text>
+          <Ionicons name="chevron-down" size={12} color={colors.textSecondary} />
+        </TouchableOpacity>
+      )}
 
       {/* Bottom-sheet modal */}
       <Modal visible={open} transparent animationType="none" statusBarTranslucent={true} onRequestClose={dismissSheet}>

@@ -4,122 +4,174 @@ import {
   Text,
   ScrollView,
   TouchableOpacity,
+  LayoutAnimation,
+  Platform,
+  UIManager
 } from 'react-native';
 import { styles } from './DuaScreen.styles';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { Ionicons, MaterialCommunityIcons, FontAwesome5 } from '@expo/vector-icons';
 import { useTheme } from '../../theme/ThemeContext';
 import { useTranslation } from 'react-i18next';
 import DuaDetailModal from '../../components/DuaDetailModal';
 import SearchBar from '../../components/SearchBar/SearchBar';
 import duasData from '../../data/duasData';
-import { formatNumber } from '../../utils/formatUtils';
+import { formatNumber, translateSource } from '../../utils/formatUtils';
 import { getSavedDuas } from '../../services/duaStorage';
+import { GenericListItem } from '../../components/GenericListItem';
 
-/* Map category id → duasData key */
+if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
+  UIManager.setLayoutAnimationEnabledExperimental(true);
+}
+
 const DATA_KEY_MAP = {
-  '1': 'morning',
-  '2': 'travel',
-  '3': 'protection',
-  '4': 'eating',
-  '5': 'sleeping',
-  '6': 'waking',
-  '7': 'success',
-  '8': 'forgiveness',
-  '9': 'toilet',
-  '10': 'ablution',
-  '11': 'mosque',
-  '12': 'prayer',
-  '13': 'home',
-  '14': 'garment',
-  '15': 'after_prayers',
-  '16': 'rizq',
-  '17': 'knowledge',
-  '18': 'faith',
-  '19': 'day_of_judgement',
-  '20': 'praising_allah',
-  '21': 'family',
-  '22': 'health',
-  '23': 'loss',
-  '24': 'sorrow',
-  '25': 'patience',
-  '26': 'debt',
-  '27': 'menstruation',
-  '28': 'deceased',
-  '29': 'hajj_umrah',
-  '30': 'ramadan',
-  '31': 'nature',
-  '32': 'etiquette',
-  '33': 'guidance',
+  '1': 'morning', '2': 'travel', '3': 'protection', '4': 'eating',
+  '5': 'sleeping', '6': 'waking', '7': 'success', '8': 'forgiveness',
+  '9': 'toilet', '10': 'ablution', '11': 'mosque', '12': 'prayer',
+  '13': 'home', '14': 'garment', '15': 'after_prayers', '16': 'rizq',
+  '17': 'knowledge', '18': 'faith', '19': 'day_of_judgement', '20': 'praising_allah',
+  '21': 'family', '22': 'health', '23': 'loss', '24': 'sorrow',
+  '25': 'patience', '26': 'debt', '27': 'menstruation', '28': 'deceased',
+  '29': 'hajj_umrah', '30': 'ramadan', '31': 'nature', '32': 'etiquette', '33': 'guidance',
 };
 
 const DUA_CATEGORIES = [
-  { id: '1', titleKey: 'duaMorningSearch', icon: 'weather-sunset-up',   pack: 'mci', color: '#F59E0B', gradient: ['#F59E0B', '#F97316'] },
-  { id: '2', titleKey: 'duaTravel',        icon: 'airplane',             pack: 'mci', color: '#3B82F6', gradient: ['#3B82F6', '#6366F1'] },
-  { id: '3', titleKey: 'duaProtection',    icon: 'shield-check-outline', pack: 'mci', color: '#10B981', gradient: ['#10B981', '#059669'] },
-  { id: '4', titleKey: 'duaEating',        icon: 'food-apple-outline',   pack: 'mci', color: '#EF4444', gradient: ['#EF4444', '#F97316'] },
-  { id: '5', titleKey: 'duaSleeping',      icon: 'moon-waning-crescent', pack: 'mci', color: '#6366F1', gradient: ['#6366F1', '#8B5CF6'] },
-  { id: '6', titleKey: 'duaWakingUp',      icon: 'alarm-outline',        pack: 'ion', color: '#8B5CF6', gradient: ['#8B5CF6', '#EC4899'] },
-  { id: '7', titleKey: 'duaSuccess',       icon: 'star-outline',         pack: 'ion', color: '#F59E0B', gradient: ['#F59E0B', '#EF4444'] },
-  { id: '8', titleKey: 'duaForgiveness',   icon: 'hands-pray',           pack: 'mci', color: '#14B8A6', gradient: ['#14B8A6', '#3B82F6'] },
-  { id: '9', titleKey: 'duaToilet',        icon: 'water-outline',        pack: 'ion', color: '#06B6D4', gradient: ['#06B6D4', '#3B82F6'] },
-  { id: '10', titleKey: 'duaAblution',     icon: 'water',                pack: 'ion', color: '#3B82F6', gradient: ['#3B82F6', '#2563EB'] },
-  { id: '11', titleKey: 'duaMosque',       icon: 'mosque',               pack: 'mci', color: '#10B981', gradient: ['#10B981', '#059669'] },
-  { id: '12', titleKey: 'duaPrayer',       icon: 'pray',                 pack: 'mci', color: '#8B5CF6', gradient: ['#8B5CF6', '#7C3AED'] },
-  { id: '13', titleKey: 'duaHome',         icon: 'home-outline',         pack: 'ion', color: '#F59E0B', gradient: ['#F59E0B', '#D97706'] },
-  { id: '14', titleKey: 'duaGarment',      icon: 'hanger',               pack: 'mci', color: '#EC4899', gradient: ['#EC4899', '#DB2777'] },
-  { id: '15', titleKey: 'duaAfterPrayers', icon: 'book-open-outline',    pack: 'ion', color: '#6366F1', gradient: ['#6366F1', '#4F46E5'] },
-  { id: '16', titleKey: 'duaRizq',         icon: 'cash',                 pack: 'mci', color: '#10B981', gradient: ['#10B981', '#059669'] },
-  { id: '17', titleKey: 'duaKnowledge',    icon: 'school-outline',       pack: 'ion', color: '#3B82F6', gradient: ['#3B82F6', '#2563EB'] },
-  { id: '18', titleKey: 'duaFaith',        icon: 'heart-outline',        pack: 'ion', color: '#EF4444', gradient: ['#EF4444', '#DC2626'] },
-  { id: '19', titleKey: 'duaDayOfJudgement', icon: 'scale-balance',      pack: 'mci', color: '#8B5CF6', gradient: ['#8B5CF6', '#7C3AED'] },
-  { id: '20', titleKey: 'duaPraisingAllah',icon: 'star-circle-outline',  pack: 'mci', color: '#F59E0B', gradient: ['#F59E0B', '#D97706'] },
-  { id: '21', titleKey: 'duaFamily',       icon: 'account-group-outline',pack: 'mci', color: '#EC4899', gradient: ['#EC4899', '#DB2777'] },
-  { id: '22', titleKey: 'duaHealth',       icon: 'medical-bag',          pack: 'mci', color: '#10B981', gradient: ['#10B981', '#059669'] },
-  { id: '23', titleKey: 'duaLoss',         icon: 'trending-down',        pack: 'mci', color: '#6B7280', gradient: ['#6B7280', '#4B5563'] },
-  { id: '24', titleKey: 'duaSorrow',       icon: 'cloud-outline',        pack: 'ion', color: '#6366F1', gradient: ['#6366F1', '#4F46E5'] },
-  { id: '25', titleKey: 'duaPatience',     icon: 'timer-sand',           pack: 'mci', color: '#F59E0B', gradient: ['#F59E0B', '#D97706'] },
-  { id: '26', titleKey: 'duaDebt',         icon: 'currency-usd-off',     pack: 'mci', color: '#EF4444', gradient: ['#EF4444', '#DC2626'] },
-  { id: '27', titleKey: 'duaMenstruation', icon: 'water-percent',        pack: 'mci', color: '#EC4899', gradient: ['#EC4899', '#DB2777'] },
-  { id: '28', titleKey: 'duaDeceased',     icon: 'coffin',               pack: 'mci', color: '#6B7280', gradient: ['#6B7280', '#4B5563'] },
-  { id: '29', titleKey: 'duaHajjUmrah',    icon: 'kaaba',                pack: 'mci', color: '#10B981', gradient: ['#10B981', '#059669'] },
-  { id: '30', titleKey: 'duaRamadan',      icon: 'moon-full',            pack: 'mci', color: '#8B5CF6', gradient: ['#8B5CF6', '#7C3AED'] },
-  { id: '31', titleKey: 'duaNature',       icon: 'leaf-outline',         pack: 'ion', color: '#10B981', gradient: ['#10B981', '#059669'] },
-  { id: '32', titleKey: 'duaEtiquette',    icon: 'handshake-outline',    pack: 'mci', color: '#3B82F6', gradient: ['#3B82F6', '#2563EB'] },
-  { id: '33', titleKey: 'duaGuidance',     icon: 'compass-outline',      pack: 'ion', color: '#F59E0B', gradient: ['#F59E0B', '#D97706'] },
+  { id: '1', titleKey: 'duaMorningSearch', icon: 'weather-sunset-up',   pack: 'mci', color: '#F59E0B' },
+  { id: '2', titleKey: 'duaTravel',        icon: 'airplane',             pack: 'mci', color: '#3B82F6' },
+  { id: '3', titleKey: 'duaProtection',    icon: 'shield-check-outline', pack: 'mci', color: '#10B981' },
+  { id: '4', titleKey: 'duaEating',        icon: 'food-apple-outline',   pack: 'mci', color: '#EF4444' },
+  { id: '5', titleKey: 'duaSleeping',      icon: 'moon-waning-crescent', pack: 'mci', color: '#6366F1' },
+  { id: '6', titleKey: 'duaWakingUp',      icon: 'alarm-outline',        pack: 'ion', color: '#8B5CF6' },
+  { id: '7', titleKey: 'duaSuccess',       icon: 'star-outline',         pack: 'ion', color: '#F59E0B' },
+  { id: '8', titleKey: 'duaForgiveness',   icon: 'hands-pray',           pack: 'mci', color: '#14B8A6' },
+  { id: '9', titleKey: 'duaToilet',        icon: 'water-outline',        pack: 'ion', color: '#06B6D4' },
+  { id: '10', titleKey: 'duaAblution',     icon: 'water',                pack: 'ion', color: '#3B82F6' },
+  { id: '11', titleKey: 'duaMosque',       icon: 'mosque',               pack: 'mci', color: '#10B981' },
+  { id: '12', titleKey: 'duaPrayer',       icon: 'hands-pray',           pack: 'mci', color: '#8B5CF6' },
+  { id: '13', titleKey: 'duaHome',         icon: 'home-outline',         pack: 'ion', color: '#F59E0B' },
+  { id: '14', titleKey: 'duaGarment',      icon: 'hanger',               pack: 'mci', color: '#EC4899' },
+  { id: '15', titleKey: 'duaAfterPrayers', icon: 'book-open-outline',    pack: 'mci', color: '#6366F1' },
+  { id: '16', titleKey: 'duaRizq',         icon: 'cash',                 pack: 'mci', color: '#10B981' },
+  { id: '17', titleKey: 'duaKnowledge',    icon: 'school-outline',       pack: 'ion', color: '#3B82F6' },
+  { id: '18', titleKey: 'duaFaith',        icon: 'heart-outline',        pack: 'ion', color: '#EF4444' },
+  { id: '19', titleKey: 'duaDayOfJudgement', icon: 'scale-balance',      pack: 'mci', color: '#8B5CF6' },
+  { id: '20', titleKey: 'duaPraisingAllah',icon: 'star-circle-outline',  pack: 'mci', color: '#F59E0B' },
+  { id: '21', titleKey: 'duaFamily',       icon: 'account-group-outline',pack: 'mci', color: '#EC4899' },
+  { id: '22', titleKey: 'duaHealth',       icon: 'medical-bag',          pack: 'mci', color: '#10B981' },
+  { id: '23', titleKey: 'duaLoss',         icon: 'trending-down',        pack: 'mci', color: '#6B7280' },
+  { id: '24', titleKey: 'duaSorrow',       icon: 'cloud-outline',        pack: 'ion', color: '#6366F1' },
+  { id: '25', titleKey: 'duaPatience',     icon: 'timer-sand',           pack: 'mci', color: '#F59E0B' },
+  { id: '26', titleKey: 'duaDebt',         icon: 'currency-usd-off',     pack: 'mci', color: '#EF4444' },
+  { id: '27', titleKey: 'duaMenstruation', icon: 'water-percent',        pack: 'mci', color: '#EC4899' },
+  { id: '28', titleKey: 'duaDeceased',     icon: 'coffin',               pack: 'mci', color: '#6B7280' },
+  { id: '29', titleKey: 'duaHajjUmrah',    icon: 'kaaba',                pack: 'fa5', color: '#10B981' },
+  { id: '30', titleKey: 'duaRamadan',      icon: 'moon-full',            pack: 'mci', color: '#8B5CF6' },
+  { id: '31', titleKey: 'duaNature',       icon: 'leaf-outline',         pack: 'ion', color: '#10B981' },
+  { id: '32', titleKey: 'duaEtiquette',    icon: 'handshake-outline',    pack: 'mci', color: '#3B82F6' },
+  { id: '33', titleKey: 'duaGuidance',     icon: 'compass-outline',      pack: 'ion', color: '#F59E0B' },
 ];
 
-import { GenericListItem } from '../../components/GenericListItem';
+const FEELINGS_DATA = [
+  { id: 'angry', emoji: '😠', titleKey: 'feelingAngry', defaultTitle: 'Angry', categories: ['25', '3'] },
+  { id: 'anxious', emoji: '😰', titleKey: 'feelingAnxious', defaultTitle: 'Anxious', categories: ['24', '3'] },
+  { id: 'bored', emoji: '😑', titleKey: 'feelingBored', defaultTitle: 'Bored', categories: ['17', '18'] },
+  { id: 'confident', emoji: '😎', titleKey: 'feelingConfident', defaultTitle: 'Confident', categories: ['7', '20'] },
+  { id: 'confused', emoji: '😕', titleKey: 'feelingConfused', defaultTitle: 'Confused', categories: ['33'] },
+  { id: 'content', emoji: '😌', titleKey: 'feelingContent', defaultTitle: 'Content', categories: ['20'] },
+  { id: 'depressed', emoji: '😔', titleKey: 'feelingDepressed', defaultTitle: 'Depressed', categories: ['24', '23'] },
+  { id: 'doubtful', emoji: '🤨', titleKey: 'feelingDoubtful', defaultTitle: 'Doubtful', categories: ['18', '33'] },
+  { id: 'grateful', emoji: '🤲', titleKey: 'feelingGrateful', defaultTitle: 'Grateful', categories: ['20', '7'] },
+  { id: 'greedy', emoji: '🤑', titleKey: 'feelingGreedy', defaultTitle: 'Greedy', categories: ['16', '8'] },
+  { id: 'guilty', emoji: '😞', titleKey: 'feelingGuilty', defaultTitle: 'Guilty', categories: ['8'] },
+  { id: 'happy', emoji: '😁', titleKey: 'feelingHappy', defaultTitle: 'Happy', categories: ['20', '7'] },
+];
 
-/* ── Category card – matches QuickActions / LastReadCard style ── */
-const DuaCategoryCard = React.memo(({ category, onPress, colors, isRTL, t }) => {
+/* ── Individual Dua row inside Accordion ── */
+const AccordionDuaRow = ({ dua, isLast, colors, isRTL, t, onPress }) => (
+  <TouchableOpacity
+    activeOpacity={0.7}
+    style={[
+      styles.duaRowItem,
+      isRTL && styles.duaRowItemRTL,
+      { borderBottomColor: isLast ? 'transparent' : colors.divider || 'rgba(120,120,120,0.1)' }
+    ]}
+    onPress={onPress}
+  >
+    <View style={[styles.duaRowItemLeft, isRTL && styles.duaRowItemLeftRTL]}>
+      <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: colors.primary }} />
+      <Text style={[styles.duaRowTitle, { color: colors.textSecondary }, isRTL && styles.duaRowTitleRTL]} numberOfLines={2}>
+        {t(`dua_${dua.id}_source`, { defaultValue: translateSource(dua.source, isRTL) })}
+      </Text>
+    </View>
+    <Ionicons name={isRTL ? "chevron-back" : "chevron-forward"} size={16} color={colors.textSecondary} />
+  </TouchableOpacity>
+);
+
+/* ── Accordion Category Card ── */
+const AccordionCategoryCard = ({ category, isExpanded, onToggle, onDuaPress, colors, isRTL, t }) => {
   const label = t(category.titleKey);
-  const duaCount = (duasData[DATA_KEY_MAP[category.id]] || []).length;
+  const dataKey = DATA_KEY_MAP[category.id];
+  const duas = duasData[dataKey] || [];
 
-  const iconComponent = (
-    <View style={[styles.iconWrap, { backgroundColor: colors.primary + '20' }]}>
-      {category.pack === 'ion' ? (
-        <Ionicons name={category.icon} size={24} color={colors.primary} />
-      ) : (
-        <MaterialCommunityIcons name={category.icon} size={24} color={colors.primary} />
+  return (
+    <View style={[styles.accordionContainer, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+      <TouchableOpacity
+        activeOpacity={0.8}
+        style={[styles.accordionHeader, isRTL && styles.accordionHeaderRTL]}
+        onPress={onToggle}
+      >
+        <View style={[styles.accordionHeaderLeft, isRTL && styles.accordionHeaderLeftRTL]}>
+          <View style={[styles.accordionIconWrap, { backgroundColor: colors.primary + '15' }]}>
+            {category.pack === 'ion' ? (
+              <Ionicons name={category.icon} size={20} color={colors.primary} />
+            ) : category.pack === 'fa5' ? (
+              <FontAwesome5 name={category.icon} size={18} color={colors.primary} />
+            ) : (
+              <MaterialCommunityIcons name={category.icon} size={20} color={colors.primary} />
+            )}
+          </View>
+          <Text style={[styles.accordionTitle, { color: colors.text }, isRTL && styles.accordionTitleRTL]}>
+            {label}
+          </Text>
+        </View>
+        <Ionicons name={isExpanded ? "chevron-up" : "chevron-down"} size={20} color={colors.textSecondary} />
+      </TouchableOpacity>
+      
+      {isExpanded && (
+        <View style={styles.accordionContent}>
+          {duas.map((dua, index) => (
+            <AccordionDuaRow
+              key={dua.id}
+              dua={dua}
+              isLast={index === duas.length - 1}
+              colors={colors}
+              isRTL={isRTL}
+              t={t}
+              onPress={() => onDuaPress(dua)}
+            />
+          ))}
+        </View>
       )}
     </View>
   );
+};
 
-  return (
-    <GenericListItem
-      iconComponent={iconComponent}
-      title={label}
-      subtitle={formatNumber(duaCount, isRTL) + ' ' + (isRTL ? 'دعاء' : t('duas'))}
-      onPress={onPress}
-      isRTL={isRTL}
-    />
-  );
-});
+/* ── Feeling Emoji Card ── */
+const FeelingCard = ({ feeling, onPress, colors, isRTL, t }) => (
+  <TouchableOpacity
+    activeOpacity={0.8}
+    style={[styles.feelingCard, { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 }]}
+    onPress={onPress}
+  >
+    <Text style={styles.feelingEmoji}>{feeling.emoji}</Text>
+    <Text style={[styles.feelingText, { color: colors.text }]} numberOfLines={1} adjustsFontSizeToFit>
+      {t(feeling.titleKey, { defaultValue: feeling.defaultTitle })}
+    </Text>
+  </TouchableOpacity>
+);
 
-/* ── Individual Dua row for Search / Bookmarks ── */
-const DuaRow = React.memo(({ dua, onPress, colors, isRTL, t }) => {
+/* ── Flat Dua Row for Bookmarks/Search ── */
+const FlatDuaRow = React.memo(({ dua, onPress, colors, isRTL, t }) => {
   const iconComponent = (
     <View style={[styles.iconWrap, { backgroundColor: colors.primary + '20', borderRadius: 12, width: 48, height: 48, justifyContent: 'center', alignItems: 'center' }]}>
       <Ionicons name="document-text-outline" size={24} color={colors.primary} />
@@ -129,8 +181,8 @@ const DuaRow = React.memo(({ dua, onPress, colors, isRTL, t }) => {
   return (
     <GenericListItem
       iconComponent={iconComponent}
-      title={t(`dua_${dua.id}_source`, { defaultValue: dua.source })}
-      subtitle={t(`dua_${dua.id}_translation`, { defaultValue: dua.translation })}
+      title={t(`dua_${dua.id}_source`, { defaultValue: translateSource(dua.source, isRTL) })}
+      subtitle={isRTL ? dua.arabic : t(`dua_${dua.id}_translation`, { defaultValue: dua.translation })}
       onPress={onPress}
       isRTL={isRTL}
     />
@@ -144,9 +196,10 @@ const DuaScreen = () => {
   const insets = useSafeAreaInsets();
   const isRTL = ['ar', 'ur'].includes(i18n.language);
 
-  const [selectedCategory, setSelectedCategory] = useState(null);
+  const [activeTab, setActiveTab] = useState('general'); // 'general' | 'feelings' | 'favourites'
+  const [expandedCategoryId, setExpandedCategoryId] = useState(null);
+  
   const [selectedCustomDuas, setSelectedCustomDuas] = useState(null);
-  const [activeTab, setActiveTab] = useState('surah');
   const [isSearchVisible, setIsSearchVisible] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [savedDuas, setSavedDuas] = useState([]);
@@ -161,12 +214,30 @@ const DuaScreen = () => {
   };
 
   React.useEffect(() => {
-    if (activeTab === 'bookmarks') {
+    if (activeTab === 'favourites') {
       loadSavedDuas();
     }
   }, [activeTab]);
 
-  const filteredDuas = React.useMemo(() => {
+  const toggleCategory = (id) => {
+    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    setExpandedCategoryId(prev => prev === id ? null : id);
+  };
+
+  const handleDuaPress = (dua) => {
+    setSelectedCustomDuas([dua]);
+  };
+
+  const handleFeelingPress = (feeling) => {
+    const customDuas = feeling.categories.flatMap(catId => {
+      const dataKey = DATA_KEY_MAP[catId];
+      return duasData[dataKey] || [];
+    });
+    const uniqueDuas = Array.from(new Map(customDuas.map(item => [item.id, item])).values());
+    setSelectedCustomDuas(uniqueDuas);
+  };
+
+  const filteredDuasSearch = React.useMemo(() => {
     if (isSearchVisible && searchQuery.trim() !== '') {
       const q = searchQuery.toLowerCase();
       return allDuas.filter(dua => 
@@ -175,20 +246,14 @@ const DuaScreen = () => {
         (dua.transliteration && dua.transliteration.toLowerCase().includes(q))
       );
     }
-    if (activeTab === 'bookmarks') {
-      const savedIds = savedDuas.map(s => s.id);
-      return allDuas.filter(dua => savedIds.includes(dua.id));
-    }
     return [];
-  }, [isSearchVisible, searchQuery, activeTab, savedDuas, allDuas]);
+  }, [isSearchVisible, searchQuery, allDuas]);
 
-  const openCategory = (cat) => {
-    setSelectedCategory({
-      ...cat,
-      dataKey: DATA_KEY_MAP[cat.id],
-      label: t(cat.titleKey),
-    });
-  };
+  const tabs = [
+    { key: 'general', label: t('general', { defaultValue: 'General' }), icon: 'apps-outline' },
+    { key: 'feelings', label: t('feelings', { defaultValue: 'By Feelings' }), icon: 'happy-outline' },
+    { key: 'favourites', label: t('favourites', { defaultValue: 'Favourites' }), icon: 'heart-outline' },
+  ];
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background, paddingTop: insets.top }]}>
@@ -199,12 +264,6 @@ const DuaScreen = () => {
         </Text>
         <View style={[styles.headerIcons, isRTL && styles.headerIconsRTL]}>
           <TouchableOpacity 
-            style={[styles.iconButton, { backgroundColor: isDark ? colors.surfaceElevated : '#FFFFFF' }, activeTab === 'bookmarks' && { shadowColor: colors.primary, elevation: 4 }]} 
-            onPress={() => setActiveTab(activeTab === 'bookmarks' ? 'surah' : 'bookmarks')}
-          >
-            <Ionicons name={activeTab === 'bookmarks' ? "bookmark" : "bookmark-outline"} size={20} color={colors.primary} />
-          </TouchableOpacity>
-          <TouchableOpacity 
             style={[styles.iconButton, { backgroundColor: isDark ? colors.surfaceElevated : '#FFFFFF' }, isSearchVisible && { shadowColor: colors.primary, elevation: 4 }]} 
             onPress={() => setIsSearchVisible(!isSearchVisible)}
           >
@@ -213,10 +272,47 @@ const DuaScreen = () => {
         </View>
       </View>
 
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        bounces={false}
-      >
+      {/* Pill Tabs */}
+      {!isSearchVisible && (
+        <View>
+          <ScrollView 
+            horizontal 
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.tabsScroll}
+            style={isRTL ? { transform: [{ scaleX: -1 }] } : {}}
+          >
+            {tabs.map(tab => {
+              const isActive = activeTab === tab.key;
+              return (
+                <TouchableOpacity
+                  key={tab.key}
+                  style={[
+                    styles.pillTab,
+                    isRTL && styles.pillTabRTL,
+                    { 
+                      backgroundColor: isActive ? colors.primary : colors.surface,
+                      borderColor: isActive ? colors.primary : colors.border
+                    },
+                    isRTL && { transform: [{ scaleX: -1 }] }
+                  ]}
+                  onPress={() => {
+                    setActiveTab(tab.key);
+                    setExpandedCategoryId(null);
+                  }}
+                  activeOpacity={0.8}
+                >
+                  <Ionicons name={tab.icon} size={16} color={isActive ? '#FFFFFF' : colors.textSecondary} />
+                  <Text style={[styles.pillTabText, { color: isActive ? '#FFFFFF' : colors.text }]}>
+                    {tab.label}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
+        </View>
+      )}
+
+      <ScrollView showsVerticalScrollIndicator={false} bounces={false}>
         <View style={[styles.content, { paddingTop: 8 }]}>
           {isSearchVisible && (
             <View style={{ marginBottom: 16 }}>
@@ -229,17 +325,10 @@ const DuaScreen = () => {
 
           {/* Render List */}
           <View style={styles.cardsList}>
-            {((isSearchVisible && searchQuery.trim() !== '') || activeTab === 'bookmarks') ? (
-              filteredDuas.length > 0 ? (
-                filteredDuas.map((dua) => (
-                  <DuaRow
-                    key={dua.id}
-                    dua={dua}
-                    colors={colors}
-                    isRTL={isRTL}
-                    t={t}
-                    onPress={() => setSelectedCustomDuas([dua])}
-                  />
+            {(isSearchVisible && searchQuery.trim() !== '') ? (
+              filteredDuasSearch.length > 0 ? (
+                filteredDuasSearch.map((dua) => (
+                  <FlatDuaRow key={dua.id} dua={dua} colors={colors} isRTL={isRTL} t={t} onPress={() => handleDuaPress(dua)} />
                 ))
               ) : (
                 <View style={{ padding: 40, alignItems: 'center' }}>
@@ -249,15 +338,44 @@ const DuaScreen = () => {
                   </Text>
                 </View>
               )
+            ) : activeTab === 'favourites' ? (
+              savedDuas.length > 0 ? (
+                savedDuas.map(saved => {
+                  const dua = allDuas.find(d => d.id === saved.id) || saved;
+                  return <FlatDuaRow key={dua.id} dua={dua} colors={colors} isRTL={isRTL} t={t} onPress={() => handleDuaPress(dua)} />;
+                })
+              ) : (
+                <View style={{ padding: 40, alignItems: 'center' }}>
+                  <Ionicons name="heart-outline" size={48} color={colors.textSecondary} />
+                  <Text style={{ color: colors.textSecondary, marginTop: 16, fontFamily: 'Cairo_600SemiBold', textAlign: 'center' }}>
+                    {t('noSavedDuas', { defaultValue: 'No saved duas yet' })}
+                  </Text>
+                </View>
+              )
+            ) : activeTab === 'feelings' ? (
+              <View style={[styles.feelingsGrid, isRTL && { flexDirection: 'row-reverse' }]}>
+                {FEELINGS_DATA.map((feeling) => (
+                  <FeelingCard
+                    key={feeling.id}
+                    feeling={feeling}
+                    colors={colors}
+                    isRTL={isRTL}
+                    t={t}
+                    onPress={() => handleFeelingPress(feeling)}
+                  />
+                ))}
+              </View>
             ) : (
-              DUA_CATEGORIES.map((cat) => (
-                <DuaCategoryCard
+              DUA_CATEGORIES.filter(cat => activeTab === 'general').map((cat) => (
+                <AccordionCategoryCard
                   key={cat.id}
                   category={cat}
+                  isExpanded={expandedCategoryId === cat.id}
+                  onToggle={() => toggleCategory(cat.id)}
+                  onDuaPress={handleDuaPress}
                   colors={colors}
                   isRTL={isRTL}
                   t={t}
-                  onPress={() => openCategory(cat)}
                 />
               ))
             )}
@@ -267,16 +385,12 @@ const DuaScreen = () => {
 
       {/* Dua detail modal */}
       <DuaDetailModal
-        visible={selectedCategory !== null || selectedCustomDuas !== null}
-        category={selectedCategory}
+        visible={selectedCustomDuas !== null}
         customDuas={selectedCustomDuas}
         customTitle={selectedCustomDuas ? t('duasTitle') : null}
-        onClose={() => {
-          setSelectedCategory(null);
-          setSelectedCustomDuas(null);
-        }}
+        onClose={() => setSelectedCustomDuas(null)}
         onBookmarksChanged={() => {
-          if (activeTab === 'bookmarks') {
+          if (activeTab === 'favourites') {
             loadSavedDuas();
           }
         }}
@@ -286,3 +400,4 @@ const DuaScreen = () => {
 };
 
 export default DuaScreen;
+

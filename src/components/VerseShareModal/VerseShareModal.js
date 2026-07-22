@@ -8,6 +8,9 @@ import {
   Dimensions,
   StatusBar,
   ActivityIndicator,
+  Image,
+  LayoutAnimation,
+  PanResponder,
 } from 'react-native';
 import { styles, storyStyles } from './VerseShareModal.styles';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -16,9 +19,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ViewShot from 'react-native-view-shot';
 import * as Sharing from 'expo-sharing';
 
-const { width: SCREEN_W } = Dimensions.get('window');
-const STORY_PREVIEW_W = SCREEN_W * 0.58;
-const STORY_PREVIEW_H = STORY_PREVIEW_W * 1.6;
+const { width: SCREEN_W, height: SCREEN_H } = Dimensions.get('window');
+// Preview fills screen width; height is computed dynamically in the component
 
 /* ── Background gradient presets ── */
 const BACKGROUNDS = [
@@ -32,12 +34,6 @@ const BACKGROUNDS = [
   { id: 'dark',    colors: ['#000000', '#1A1A1A', '#2C2C2C'] },
 ];
 
-/* ── Font size presets ── */
-const FONTS = [
-  { id: 'default',  label: 'Aa',  arabicSize: 24, englishSize: 13 },
-  { id: 'large',    label: 'AA',  arabicSize: 30, englishSize: 15 },
-  { id: 'compact',  label: 'aA',  arabicSize: 20, englishSize: 12 },
-];
 
 /* ── Layout presets ── */
 const LAYOUTS = [
@@ -52,14 +48,13 @@ const LAYOUTS = [
    for the on-screen preview (scaled down).
    ════════════════════════════════════════════ */
 const StoryCard = React.forwardRef(
-  ({ verse, bg, font, layout, showTranslation, showReference, showWatermark, previewMode }, ref) => {
+  ({ verse, bg, arabicFontSize, layout, showTranslation, showReference, showWatermark, previewMode, previewW, previewH }, ref) => {
     const cardStyle = previewMode
-      ? { width: STORY_PREVIEW_W, height: STORY_PREVIEW_H }
+      ? { width: previewW, height: previewH }
       : { width: 1080, height: 1920 };
 
-    const scale = previewMode ? 1 : 1;
-    const arabicFS = previewMode ? font.arabicSize : font.arabicSize * 2.8;
-    const englishFS = previewMode ? font.englishSize : font.englishSize * 2.6;
+    const arabicFS = previewMode ? arabicFontSize : arabicFontSize * 2.8;
+    const englishFS = previewMode ? arabicFontSize * 0.5 : arabicFontSize * 0.5 * 2.6;
 
     return (
       <LinearGradient
@@ -106,9 +101,38 @@ const StoryCard = React.forwardRef(
 
         {/* Watermark */}
         {showWatermark && (
-          <View style={[storyStyles.watermark, { bottom: previewMode ? 14 : 50 }]}>
-            <MaterialCommunityIcons name="mosque" size={previewMode ? 11 : 32} color="rgba(255,255,255,0.35)" />
-            <Text style={[storyStyles.watermarkText, { fontSize: previewMode ? 9 : 26 }]}>Sajdeen</Text>
+          <View style={[storyStyles.watermark, { bottom: previewMode ? 12 : 44 }]}>
+            {/* App icon + name row */}
+            <View style={{ alignItems: 'center', gap: previewMode ? 4 : 12 }}>
+              <Image
+                source={require('../../../assets/icon.png')}
+                style={{
+                  width: previewMode ? 28 : 80,
+                  height: previewMode ? 28 : 80,
+                  borderRadius: previewMode ? 7 : 20,
+                }}
+              />
+              <Text style={[storyStyles.watermarkTitle, { fontSize: previewMode ? 12 : 34 }]}>
+                Sajdeen
+              </Text>
+            </View>
+
+            {/* Divider */}
+            <View style={{
+              width: previewMode ? 40 : 120,
+              height: 1,
+              backgroundColor: 'rgba(255,255,255,0.2)',
+              marginVertical: previewMode ? 4 : 12,
+            }} />
+
+            {/* Store row */}
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: previewMode ? 4 : 10 }}>
+              <Ionicons name="logo-apple" size={previewMode ? 10 : 28} color="rgba(255,255,255,0.7)" />
+              <Ionicons name="logo-google-playstore" size={previewMode ? 9 : 25} color="rgba(255,255,255,0.7)" />
+              <Text style={[storyStyles.watermarkSub, { fontSize: previewMode ? 8 : 22 }]}>
+                Download now
+              </Text>
+            </View>
           </View>
         )}
       </LinearGradient>
@@ -125,15 +149,22 @@ const VerseShareModal = ({ visible, onClose, verse }) => {
   const captureRef = useRef();
 
   const [bgIndex, setBgIndex] = useState(0);
-  const [fontIndex, setFontIndex] = useState(0);
+  const [arabicFontSize, setArabicFontSize] = useState(24); // 14–40 range
   const [layoutIndex, setLayoutIndex] = useState(0);
   const [showTranslation, setShowTranslation] = useState(true);
   const [showReference, setShowReference] = useState(true);
   const [showWatermark, setShowWatermark] = useState(true);
   const [sharing, setSharing] = useState(false);
+  const [isToolbarExpanded, setIsToolbarExpanded] = useState(true);
+  const [activeTab, setActiveTab] = useState('background');
+  const [previewLayout, setPreviewLayout] = useState({ w: SCREEN_W, h: SCREEN_W * 1.6 });
+
+  const toggleToolbar = () => {
+    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    setIsToolbarExpanded(!isToolbarExpanded);
+  };
 
   const bg = BACKGROUNDS[bgIndex];
-  const font = FONTS[fontIndex];
   const layout = LAYOUTS[layoutIndex];
 
   const handleShareAsImage = async () => {
@@ -159,43 +190,61 @@ const VerseShareModal = ({ visible, onClose, verse }) => {
 
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="fullScreen">
-      <View style={[styles.modalContainer, { paddingTop: insets.top }]}>
+      <View style={[styles.modalContainer, { paddingTop: Math.max(insets.top, 44) }]}>
         <StatusBar barStyle="light-content" />
 
         {/* ── Top bar ── */}
         <View style={styles.topBar}>
-          <TouchableOpacity onPress={onClose} style={styles.closeBtn} activeOpacity={0.7}>
-            <Ionicons name="close" size={24} color="#FFFFFF" />
+          <TouchableOpacity onPress={onClose} style={styles.iconBtn} activeOpacity={0.7}>
+            <Ionicons name="chevron-back" size={28} color="#FFFFFF" />
           </TouchableOpacity>
-          <Text style={styles.topBarTitle}>Create Story</Text>
-          <TouchableOpacity
-            onPress={handleShareAsImage}
-            style={styles.shareBtn}
-            activeOpacity={0.7}
-            disabled={sharing}
-          >
-            {sharing ? (
-              <ActivityIndicator size="small" color="#FFFFFF" />
-            ) : (
-              <>
-                <Ionicons name="image-outline" size={17} color="#FFFFFF" />
-                <Text style={styles.shareBtnText}>Share</Text>
-              </>
-            )}
-          </TouchableOpacity>
+
+          <View style={styles.topBarActions}>
+            <TouchableOpacity
+              onPress={handleShareAsImage}
+              style={styles.iconBtn}
+              activeOpacity={0.7}
+              disabled={sharing}
+            >
+              {sharing ? (
+                <ActivityIndicator size="small" color="#FFFFFF" />
+              ) : (
+                <Ionicons name="share-social-outline" size={26} color="#FFFFFF" />
+              )}
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={handleShareAsImage}
+              style={[styles.iconBtn, { backgroundColor: '#1B9E8E', borderRadius: 22 }]}
+              activeOpacity={0.7}
+              disabled={sharing}
+            >
+              <Ionicons name="download-outline" size={24} color="#FFFFFF" />
+            </TouchableOpacity>
+          </View>
         </View>
 
         {/* ── Preview (visible) ── */}
-        <View style={styles.previewWrap}>
+        <View
+          style={styles.previewWrap}
+          onLayout={(e) => {
+            const { width, height } = e.nativeEvent.layout;
+            // Fit a 9:16 card inside the available space
+            const cardW = Math.min(width, height / 1.6);
+            const cardH = cardW * 1.6;
+            setPreviewLayout({ w: cardW, h: cardH });
+          }}
+        >
           <StoryCard
             verse={verse}
             bg={bg}
-            font={font}
+            arabicFontSize={arabicFontSize}
             layout={layout}
             showTranslation={showTranslation}
             showReference={showReference}
             showWatermark={showWatermark}
             previewMode
+            previewW={previewLayout.w}
+            previewH={previewLayout.h}
           />
         </View>
 
@@ -205,7 +254,7 @@ const VerseShareModal = ({ visible, onClose, verse }) => {
             <StoryCard
               verse={verse}
               bg={bg}
-              font={font}
+              arabicFontSize={arabicFontSize}
               layout={layout}
               showTranslation={showTranslation}
               showReference={showReference}
@@ -215,65 +264,55 @@ const VerseShareModal = ({ visible, onClose, verse }) => {
           </ViewShot>
         </View>
 
-        {/* ── Toolbar ── */}
-        <ScrollView
-          style={styles.toolbar}
-          contentContainerStyle={styles.toolbarInner}
-          showsVerticalScrollIndicator={false}
-        >
-          {/* Backgrounds */}
-          <Text style={styles.sectionLabel}>Background</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.row}>
-            {BACKGROUNDS.map((b, i) => (
-              <TouchableOpacity
-                key={b.id}
-                onPress={() => setBgIndex(i)}
-                activeOpacity={0.7}
-                style={[styles.bgCircle, bgIndex === i && styles.bgCircleActive]}
-              >
-                <LinearGradient colors={b.colors} style={styles.bgCircleInner} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} />
-              </TouchableOpacity>
-            ))}
-          </ScrollView>
+        {/* ── Toolbar Header / Handle ── */}
+        <TouchableOpacity style={styles.toolbarHeader} onPress={toggleToolbar} activeOpacity={0.8}>
+           <Ionicons name={isToolbarExpanded ? "chevron-down" : "chevron-up"} size={24} color="rgba(255,255,255,0.5)" />
+        </TouchableOpacity>
 
-          {/* Font size */}
-          <Text style={styles.sectionLabel}>Font</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.row}>
-            {FONTS.map((f, i) => (
-              <TouchableOpacity
-                key={f.id}
-                onPress={() => setFontIndex(i)}
-                activeOpacity={0.7}
-                style={[styles.chip, fontIndex === i && styles.chipActive]}
-              >
-                <Text style={[styles.chipText, fontIndex === i && styles.chipTextActive]}>{f.label}</Text>
-              </TouchableOpacity>
-            ))}
-          </ScrollView>
+        {/* ── Toolbar Content (Active Tab) ── */}
+        {isToolbarExpanded && (
+          <View style={styles.activeToolContainer}>
+            {activeTab === 'background' && (
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.activeToolScroll}>
+                {BACKGROUNDS.map((b, i) => (
+                  <TouchableOpacity key={b.id} onPress={() => setBgIndex(i)} style={[styles.bgCircle, bgIndex === i && styles.bgCircleActive]}>
+                    <LinearGradient colors={b.colors} style={styles.bgCircleInner} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} />
+                  </TouchableOpacity>
+                ))}
+              </ScrollView>
+            )}
 
-          {/* Layout */}
-          <Text style={styles.sectionLabel}>Layout</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.row}>
-            {LAYOUTS.map((l, i) => (
-              <TouchableOpacity
-                key={l.id}
-                onPress={() => setLayoutIndex(i)}
-                activeOpacity={0.7}
-                style={[styles.chip, layoutIndex === i && styles.chipActive]}
-              >
-                <Text style={[styles.chipText, layoutIndex === i && styles.chipTextActive]}>{l.label}</Text>
-              </TouchableOpacity>
-            ))}
-          </ScrollView>
+            {activeTab === 'font' && (
+              <FontSizeSlider value={arabicFontSize} onChange={setArabicFontSize} min={14} max={42} />
+            )}
 
-          {/* Toggles */}
-          <Text style={styles.sectionLabel}>Show / Hide</Text>
-          <View style={styles.toggleRow}>
-            <TogglePill label="Translation" active={showTranslation} onPress={() => setShowTranslation(!showTranslation)} />
-            <TogglePill label="Reference" active={showReference} onPress={() => setShowReference(!showReference)} />
-            <TogglePill label="Watermark" active={showWatermark} onPress={() => setShowWatermark(!showWatermark)} />
+            {activeTab === 'layout' && (
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.activeToolScroll}>
+                {LAYOUTS.map((l, i) => (
+                  <TouchableOpacity key={l.id} onPress={() => setLayoutIndex(i)} style={[styles.chip, layoutIndex === i && styles.chipActive]}>
+                    <Text style={[styles.chipText, layoutIndex === i && styles.chipTextActive]}>{l.label}</Text>
+                  </TouchableOpacity>
+                ))}
+              </ScrollView>
+            )}
+
+            {activeTab === 'toggles' && (
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.activeToolScroll}>
+                <TogglePill label="Translation" active={showTranslation} onPress={() => setShowTranslation(!showTranslation)} />
+                <TogglePill label="Reference" active={showReference} onPress={() => setShowReference(!showReference)} />
+                <TogglePill label="Watermark" active={showWatermark} onPress={() => setShowWatermark(!showWatermark)} />
+              </ScrollView>
+            )}
           </View>
-        </ScrollView>
+        )}
+
+        {/* ── Bottom Tab Bar ── */}
+        <View style={styles.bottomTabs}>
+           <TabButton icon="color-palette-outline" label="Background" isActive={activeTab === 'background'} onPress={() => { setActiveTab('background'); setIsToolbarExpanded(true); }} />
+           <TabButton icon="text-outline" label="Font" isActive={activeTab === 'font'} onPress={() => { setActiveTab('font'); setIsToolbarExpanded(true); }} />
+           <TabButton icon="grid-outline" label="Layout" isActive={activeTab === 'layout'} onPress={() => { setActiveTab('layout'); setIsToolbarExpanded(true); }} />
+           <TabButton icon="options-outline" label="Elements" isActive={activeTab === 'toggles'} onPress={() => { setActiveTab('toggles'); setIsToolbarExpanded(true); }} />
+        </View>
       </View>
     </Modal>
   );
@@ -294,5 +333,80 @@ const TogglePill = ({ label, active, onPress }) => (
     <Text style={[styles.toggleText, active && styles.toggleTextActive]}>{label}</Text>
   </TouchableOpacity>
 );
+
+/* ── Tab Button sub-component ── */
+const TabButton = ({ icon, label, isActive, onPress }) => (
+  <TouchableOpacity onPress={onPress} activeOpacity={0.7} style={styles.tabBtn}>
+    <View style={[styles.tabIconWrap, isActive && styles.tabIconWrapActive]}>
+      <Ionicons name={icon} size={22} color={isActive ? '#FFFFFF' : 'rgba(255,255,255,0.5)'} />
+    </View>
+    <Text style={[styles.tabLabel, isActive && styles.tabLabelActive]}>{label}</Text>
+  </TouchableOpacity>
+);
+
+/* ── FontSizeSlider ── */
+const FontSizeSlider = ({ value, onChange, min, max }) => {
+  const trackRef = useRef(null);
+  const trackWidth = useRef(0);
+  const startX = useRef(0);
+  const startVal = useRef(value);
+
+  const valueToPercent = (v) => (v - min) / (max - min);
+  const percentToValue = (p) => Math.round(min + p * (max - min));
+
+  const panResponder = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: () => true,
+      onPanResponderGrant: (_, gs) => {
+        startX.current = gs.x0;
+        startVal.current = value;
+      },
+      onPanResponderMove: (_, gs) => {
+        if (trackWidth.current === 0) return;
+        const delta = gs.moveX - startX.current;
+        const percent = Math.max(0, Math.min(1, valueToPercent(startVal.current) + delta / trackWidth.current));
+        onChange(percentToValue(percent));
+      },
+    })
+  ).current;
+
+  const thumbLeft = `${valueToPercent(value) * 100}%`;
+
+  return (
+    <View style={{ paddingHorizontal: 24, width: '100%' }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 10 }}>
+        <Text style={{ color: 'rgba(255,255,255,0.5)', fontSize: 11, fontWeight: '600' }}>A</Text>
+        <Text style={{ color: '#FFF', fontSize: 13, fontWeight: '700' }}>{value}px</Text>
+        <Text style={{ color: 'rgba(255,255,255,0.5)', fontSize: 18, fontWeight: '600' }}>A</Text>
+      </View>
+      <View
+        ref={trackRef}
+        onLayout={(e) => { trackWidth.current = e.nativeEvent.layout.width; }}
+        style={{ height: 4, backgroundColor: 'rgba(255,255,255,0.15)', borderRadius: 2 }}
+        {...panResponder.panHandlers}
+      >
+        {/* Filled track */}
+        <View style={{
+          position: 'absolute', left: 0, top: 0, bottom: 0,
+          width: thumbLeft, backgroundColor: '#1B9E8E', borderRadius: 2,
+        }} />
+        {/* Thumb */}
+        <View style={[
+          {
+            position: 'absolute',
+            top: -10, left: thumbLeft,
+            width: 24, height: 24,
+            borderRadius: 12,
+            backgroundColor: '#FFFFFF',
+            shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 6, shadowOffset: { width: 0, height: 3 },
+            elevation: 6,
+            transform: [{ translateX: -12 }],
+          },
+        ]} />
+      </View>
+    </View>
+  );
+};
 
 export default VerseShareModal;

@@ -2,7 +2,7 @@ import React from 'react';
 import { Text, StyleSheet } from 'react-native';
 
 export const SectionHeader = ({ title, colors, isRTL }) => (
-  <Text style={[styles.sectionHeader, { color: colors.primary }, isRTL && styles.textRTL]}>
+  <Text style={[styles.sectionHeader, { color: colors.primary }, isRTL && styles.textRTL, isRTL && { letterSpacing: 0 }]}>
     {title}
   </Text>
 );
@@ -10,6 +10,7 @@ export const SectionHeader = ({ title, colors, isRTL }) => (
 const styles = StyleSheet.create({
   sectionHeader: {
     fontSize: 14,
+    lineHeight: 22,
     fontFamily: 'Cairo_700Bold',
     marginLeft: 20,
     marginRight: 20,

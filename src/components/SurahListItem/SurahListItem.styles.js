@@ -18,6 +18,8 @@ export const styles = StyleSheet.create({
     position: 'absolute',
     fontFamily: 'Cairo_700Bold',
     fontSize: 13,
+    width: 36,
+    textAlign: 'center',
   },
   info: {
     flex: 1,
@@ -28,17 +30,23 @@ export const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: 3,
+    flexShrink: 1,
   },
   name: {
     fontFamily: 'Cairo_700Bold',
     fontSize: 16,
+    flexShrink: 1,
+    lineHeight: 24,
   },
   arabicName: {
     fontFamily: 'Amiri_700Bold',
     fontSize: 20,
+    flexShrink: 1,
+    lineHeight: 34,
   },
   translation: {
     fontFamily: 'Cairo_400Regular',
     fontSize: 13,
+    lineHeight: 20,
   },
 });

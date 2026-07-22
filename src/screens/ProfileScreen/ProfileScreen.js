@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, TouchableOpacity, Switch, ScrollView, Alert, Linking } from 'react-native';
+import { View, Text, TouchableOpacity, Switch, ScrollView, Alert, Linking, TextInput } from 'react-native';
 import { styles } from './ProfileScreen.styles';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
@@ -16,6 +16,7 @@ import PrayerAlertSheet from '../../components/PrayerAlertSheet';
 import useSharedPrayerTimes from '../../utils/PrayerTimesContext';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getSettings, saveSettings } from '../../services/quranStorage';
+import { getNotifSettings, saveNotifSettings, scheduleAllNotifications } from '../../services/notificationService';
 
 const PREMIUM_KEY = '@sajdeen_premium';
 const GOLD = '#D4A017';
@@ -36,8 +37,11 @@ const ProfileScreen = () => {
   const [reciterModalOpen, setReciterModalOpen] = useState(false);
   const [themeModalOpen, setThemeModalOpen] = useState(false);
 
+
   const [showTranslit, setShowTranslit] = useState(true);
   const [showTranslation, setShowTranslation] = useState(true);
+
+  const [notifSettings, setNotifSettings] = useState(null);
 
   const toggleTranslit = async (val) => {
     setShowTranslit(val);
@@ -62,6 +66,10 @@ const ProfileScreen = () => {
         const s = await getSettings();
         setShowTranslit(s.showTransliteration ?? true);
         setShowTranslation(s.showTranslation ?? true);
+        
+
+        const notifData = await getNotifSettings();
+        setNotifSettings(notifData);
       } catch (e) {}
     };
     check();
@@ -79,6 +87,23 @@ const ProfileScreen = () => {
     );
   };
 
+
+  const toggleKhatmaNotif = async (val) => {
+    if (!notifSettings) return;
+    const updated = { ...notifSettings, khatmaEnabled: val };
+    setNotifSettings(updated);
+    await saveNotifSettings({ khatmaEnabled: val });
+    await scheduleAllNotifications(prayerTimes, updated, i18n.language);
+  };
+
+  const toggleAzkarNotif = async (val) => {
+    if (!notifSettings) return;
+    const updated = { ...notifSettings, azkarEnabled: val };
+    setNotifSettings(updated);
+    await saveNotifSettings({ azkarEnabled: val });
+    await scheduleAllNotifications(prayerTimes, updated, i18n.language);
+  };
+
   return (
     <>
     <ScrollView
@@ -87,37 +112,10 @@ const ProfileScreen = () => {
       showsVerticalScrollIndicator={false}
     >
       {/* Title */}
-      <Text style={[styles.title, { color: colors.text }, isRTL && styles.textRTL]}>
+      <Text style={[styles.title, { color: colors.text }, isRTL && styles.textRTL, isRTL && { letterSpacing: 0 }]}>
         {t('profileTitle')}
       </Text>
 
-      {/* ── Profile Card ── */}
-      <View style={[styles.profileCard, { backgroundColor: colors.surface, shadowColor: colors.cardShadow }]}>
-        <View style={[styles.profileRow, isRTL && styles.rowRTL]}>
-          {/* Avatar */}
-          <View style={[styles.avatar, { backgroundColor: colors.primary }]}>
-            <Ionicons name="person" size={28} color="#FFFFFF" />
-          </View>
-          {/* Info */}
-          <View style={[styles.profileInfo, isRTL && { alignItems: 'flex-end' }]}>
-            <Text style={[styles.profileName, { color: colors.text }]}>{t('profileUser')}</Text>
-            <View style={[styles.locationRow, isRTL && styles.rowRTL]}>
-              <View style={[styles.locationDot, { backgroundColor: colors.primary }]} />
-              <Text style={[styles.locationLabel, { color: colors.primary }, isRTL && { textAlign: 'right' }]}>
-                {locationLoading ? t('profileLocating') : (locationName || t('profileNoLocation'))}
-              </Text>
-              <Ionicons name="location-outline" size={14} color={colors.primary} />
-            </View>
-          </View>
-          {/* Edit button */}
-          <TouchableOpacity
-            style={[styles.editBtn, { backgroundColor: colors.primaryLight || 'rgba(27,158,142,0.12)' }]}
-            activeOpacity={0.7}
-          >
-            <Ionicons name="create-outline" size={18} color={colors.primary} />
-          </TouchableOpacity>
-        </View>
-      </View>
 
 
       {/* ── Premium Card (Temporarily removed) ── */}
@@ -166,7 +164,6 @@ const ProfileScreen = () => {
 
       <View style={[styles.card, { backgroundColor: colors.surface, shadowColor: colors.cardShadow }]}>
         <SettingRow
-          icon="language-outline"
           title={t('language')}
           subtitle={i18n.language.toUpperCase()}
           colors={colors}
@@ -176,8 +173,8 @@ const ProfileScreen = () => {
         />
       </View>
 
-      {/* ── Prayer Setting Section ── */}
-      <SectionHeader title={t('prayerSetting')} colors={colors} isRTL={isRTL} />
+      {/* ── Quran Settings Section ── */}
+      <SectionHeader title={t('quranSettings')} colors={colors} isRTL={isRTL} />
 
       <View style={[styles.card, { backgroundColor: colors.surface, shadowColor: colors.cardShadow }]}>
         {/* Show Latin Letters */}
@@ -277,7 +274,8 @@ const ProfileScreen = () => {
           isRTL={isRTL}
           right={
             <Switch
-              value={true}
+              value={notifSettings ? notifSettings.khatmaEnabled : false}
+              onValueChange={toggleKhatmaNotif}
               trackColor={{ false: '#E0E0E0', true: colors.primary }}
               thumbColor="#FFFFFF"
               ios_backgroundColor="#E0E0E0"
@@ -295,7 +293,8 @@ const ProfileScreen = () => {
           noBorder
           right={
             <Switch
-              value={true}
+              value={notifSettings ? notifSettings.azkarEnabled : false}
+              onValueChange={toggleAzkarNotif}
               trackColor={{ false: '#E0E0E0', true: colors.primary }}
               thumbColor="#FFFFFF"
               ios_backgroundColor="#E0E0E0"

@@ -16,7 +16,7 @@ export const styles = StyleSheet.create({
     flexDirection: 'row-reverse',
   },
   title: {
-    fontSize: 26,
+    fontSize: 26, lineHeight: 39,
     fontWeight: '800',
   },
   headerIcons: {
@@ -82,17 +82,17 @@ export const styles = StyleSheet.create({
   },
   slimLastReadLabel: {
     color: 'rgba(255,255,255,0.8)',
-    fontSize: 13,
+    fontSize: 13, lineHeight: 20,
     fontWeight: '500',
   },
   slimLastReadSurah: {
     color: '#FFFFFF',
-    fontSize: 15,
+    fontSize: 15, lineHeight: 23,
     fontWeight: '700',
   },
   slimLastReadAyah: {
     color: 'rgba(255,255,255,0.7)',
-    fontSize: 13,
+    fontSize: 13, lineHeight: 20,
     fontWeight: '500',
   },
   
@@ -118,7 +118,7 @@ export const styles = StyleSheet.create({
   },
   slimProgressText: {
     color: '#FFFFFF',
-    fontSize: 11,
+    fontSize: 11, lineHeight: 17,
     fontWeight: '700',
   },
 
@@ -150,11 +150,11 @@ export const styles = StyleSheet.create({
   },
   juzBadgeText: {
     color: '#FFFFFF',
-    fontSize: 13,
+    fontSize: 13, lineHeight: 20,
     fontWeight: '800',
   },
   juzTitle: {
-    fontSize: 15,
+    fontSize: 15, lineHeight: 23,
     fontWeight: '700',
     flex: 1,
   },
@@ -171,6 +171,6 @@ export const styles = StyleSheet.create({
     width: 36, height: 36, borderRadius: 10,
     alignItems: 'center', justifyContent: 'center',
   },
-  bookmarkSurah: { fontSize: 13, fontWeight: '600', marginBottom: 3 },
+  bookmarkSurah: { fontSize: 13, lineHeight: 20, fontWeight: '600', marginBottom: 3 },
   bookmarkArabic: { fontSize: 13, textAlign: 'right', lineHeight: 20 },
 });

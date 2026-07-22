@@ -92,8 +92,11 @@ export function calcPrayerTimes(lat, lng, date = new Date(), utcOffsetMin = null
   const asrAlt    = asrAngle(lat, dec, 1);       // Shafi'i shadow factor 1
   const asrHA     = hourAngle(lat, dec, asrAlt);
 
+  const sunriseHA = maghribHA;
+
   return {
     fajr:    toHHMM(fajrHA    != null ? noon - fajrHA    : null),
+    sunrise: toHHMM(sunriseHA != null ? noon - sunriseHA : null),
     dhuhr:   toHHMM(noon),
     asr:     toHHMM(asrHA     != null ? noon + asrHA     : null),
     maghrib: toHHMM(maghribHA != null ? noon + maghribHA : null),
@@ -105,10 +108,11 @@ export function calcPrayerTimes(lat, lng, date = new Date(), utcOffsetMin = null
  * Build the 5-prayer array used throughout the app, with real times.
  * Falls back to default times if location is unavailable.
  */
-export const PRAYER_KEYS = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
+export const PRAYER_KEYS = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
 
 export const PRAYER_META = {
-  fajr:    { icon: 'weather-sunset-up',   color: '#6366F1', infoKey: 'fajr'    },
+  fajr:    { icon: 'weather-night-partly-cloudy', color: '#6366F1', infoKey: 'fajr'    },
+  sunrise: { icon: 'weather-sunset-up',   color: '#F59E0B', infoKey: 'sunrise' },
   dhuhr:   { icon: 'weather-sunny',       color: '#EF4444', infoKey: 'dhuhr'   },
   asr:     { icon: 'weather-sunset',       color: '#10B981', infoKey: 'asr'     },
   maghrib: { icon: 'weather-sunset-down', color: '#F97316', infoKey: 'maghrib' },
@@ -117,7 +121,8 @@ export const PRAYER_META = {
 
 /* Icon map for Ionicons (used in compact row) */
 export const PRAYER_ION_ICON = {
-  fajr:    'partly-sunny-outline',
+  fajr:    'moon-outline',
+  sunrise: 'partly-sunny-outline',
   dhuhr:   'sunny',
   asr:     'sunny-outline',
   maghrib: 'moon-outline',
@@ -127,6 +132,7 @@ export const PRAYER_ION_ICON = {
 /* Fallback times when no location */
 export const FALLBACK_TIMES = {
   fajr:    '05:00',
+  sunrise: '06:15',
   dhuhr:   '12:30',
   asr:     '15:45',
   maghrib: '18:20',
@@ -154,7 +160,7 @@ export function getPrayerStatus(times) {
 
   // If before Fajr, the current prayer is still technically Isha
   if (currentIdx === -1) {
-    currentIdx = 4;
+    currentIdx = PRAYER_KEYS.indexOf('isha');
   }
   const nextIdx = (currentIdx + 1) % PRAYER_KEYS.length;
 

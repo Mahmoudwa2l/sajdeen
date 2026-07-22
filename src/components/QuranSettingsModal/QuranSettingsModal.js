@@ -371,14 +371,14 @@ const QuranSettingsModal = ({ visible, onClose, onSettingsChange }) => {
                   <ScrollView
                     horizontal
                     showsHorizontalScrollIndicator={false}
-                    contentContainerStyle={[styles.filterRow, isRTL && { flexDirection: 'row-reverse' }]}
-                    style={{ flexGrow: 0, marginBottom: 12 }}
+                    contentContainerStyle={styles.filterRow}
+                    style={[{ flexGrow: 0, marginBottom: 12 }, isRTL ? { transform: [{ scaleX: -1 }] } : {}]}
                     nestedScrollEnabled={true}
                   >
                     <TouchableOpacity
                       onPress={() => setSelectedCountry(null)}
                       activeOpacity={0.7}
-                      style={[styles.filterChip, { backgroundColor: !selectedCountry ? colors.primary : colors.surface }]}
+                      style={[styles.filterChip, { backgroundColor: !selectedCountry ? colors.primary : colors.surface }, isRTL && { transform: [{ scaleX: -1 }] }]}
                     >
                       <Text style={[styles.filterChipText, { color: !selectedCountry ? '#FFF' : colors.textSecondary }]}>
                         {t('reciterAll')}
@@ -389,7 +389,7 @@ const QuranSettingsModal = ({ visible, onClose, onSettingsChange }) => {
                         key={c}
                         onPress={() => setSelectedCountry(selectedCountry === c ? null : c)}
                         activeOpacity={0.7}
-                        style={[styles.filterChip, { backgroundColor: selectedCountry === c ? colors.primary : colors.surface }]}
+                        style={[styles.filterChip, { backgroundColor: selectedCountry === c ? colors.primary : colors.surface }, isRTL && { transform: [{ scaleX: -1 }] }]}
                       >
                         <Text style={[styles.filterChipText, { color: selectedCountry === c ? '#FFF' : colors.textSecondary }]}>
                           {c}
@@ -444,7 +444,9 @@ const SettingRow = ({ icon, label, control, colors, isRTL }) => (
         <View style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: colors.primary + '15', alignItems: 'center', justifyContent: 'center' }}>
           <Ionicons name={icon} size={17} color={colors.primary} />
         </View>
-        <Text style={[styles.settingLabel, { color: colors.text }, isRTL && { textAlign: 'right' }]}>{label}</Text>
+        <Text style={[styles.settingLabel, { color: colors.text, lineHeight: 24 }, isRTL && { textAlign: 'right' }]}>
+          {label}
+        </Text>
       </View>
       <View style={isRTL && { alignItems: 'flex-start' }}>
         {control}

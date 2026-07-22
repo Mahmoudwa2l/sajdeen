@@ -189,7 +189,7 @@ const LanguageToggle = () => {
           <View style={[styles.handle, { backgroundColor: colors.textSecondary + '40' }]} />
 
           <Text style={[styles.sheetTitle, { color: colors.text }]}>
-            🌍 {t('selectLanguage')}
+            {t('selectLanguage')}
           </Text>
 
           <View style={styles.langList}>

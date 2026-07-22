@@ -25,7 +25,7 @@ export const styles = StyleSheet.create({
     width: 40, height: 40, borderRadius: 20,
     alignItems: 'center', justifyContent: 'center',
   },
-  headerTitle: { fontSize: 18, fontWeight: '800' },
+  headerTitle: { fontSize: 18, lineHeight: 27, fontWeight: '800' },
 
   scroll: { paddingHorizontal: 20, gap: 16 },
 
@@ -44,16 +44,16 @@ export const styles = StyleSheet.create({
     lineHeight: 80, letterSpacing: -2,
   },
   heroLabel: {
-    color: 'rgba(255,255,255,0.7)', fontSize: 17,
+    color: 'rgba(255,255,255,0.7)', fontSize: 17, lineHeight: 26,
     fontWeight: '600', marginBottom: 16,
   },
   tierPill: {
     borderRadius: 25, paddingHorizontal: 18, paddingVertical: 8,
     borderWidth: 1, marginBottom: 10,
   },
-  tierText: { fontSize: 14, fontWeight: '800' },
+  tierText: { fontSize: 14, lineHeight: 21, fontWeight: '800' },
   heroMotiv: {
-    color: 'rgba(255,255,255,0.5)', fontSize: 12,
+    color: 'rgba(255,255,255,0.5)', fontSize: 12, lineHeight: 18,
     fontWeight: '500', textAlign: 'center', marginTop: 2,
   },
 
@@ -63,8 +63,8 @@ export const styles = StyleSheet.create({
     paddingVertical: 18,
   },
   statCell: { flex: 1, alignItems: 'center', gap: 4 },
-  statVal:  { fontSize: 22, fontWeight: '800' },
-  statLbl:  { fontSize: 11, fontWeight: '600' },
+  statVal:  { fontSize: 22, lineHeight: 33, fontWeight: '800' },
+  statLbl:  { fontSize: 11, lineHeight: 17, fontWeight: '600' },
   statDivider: { width: 1, marginVertical: 4 },
 
   /* sections */
@@ -73,7 +73,7 @@ export const styles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center',
     gap: 8, marginBottom: 14,
   },
-  sectionTitle: { fontSize: 16, fontWeight: '700' },
+  sectionTitle: { fontSize: 16, lineHeight: 24, fontWeight: '700' },
 
   /* milestone road */
   milestoneRow: {
@@ -95,16 +95,16 @@ export const styles = StyleSheet.create({
     zIndex: 1,
   },
   milestoneDays: {
-    fontSize: 13, fontWeight: '800', marginTop: 6,
+    fontSize: 13, lineHeight: 20, fontWeight: '800', marginTop: 6,
   },
   milestoneLabel: {
-    fontSize: 10, fontWeight: '600', textAlign: 'center', marginTop: 2,
+    fontSize: 10, lineHeight: 15, fontWeight: '600', textAlign: 'center', marginTop: 2,
   },
 
   /* calendar */
   calendarRow: { flexDirection: 'row', flexWrap: 'nowrap' },
   weekCol: { flexDirection: 'column', alignItems: 'center' },
-  monthLabel: { fontSize: 9, fontWeight: '700', height: 16, textAlign: 'center' },
+  monthLabel: { fontSize: 9, lineHeight: 14, fontWeight: '700', height: 16, textAlign: 'center' },
 
   /* legend */
   legend: {
@@ -113,7 +113,7 @@ export const styles = StyleSheet.create({
   },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   legendDot: { width: 10, height: 10, borderRadius: 3 },
-  legendTxt: { fontSize: 11, fontWeight: '600' },
+  legendTxt: { fontSize: 11, lineHeight: 17, fontWeight: '600' },
 
   /* rules */
   ruleRow: {

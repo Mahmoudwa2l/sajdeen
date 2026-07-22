@@ -29,7 +29,7 @@ export const styles = StyleSheet.create({
     gap: 8,
   },
   errorText: {
-    fontSize: 13,
+    fontSize: 13, lineHeight: 20,
     marginTop: 6,
   },
   paginationBadge: {
@@ -50,7 +50,7 @@ export const styles = StyleSheet.create({
     gap: 6,
   },
   paginationSurah: {
-    fontSize: 13,
+    fontSize: 13, lineHeight: 20,
     fontWeight: '600',
     letterSpacing: 0.2,
   },
@@ -63,7 +63,7 @@ export const styles = StyleSheet.create({
     borderRadius: 2,
   },
   paginationText: {
-    fontSize: 14,
+    fontSize: 14, lineHeight: 21,
     fontWeight: '700',
     letterSpacing: 0.3,
   },
@@ -102,11 +102,11 @@ export const styles = StyleSheet.create({
     borderBottomWidth: 0,
   },
   infoPanelTitle: {
-    fontSize: 16,
+    fontSize: 16, lineHeight: 24,
     fontWeight: '700',
   },
   infoPanelSubtitle: {
-    fontSize: 12,
+    fontSize: 12, lineHeight: 18,
     fontWeight: '600',
     marginTop: 2,
   },
@@ -152,12 +152,12 @@ export const styles = StyleSheet.create({
     marginBottom: 8,
   },
   tafseerLabel: {
-    fontSize: 13,
+    fontSize: 13, lineHeight: 20,
     fontWeight: '700',
     letterSpacing: 0.3,
   },
   tafseerSource: {
-    fontSize: 11,
+    fontSize: 11, lineHeight: 17,
     fontWeight: '400',
   },
   tafseerText: {
@@ -166,7 +166,7 @@ export const styles = StyleSheet.create({
     paddingBottom: 12,
   },
   tafseerEmpty: {
-    fontSize: 13,
+    fontSize: 13, lineHeight: 20,
     fontStyle: 'italic',
     textAlign: 'center',
     paddingVertical: 10,

@@ -1,27 +1,16 @@
 /**
  * quranApi.js — Service layer for Quran data + audio
  *
- * Text/Translation/Transliteration: api.alquran.cloud  (reliable, correct fields)
- * Chapters metadata:                api.qurancdn.com   (full name/type data)
- * Audio CDN:                        cdn.islamic.network (slug-based, known working)
+ * Chapters metadata / Verses / Tafseer: api.qurancdn.com (QDC)
+ * Audio CDN:                            everyayah.com
  */
 
-const QDC_BASE  = 'https://api.qurancdn.com/api/qdc';
-const ALQ_BASE  = 'https://api.alquran.cloud/v1';
-const AUDIO_CDN = 'https://cdn.islamic.network/quran/audio/128';
+const QDC_BASE = 'https://api.qurancdn.com/api/qdc';
 
 // ─────────────────────────────────────────────
 // Default reciter
 // ─────────────────────────────────────────────
 export const DEFAULT_RECITER = { id: 'ar.alafasy', name: 'Mishary Rashid Alafasy' };
-
-/**
- * Build a per-ayah MP3 URL.
- * @param {string} slug   e.g. "ar.alafasy"
- * @param {number} globalAyahNumber  1-based sequential index across entire Quran (1-6236)
- */
-export const buildAudioUrl = (slug, globalAyahNumber) =>
-  `${AUDIO_CDN}/${slug}/${globalAyahNumber}.mp3`;
 
 // ─────────────────────────────────────────────
 // Chapters — QDC (best metadata)
@@ -137,37 +126,7 @@ export const fetchVerses = async (
 };
 
 // ─────────────────────────────────────────────
-// Reciters — AlQuran.cloud audio editions
-// ─────────────────────────────────────────────
-/**
- * Fetch list of audio reciters/editions from AlQuran.cloud.
- * Returns array of { identifier, englishName, language, ... }
- * @returns {Promise<Array>}
- */
-export const fetchReciters = async () => {
-  const res = await fetch(`${ALQ_BASE}/edition/format/audio`);
-  if (!res.ok) throw new Error(`reciters HTTP ${res.status}`);
-  const json = await res.json();
-  return json?.data ?? [];
-};
-
-// ─────────────────────────────────────────────
-// Mushaf Pages — QDC (for positional highlighting)
-// ─────────────────────────────────────────────
-/**
- * Fetch verses with words positional data for a specific Mushaf page.
- * @param {number} pageNumber 1-604
- * @returns {Promise<Array>} Array of verses with word arrays containing positions
- */
-export const fetchPageVersesPositions = async (pageNumber) => {
-  const res = await fetch(`${QDC_BASE}/verses/by_page/${pageNumber}?words=true&word_fields=position,text_uthmani`);
-  if (!res.ok) throw new Error(`page HTTP ${res.status}`);
-  const json = await res.json();
-  return json?.verses ?? [];
-};
-
-// ─────────────────────────────────────────────
-// Tafseer — AlQuran.cloud (Ibn Kathir)
+// Tafseer — QDC (Sahih International / al-Muyassar)
 // ─────────────────────────────────────────────
 export const fetchTafseer = async (surahId, ayahNum, lang = 'en') => {
   // Use Tafsir Ibn Kathir (English) ID: 169 or Sahih International ID: 20

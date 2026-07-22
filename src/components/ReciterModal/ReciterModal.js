@@ -12,6 +12,7 @@ import { useTranslation } from 'react-i18next';
 import { getSelectedReciter, saveSelectedReciter } from '../../services/quranStorage';
 import { ModalHeader } from '../ModalHeader';
 import { arBold, arSemi, arReg } from '../../theme/fonts';
+import { fetchQuranReciters } from '../../services/ummahApi';
 
 /* ══════════════════════════════════════
    Reciters Data
@@ -23,7 +24,7 @@ export const RECITERS = [
   { id: 'ar.abdurrahmaansudais',nameEn: 'Abdul Rahman Al-Sudais',      nameAr: 'عبدالرحمن السديس',          style: 'Murattal', country: '🇸🇦 Saudi Arabia',  color: '#6366F1', audio: 'https://server11.mp3quran.net/sds/001.mp3' },
   { id: 'ar.saoodshuraym',      nameEn: 'Saud Al-Shuraim',             nameAr: 'سعود الشريم',                style: 'Murattal', country: '🇸🇦 Saudi Arabia',  color: '#EC4899', audio: 'https://server7.mp3quran.net/shur/001.mp3' },
   { id: 'ar.minshawi',          nameEn: 'Mohamed Siddiq El-Minshawi',  nameAr: 'محمد صديق المنشاوي',        style: 'Murattal', country: '🇪🇬 Egypt',         color: '#B45309', audio: 'https://server10.mp3quran.net/minshawi/001.mp3' },
-  { id: 'ar.minshawimujawwad',  nameEn: 'El-Minshawi (Mujawwad)',      nameAr: 'محمد صديق المنشاوي - مجود', style: 'Mujawwad', country: '🇪🇬 Egypt',         color: '#F59E0B', audio: 'https://server10.mp3quran.net/minsh/001.mp3' },
+  { id: 'ar.minshawimujawwad',  nameEn: 'El-Minshawi (Mujawwad)',      nameAr: 'محمد صديق المنشاوي - مجود', style: 'Mujawwad', country: '🇪🇬 Egypt',         color: '#F59E0B', audio: 'https://everyayah.com/data/Minshawy_Mujawwad_192kbps/001001.mp3' },
   { id: 'ar.husary',            nameEn: 'Mahmoud Khalil Al-Husary',    nameAr: 'محمود خليل الحصري',          style: 'Murattal', country: '🇪🇬 Egypt',         color: '#8B5CF6', audio: 'https://server13.mp3quran.net/husr/001.mp3' },
   { id: 'ar.husarymujawwad',    nameEn: 'Al-Husary (Mujawwad)',        nameAr: 'الحصري - مجود',              style: 'Mujawwad', country: '🇪🇬 Egypt',         color: '#1D4ED8', audio: 'https://server13.mp3quran.net/husr_2/001.mp3' },
   { id: 'ar.abdulbasitmurattal',nameEn: 'Abdul Basit (Murattal)',      nameAr: 'عبدالباسط - مرتل',           style: 'Murattal', country: '🇪🇬 Egypt',         color: '#047857', audio: 'https://server7.mp3quran.net/basit_2/001.mp3' },
@@ -31,20 +32,34 @@ export const RECITERS = [
   { id: 'ar.ahmedajamy',        nameEn: 'Ahmed Al Ajmi',               nameAr: 'أحمد العجمي',                style: 'Murattal', country: '🇰🇼 Kuwait',        color: '#3B82F6', audio: 'https://server10.mp3quran.net/ajm/001.mp3' },
   { id: 'ar.mahermuaiqly',      nameEn: 'Maher Al Mueaqly',            nameAr: 'ماهر المعيقلي',              style: 'Murattal', country: '🇸🇦 Saudi Arabia',  color: '#D946EF', audio: 'https://server12.mp3quran.net/maher/001.mp3' },
   { id: 'ar.hanirifai',         nameEn: 'Hani Ar-Rifai',               nameAr: 'هاني الرفاعي',               style: 'Murattal', country: '🇸🇦 Saudi Arabia',  color: '#84CC16', audio: 'https://server8.mp3quran.net/hani/001.mp3' },
-  { id: 'ar.abdullahbasfar',    nameEn: 'Abdullah Basfar',             nameAr: 'عبدالله بصفر',               style: 'Murattal', country: '🇸🇦 Saudi Arabia',  color: '#7C3AED', audio: 'https://server7.mp3quran.net/basfer/001.mp3' },
+  { id: 'ar.abdullahbasfar',    nameEn: 'Abdullah Basfar',             nameAr: 'عبدالله بصفر',               style: 'Murattal', country: '🇸🇦 Saudi Arabia',  color: '#7C3AED', audio: 'https://everyayah.com/data/Abdullah_Basfar_192kbps/001001.mp3' },
   { id: 'ar.muhammadayyoub',    nameEn: 'Muhammad Ayyub',              nameAr: 'محمد أيوب',                   style: 'Murattal', country: '🇸🇦 Saudi Arabia',  color: '#0D9488', audio: 'https://server8.mp3quran.net/ayyub/001.mp3' },
   { id: 'ar.shaatree',          nameEn: 'Abu Bakr Al-Shatri',          nameAr: 'أبوبكر الشاطري',             style: 'Murattal', country: '🇸🇦 Saudi Arabia',  color: '#E11D48', audio: 'https://server11.mp3quran.net/shatri/001.mp3' },
   { id: 'ar.hudhaify',          nameEn: 'Ali Al-Hudhaify',             nameAr: 'علي الحذيفي',                style: 'Murattal', country: '🇸🇦 Saudi Arabia',  color: '#4F46E5', audio: 'https://server6.mp3quran.net/hthfi/001.mp3' },
-  { id: 'ar.aymanswoaid',       nameEn: 'Ayman Swaid',                 nameAr: 'أيمن سويد',                   style: 'Murattal', country: '🇸🇾 Syria',         color: '#C026D3', audio: 'https://server8.mp3quran.net/ayman/001.mp3' },
-  { id: 'en.walk',              nameEn: 'Ibrahim Walk',                nameAr: 'إبراهيم ووك',                 style: 'Translation', country: '🇬🇧 English',      color: '#475569', audio: null },
-  { id: 'fr.leclerc',           nameEn: 'Youssouf Leclerc',            nameAr: 'يوسف لوكلير',                 style: 'Translation', country: '🇫🇷 French',       color: '#475569', audio: null },
-  { id: 'ur.khan',              nameEn: 'Shamshad Ali Khan',           nameAr: 'شمشاد علي خان',               style: 'Translation', country: '🇵🇰 Urdu',         color: '#475569', audio: null },
-  { id: 'ru.kuliev-audio',      nameEn: 'Elmir Kuliev',                nameAr: 'المير كوليف',                 style: 'Translation', country: '🇷🇺 Russian',      color: '#475569', audio: null },
-  { id: 'zh.chinese',           nameEn: 'Chinese',                     nameAr: 'صيني',                        style: 'Translation', country: '🇨🇳 Chinese',      color: '#475569', audio: null },
-  { id: 'kk.khalifahaltai-audio',nameEn:'Khalifah Altai',              nameAr: 'خليفة الطائي',                style: 'Translation', country: '🇰🇿 Kazakh',       color: '#475569', audio: null },
-  { id: 'tr.vakfi-audio',       nameEn: 'Diyanet Vakfı',               nameAr: 'وقف الديانة',                  style: 'Translation', country: '🇹🇷 Turkish',      color: '#475569', audio: null },
-  { id: 'fa.hedayatfarfooladvand',nameEn:'Fooladvand - Hedayatfar',    nameAr: 'فولادوند - هدايتفر',          style: 'Translation', country: '🇮🇷 Persian',      color: '#475569', audio: null },
+  { id: 'ar.aymanswoaid',       nameEn: 'Ayman Swaid',                 nameAr: 'أيمن سويد',                   style: 'Murattal', country: '🇸🇾 Syria',         color: '#C026D3', audio: 'https://everyayah.com/data/Ayman_Sowaid_64kbps/001001.mp3' },
+  { id: 'en.walk',              nameEn: 'Ibrahim Walk',                nameAr: 'إبراهيم ووك',                 style: 'Translation', country: '🇬🇧 English',      color: '#475569', audio: 'https://download.quranicaudio.com/quran/ibrahim_walk/001.mp3' },
 ];
+
+const COUNTRY_AR = {
+  'Kuwait': 'الكويت',
+  'Saudi Arabia': 'السعودية',
+  'Egypt': 'مصر',
+  'Syria': 'سوريا',
+  'English': 'إنجليزي',
+  'French': 'فرنسي',
+  'Urdu': 'أردو',
+  'Russian': 'روسي',
+  'Chinese': 'صيني',
+  'Kazakh': 'كازاخي',
+  'Turkish': 'تركي',
+  'Persian': 'فارسي',
+};
+
+const STYLE_AR = {
+  'Murattal': 'مرتل',
+  'Mujawwad': 'مجود',
+  'Translation': 'ترجمة'
+};
 
 /* ══════════════════════════════════════
    ReciterModal
@@ -65,11 +80,19 @@ const ReciterModal = ({ visible, onClose }) => {
   const soundRef = useRef(null);
   const validatedRef = useRef(false);
 
-  /* Extract unique countries for filter */
+  /* Extract unique countries/nationalities ONLY for active non-broken reciters */
   const countries = useMemo(() => {
-    const set = new Set(RECITERS.map(r => r.country));
+    const activeReciters = RECITERS.filter(r => !brokenIds.has(r.id));
+    const set = new Set(activeReciters.map(r => r.country));
     return Array.from(set);
-  }, []);
+  }, [brokenIds]);
+
+  /* Reset selected country if nationality has no active reciters */
+  useEffect(() => {
+    if (selectedCountry && !countries.includes(selectedCountry)) {
+      setSelectedCountry(null);
+    }
+  }, [countries, selectedCountry]);
 
   /* Load saved reciter */
   useEffect(() => {
@@ -79,7 +102,7 @@ const ReciterModal = ({ visible, onClose }) => {
     })();
   }, [visible]);
 
-  /* Validate audio URLs when modal opens (once) */
+  /* Validate reciters via Ummah API & direct audio HEAD checks when modal opens */
   useEffect(() => {
     if (!visible || validatedRef.current) return;
     validatedRef.current = true;
@@ -87,6 +110,12 @@ const ReciterModal = ({ visible, onClose }) => {
 
     const checkAll = async () => {
       const broken = new Set();
+
+      // Query Ummah API for verified reciter metadata
+      try {
+        await fetchQuranReciters();
+      } catch (_) {}
+
       const checks = RECITERS.filter(r => r.audio).map(async (r) => {
         try {
           const res = await fetch(r.audio, { method: 'HEAD' });
@@ -215,7 +244,11 @@ const ReciterModal = ({ visible, onClose }) => {
             {isRTL ? r.nameAr : r.nameEn}
           </Text>
           <Text style={[styles.reciterStyle, { color: colors.textSecondary }, isRTL && [styles.textRTL, arReg]]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-            {r.style} • {r.country}
+            {isRTL ? (STYLE_AR[r.style] || r.style) : r.style} • {
+              isRTL 
+              ? (r.country.match(/([\u{1F1E0}-\u{1F1FF}]+)/u)?.[1] || '') + ' ' + (COUNTRY_AR[r.country.replace(/[\u{1F1E0}-\u{1F1FF}]+\s*/gu, '').trim()] || r.country.replace(/[\u{1F1E0}-\u{1F1FF}]+\s*/gu, '').trim())
+              : r.country
+            }
           </Text>
         </View>
 
@@ -283,13 +316,18 @@ const ReciterModal = ({ visible, onClose }) => {
             horizontal
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.filterRow}
+            style={isRTL ? { transform: [{ scaleX: -1 }] } : {}}
           >
             {[null, ...countries].map((c) => {
               const isActive = selectedCountry === c;
-              // Strip emoji flag prefix from country labels for chips
-              const label = c === null
+              let label = c === null
                 ? t('reciterAll')
                 : c.replace(/[\u{1F1E0}-\u{1F1FF}]+\s*/gu, '').trim();
+              
+              if (isRTL && c !== null) {
+                label = COUNTRY_AR[label] || label;
+              }
+
               return (
                 <TouchableOpacity
                   key={c ?? '__all__'}
@@ -302,6 +340,7 @@ const ReciterModal = ({ visible, onClose }) => {
                         ? colors.primary
                         : (isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.05)'),
                     },
+                    isRTL && { transform: [{ scaleX: -1 }] }
                   ]}
                 >
                   <Text

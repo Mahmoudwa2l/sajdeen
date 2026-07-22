@@ -42,13 +42,13 @@ export const styles = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center',
   },
   headerCenter: { flex: 1, alignItems: 'center' },
-  headerTitle: { fontSize: 18, fontWeight: '800' },
-  headerSub: { fontSize: 12, fontWeight: '500', marginTop: 2 },
+  headerTitle: { fontSize: 18, lineHeight: 27, fontWeight: '800' },
+  headerSub: { fontSize: 12, lineHeight: 18, fontWeight: '500', marginTop: 2 },
   saveBtn: {
     paddingHorizontal: 18, paddingVertical: 9,
     borderRadius: 25,
   },
-  saveBtnText: { color: '#FFF', fontSize: 14, fontWeight: '700' },
+  saveBtnText: { color: '#FFF', fontSize: 14, lineHeight: 21, fontWeight: '700' },
 
   /* global toggle */
   globalRow: {
@@ -62,12 +62,12 @@ export const styles = StyleSheet.create({
     gap: 12,
   },
   globalLeft: { flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 },
-  globalLabel: { fontSize: 15, fontWeight: '600' },
+  globalLabel: { fontSize: 15, lineHeight: 23, fontWeight: '600' },
 
   /* list */
   list: { flex: 1, paddingHorizontal: 20 },
   listLabel: {
-    fontSize: 12, fontWeight: '700',
+    fontSize: 12, lineHeight: 18, fontWeight: '700',
     textTransform: 'uppercase', letterSpacing: 0.8,
     marginBottom: 14,
   },
@@ -105,15 +105,15 @@ export const cardStyles = StyleSheet.create({
     justifyContent: 'center',
   },
   infoBlock: { flex: 1 },
-  prayerName: { fontSize: 16, fontWeight: '700', marginBottom: 2 },
-  prayerTime: { fontSize: 12, fontWeight: '500' },
+  prayerName: { fontSize: 16, lineHeight: 24, fontWeight: '700', marginBottom: 2 },
+  prayerTime: { fontSize: 12, lineHeight: 18, fontWeight: '500' },
   expanded: {
     borderTopWidth: 1,
     paddingHorizontal: 16,
     paddingVertical: 14,
   },
   sectionLabel: {
-    fontSize: 11,
+    fontSize: 11, lineHeight: 17,
     fontWeight: '700',
     textTransform: 'uppercase',
     letterSpacing: 0.8,
@@ -131,7 +131,7 @@ export const cardStyles = StyleSheet.create({
     borderWidth: 2,
     marginRight: 8,
   },
-  soundLabel: { fontSize: 13, fontWeight: '600' },
+  soundLabel: { fontSize: 13, lineHeight: 20, fontWeight: '600' },
   offsetGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -144,5 +144,5 @@ export const cardStyles = StyleSheet.create({
     borderRadius: 25,
     borderWidth: 2,
   },
-  offsetLabel: { fontSize: 13, fontWeight: '600' },
+  offsetLabel: { fontSize: 13, lineHeight: 20, fontWeight: '600' },
 });

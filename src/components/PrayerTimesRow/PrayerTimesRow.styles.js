@@ -37,12 +37,12 @@ export const styles = StyleSheet.create({
     marginBottom: 4,
   },
   name: {
-    fontSize: 13,
+    fontSize: 13, lineHeight: 20,
     fontWeight: '700',
     color: '#FFFFFF',
   },
   time: {
-    fontSize: 13,
+    fontSize: 13, lineHeight: 20,
     fontWeight: '600',
     color: '#FFFFFF',
     marginTop: 2,

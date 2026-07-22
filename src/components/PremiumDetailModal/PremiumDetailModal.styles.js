@@ -38,7 +38,7 @@ export const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.2)',
   },
   heroBadgeText: {
-    fontSize: 11,
+    fontSize: 11, lineHeight: 17,
     fontWeight: '700',
     color: '#FFFFFF',
     letterSpacing: 0.5,
@@ -54,7 +54,7 @@ export const styles = StyleSheet.create({
     marginBottom: 14,
   },
   heroTitle: {
-    fontSize: 24,
+    fontSize: 24, lineHeight: 36,
     fontWeight: '800',
     color: '#FFFFFF',
     letterSpacing: 0.3,
@@ -91,7 +91,7 @@ export const styles = StyleSheet.create({
 
   /* ── Feature cards ── */
   featuresSectionTitle: {
-    fontSize: 16,
+    fontSize: 16, lineHeight: 24,
     fontWeight: '700',
     marginBottom: 14,
     marginTop: 6,
@@ -115,7 +115,7 @@ export const styles = StyleSheet.create({
     flex: 1,
   },
   featureTitle: {
-    fontSize: 14,
+    fontSize: 14, lineHeight: 21,
     fontWeight: '700',
     marginBottom: 3,
   },
@@ -135,7 +135,7 @@ export const styles = StyleSheet.create({
 
   /* ── Pricing section ── */
   pricingTitle: {
-    fontSize: 16,
+    fontSize: 16, lineHeight: 24,
     fontWeight: '700',
     marginTop: 24,
     marginBottom: 14,
@@ -165,30 +165,30 @@ export const styles = StyleSheet.create({
     backgroundColor: GOLD,
   },
   bestBadgeText: {
-    fontSize: 9,
+    fontSize: 9, lineHeight: 14,
     fontWeight: '800',
     color: '#FFFFFF',
     letterSpacing: 0.6,
     textTransform: 'uppercase',
   },
   planDuration: {
-    fontSize: 12,
+    fontSize: 12, lineHeight: 18,
     fontWeight: '600',
     marginTop: 8,
     marginBottom: 4,
   },
   planPrice: {
-    fontSize: 24,
+    fontSize: 24, lineHeight: 36,
     fontWeight: '800',
     letterSpacing: -0.5,
   },
   planPeriod: {
-    fontSize: 11,
+    fontSize: 11, lineHeight: 17,
     fontWeight: '500',
     marginTop: 2,
   },
   planSavings: {
-    fontSize: 10,
+    fontSize: 10, lineHeight: 15,
     fontWeight: '700',
     marginTop: 6,
     paddingHorizontal: 8,
@@ -211,7 +211,7 @@ export const styles = StyleSheet.create({
     elevation: 5,
   },
   ctaBtnText: {
-    fontSize: 16,
+    fontSize: 16, lineHeight: 24,
     fontWeight: '700',
     color: '#FFFFFF',
     letterSpacing: 0.3,
@@ -225,7 +225,7 @@ export const styles = StyleSheet.create({
     marginTop: 4,
   },
   restoreText: {
-    fontSize: 12,
+    fontSize: 12, lineHeight: 18,
     fontWeight: '600',
     color: GOLD,
   },
@@ -240,7 +240,7 @@ export const styles = StyleSheet.create({
     marginBottom: 20,
   },
   guaranteeText: {
-    fontSize: 11,
+    fontSize: 11, lineHeight: 17,
     fontWeight: '500',
   },
 
@@ -258,7 +258,7 @@ export const styles = StyleSheet.create({
     fontStyle: 'italic',
   },
   testimonialAuthor: {
-    fontSize: 11,
+    fontSize: 11, lineHeight: 17,
     fontWeight: '700',
     marginTop: 8,
   },

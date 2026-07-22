@@ -12,7 +12,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../theme/ThemeContext';
 import { useTranslation } from 'react-i18next';
 import duasData from '../../data/duasData';
-import { formatNumber } from '../../utils/formatUtils';
+import { formatNumber, translateSource } from '../../utils/formatUtils';
 import { getSavedDuas, toggleSavedDua, isDuaSaved } from '../../services/duaStorage';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
@@ -47,9 +47,9 @@ const DuaCard = ({ dua, index, colors, isRTL, accentColor, t, initialSaved, onTo
       await Share.share({
         message:
           String(dua.arabic) + '\n\n' +
-          String(dua.transliteration) + '\n\n' +
-          String(shareTrans) + '\n\n— ' +
-          String(shareSource),
+          (!isRTL ? String(dua.transliteration) + '\n\n' : '') +
+          (!isRTL ? String(shareTrans) + '\n\n' : '') + '— ' +
+          String(translateSource(shareSource, isRTL)),
       });
     } catch (_) { }
   };
@@ -64,8 +64,8 @@ const DuaCard = ({ dua, index, colors, isRTL, accentColor, t, initialSaved, onTo
         }]}>
           <Text style={[styles.numText, { color: accentColor }]}>{String(index + 1)}</Text>
         </View>
-        <Text style={[styles.sourceText, { color: colors.textSecondary }]} numberOfLines={1}>
-          {t(`dua_${dua.id}_source`, { defaultValue: dua.source })}
+        <Text style={[styles.sourceText, { color: colors.textSecondary }]}>
+          {t(`dua_${dua.id}_source`, { defaultValue: translateSource(dua.source, isRTL) })}
         </Text>
       </View>
 
@@ -79,15 +79,17 @@ const DuaCard = ({ dua, index, colors, isRTL, accentColor, t, initialSaved, onTo
         </Text>
       </View>
 
-      {/* Transliteration */}
-      <Text style={[styles.translitText, { color: accentColor }]}>
-        {String(dua.transliteration)}
-      </Text>
-
-      {/* Translation */}
-      <Text style={[styles.translationText, { color: colors.textSecondary }, isRTL && styles.textRTL]}>
-        {t(`dua_${dua.id}_translation`, { defaultValue: dua.translation })}
-      </Text>
+      {/* Transliteration & Translation (hidden in Arabic as it's redundant) */}
+      {!isRTL && (
+        <>
+          <Text style={[styles.translitText, { color: accentColor }]}>
+            {String(dua.transliteration)}
+          </Text>
+          <Text style={[styles.translationText, { color: colors.textSecondary }, isRTL && styles.textRTL]}>
+            {t(`dua_${dua.id}_translation`, { defaultValue: dua.translation })}
+          </Text>
+        </>
+      )}
 
       {/* Benefit */}
       {(dua.benefit || t(`dua_${dua.id}_benefit`, { defaultValue: '' })) ? (

@@ -24,15 +24,15 @@ export const styles = StyleSheet.create({
   rowRTL: { flexDirection: 'row-reverse' },
   textBlockRTL: { alignItems: 'flex-end' },
   textRTL: { textAlign: 'right' },
-  title: { fontSize: 16, fontWeight: '700' },
-  subtitle: { fontSize: 12, marginTop: 2 },
+  title: { fontSize: 16, lineHeight: 24, fontWeight: '700' },
+  subtitle: { fontSize: 12, lineHeight: 18, marginTop: 2 },
   badgeOrange: {
     backgroundColor: '#F97316',
     borderRadius: 12,
     paddingHorizontal: 10,
     paddingVertical: 3,
   },
-  badgeText: { color: '#FFF', fontSize: 11, fontWeight: '700' },
+  badgeText: { color: '#FFF', fontSize: 11, lineHeight: 17, fontWeight: '700' },
   addBtn: {
     width: 32,
     height: 32,
@@ -52,7 +52,7 @@ export const styles = StyleSheet.create({
   },
   progressCount: {
     textAlign: 'right',
-    fontSize: 12,
+    fontSize: 12, lineHeight: 18,
     marginBottom: 10,
   },
   activityList: {
@@ -81,7 +81,7 @@ export const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   activityLabel: {
-    fontSize: 14,
+    fontSize: 14, lineHeight: 21,
     fontWeight: '600',
   },
   activityLabelDone: {
@@ -94,7 +94,7 @@ export const styles = StyleSheet.create({
     gap: 12,
   },
   statusText: {
-    fontSize: 11,
+    fontSize: 11, lineHeight: 17,
     fontWeight: '600',
     opacity: 0.8,
   },
@@ -128,7 +128,7 @@ export const styles = StyleSheet.create({
   },
   checklistBtnText: {
     color: '#FFF',
-    fontSize: 14,
+    fontSize: 14, lineHeight: 21,
     fontWeight: '600',
     letterSpacing: 0.3,
   },
@@ -138,18 +138,18 @@ export const modalStyles = StyleSheet.create({
   overlay: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.5)' },
   sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 24, paddingBottom: 40 },
   handle: { width: 40, height: 4, borderRadius: 2, backgroundColor: 'rgba(128,128,128,0.3)', alignSelf: 'center', marginBottom: 20 },
-  title: { fontSize: 20, fontWeight: '800', marginBottom: 18, textAlign: 'center' },
-  fieldLabel: { fontSize: 12, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 6, marginTop: 8 },
+  title: { fontSize: 20, lineHeight: 30, fontWeight: '800', marginBottom: 18, textAlign: 'center' },
+  fieldLabel: { fontSize: 12, lineHeight: 18, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 6, marginTop: 8 },
   fieldLabelRTL: { textAlign: 'right' },
-  input: { borderWidth: 1, borderRadius: 14, paddingHorizontal: 16, paddingVertical: 12, fontSize: 15, marginBottom: 4 },
+  input: { borderWidth: 1, borderRadius: 14, paddingHorizontal: 16, paddingVertical: 12, fontSize: 15, lineHeight: 23, marginBottom: 4 },
   iconGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 16, marginTop: 4 },
   iconOption: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', borderWidth: 2 },
   rowRTL: { flexDirection: 'row-reverse' },
   textRTL: { textAlign: 'right' },
   cancelBtn: { flex: 1, paddingVertical: 14, borderRadius: 25, alignItems: 'center', borderWidth: 1.5 },
-  cancelText: { fontSize: 15, fontWeight: '600' },
+  cancelText: { fontSize: 15, lineHeight: 23, fontWeight: '600' },
   saveBtn: { flex: 1.5, paddingVertical: 14, borderRadius: 25, alignItems: 'center' },
-  saveText: { color: '#FFF', fontSize: 15, fontWeight: '700' },
+  saveText: { color: '#FFF', fontSize: 15, lineHeight: 23, fontWeight: '700' },
   compactSection: {
     borderRadius: 16,
     borderWidth: 1,
@@ -171,7 +171,7 @@ export const modalStyles = StyleSheet.create({
   },
   notifTitleCompact: {
     flex: 1,
-    fontSize: 14,
+    fontSize: 14, lineHeight: 21,
     fontWeight: '700',
     marginHorizontal: 10,
   },
@@ -185,7 +185,7 @@ export const modalStyles = StyleSheet.create({
     gap: 8,
   },
   compactTimeLabel: {
-    fontSize: 12,
+    fontSize: 12, lineHeight: 18,
     fontWeight: '600',
   },
   miniStepper: {
@@ -201,13 +201,13 @@ export const modalStyles = StyleSheet.create({
     padding: 6,
   },
   miniValue: {
-    fontSize: 15,
+    fontSize: 15, lineHeight: 23,
     fontWeight: '700',
     minWidth: 22,
     textAlign: 'center',
   },
   miniSep: {
-    fontSize: 15,
+    fontSize: 15, lineHeight: 23,
     fontWeight: '800',
   },
   btnRow: { flexDirection: 'row', gap: 12, marginTop: 16 },
@@ -222,7 +222,7 @@ export const modalStyles = StyleSheet.create({
     backgroundColor: 'rgba(255, 68, 68, 0.05)',
   },
   deleteBtnText: {
-    fontSize: 15,
+    fontSize: 15, lineHeight: 23,
     fontWeight: '700',
   },
 });

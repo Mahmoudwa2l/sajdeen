@@ -64,21 +64,20 @@ const useChapters = () => {
       console.warn('[useChapters] API error:', e.message);
       setError(e.message);
 
-      // 3. Absolute fallback – local data
-      if (!chapters.length) {
-        setChapters(
-          localSurahs.map((s) => ({
-            number: s.number,
-            name: s.name,
-            arabicName: s.arabicName,
-            translationName: '',
-            translationKey: s.translationKey,
-            ayahs: s.ayahs,
-            type: s.type,
-            juz: null,
-          }))
-        );
-      }
+      // 3. Absolute fallback – local data (only if no data was loaded)
+      setChapters((prev) => {
+        if (prev && prev.length > 0) return prev;
+        return localSurahs.map((s) => ({
+          number: s.number,
+          name: s.name,
+          arabicName: s.arabicName,
+          translationName: '',
+          translationKey: s.translationKey,
+          ayahs: s.ayahs,
+          type: s.type,
+          juz: null,
+        }));
+      });
     } finally {
       setLoading(false);
     }

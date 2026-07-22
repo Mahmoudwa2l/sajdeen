@@ -144,8 +144,8 @@ const TimeFormatToggle = () => {
         onPress={() => setOpen(true)}
         activeOpacity={0.7}
       >
-        <Text style={[styles.pillCode, { color: colors.text }]}>
-          {current.code === 'system' ? (isRTL ? 'نظام' : 'System') : current.code.toUpperCase()}
+        <Text style={[styles.pillCode, { color: colors.text }, isRTL && { letterSpacing: 0 }]}>
+          {current.code === 'system' ? (isRTL ? ' نظام ' : 'System') : current.code.toUpperCase()}
         </Text>
         <Ionicons name="chevron-down" size={12} color={colors.textSecondary} />
       </TouchableOpacity>

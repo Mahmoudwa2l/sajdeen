@@ -59,7 +59,7 @@ export const styles = StyleSheet.create({
   },
   streakText: {
     fontFamily: 'Cairo_700Bold',
-    fontSize: 12,
+    fontSize: 12, lineHeight: 18,
   },
   subtitle: {
     fontFamily: 'Cairo_600SemiBold',
@@ -127,7 +127,7 @@ export const styles = StyleSheet.create({
   },
   completionText: {
     fontFamily: 'Cairo_700Bold',
-    fontSize: 13,
+    fontSize: 13, lineHeight: 20,
     color: '#2E8B57',
   },
 
@@ -161,7 +161,7 @@ export const styles = StyleSheet.create({
   msLabel: {
     fontFamily: 'Cairo_700Bold',
     flex: 1,
-    fontSize: 11,
+    fontSize: 11, lineHeight: 17,
   },
   nextBadge: {
     paddingHorizontal: 6,
@@ -172,7 +172,7 @@ export const styles = StyleSheet.create({
   },
   nextBadgeText: {
     fontFamily: 'Cairo_700Bold',
-    fontSize: 9,
+    fontSize: 9, lineHeight: 14,
   },
   missedBanner: {
     flexDirection: 'row',
@@ -185,7 +185,7 @@ export const styles = StyleSheet.create({
   },
   missedBannerText: {
     color: '#EF4444',
-    fontSize: 12,
+    fontSize: 12, lineHeight: 18,
     fontFamily: 'Cairo_600SemiBold',
     flex: 1,
   },
@@ -203,7 +203,7 @@ export const styles = StyleSheet.create({
   },
   mosquePromptText: {
     fontFamily: 'Cairo_600SemiBold',
-    fontSize: 12,
+    fontSize: 12, lineHeight: 18,
     flex: 1,
   },
   mosquePromptBtn: {
@@ -217,6 +217,6 @@ export const styles = StyleSheet.create({
   mosquePromptBtnText: {
     color: '#FFF',
     fontFamily: 'Cairo_700Bold',
-    fontSize: 12,
+    fontSize: 12, lineHeight: 18,
   },
 });

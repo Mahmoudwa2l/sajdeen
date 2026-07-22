@@ -101,23 +101,27 @@ const PrayerHeader = ({ children, prayerTimes, locationName }) => {
   const status = prayerTimes ? getPrayerStatus(prayerTimes) : null;
   const nextKey = status != null ? PRAYER_KEYS[status.nextIdx] : null;
 
-  /* Hijri date (approximate - using Expo Localization isn't guaranteed for Hijri,
-     so we display Gregorian as fallback; real Hijri needs a library or API)       */
-  const hijriStr = now.toLocaleDateString(
-    ['ar', 'ur'].includes(i18n.language) ? 'ar-u-ca-islamic' : 'en-u-ca-islamic',
-    { year: 'numeric', month: 'long', day: 'numeric' }
-  );
+  let hijriStr = '';
+  try {
+    hijriStr = now.toLocaleDateString(
+      ['ar', 'ur'].includes(i18n.language) ? 'ar-u-ca-islamic' : 'en-u-ca-islamic',
+      { year: 'numeric', month: 'long', day: 'numeric' }
+    );
+  } catch (e) {
+    // Fallback if the JS engine (like Hermes) doesn't support Islamic calendar formats
+    hijriStr = now.toLocaleDateString(
+      ['ar', 'ur'].includes(i18n.language) ? 'ar' : 'en',
+      { year: 'numeric', month: 'long', day: 'numeric' }
+    );
+  }
 
   const displayLocation = locationName || (['ar', 'ur'].includes(i18n.language) ? 'جارٍ التحديد...' : 'Locating...');
 
   /* Calculating state */
   if (!status || !nextKey) {
     return (
-      <ImageBackground
-        source={require('../../../assets/hero_bg.png')}
+      <View
         style={[styles.container, { paddingTop: Math.max(insets.top + 56, 100) }]}
-        imageStyle={{ opacity: 0.7 }}
-        resizeMode="cover"
       >
         <View style={[styles.mosqueContainer, isRTL ? { transform: [{ scaleX: -1 }] } : null]} pointerEvents="none">
           <Image source={require('../../../assets/mosquebg.png')} style={{ width: '100%', height: 260, opacity: 0.10 }} resizeMode="cover" />
@@ -135,7 +139,7 @@ const PrayerHeader = ({ children, prayerTimes, locationName }) => {
           </View>
         </View>
         {children}
-      </ImageBackground>
+      </View>
     );
   }
 
@@ -158,14 +162,10 @@ const PrayerHeader = ({ children, prayerTimes, locationName }) => {
         <View style={styles.clockBlock}>
           <View style={{ alignSelf: 'flex-start' }}>
             <View style={[styles.nextPrayerLabelRow, isRTL && styles.rowRTL, { alignSelf: isRTL ? 'flex-end' : 'flex-start' }]}>
-              <Ionicons 
-                name="hourglass-outline" 
-                size={12} 
-                color="rgba(255,255,255,0.7)" 
-                style={isRTL ? { marginLeft: 6 } : { marginRight: 6 }}
-              />
               <Text style={styles.nextPrayerLabel}>
-                {t('timeUntil')}
+                {isRTL
+                  ? `${t(nextKey)} ${'بعد'}`
+                  : `${t(nextKey)} ${'in'}`}
               </Text>
             </View>
             <View style={styles.timeRow}>
@@ -187,10 +187,10 @@ const PrayerHeader = ({ children, prayerTimes, locationName }) => {
         </View>
 
         <View style={styles.dateBlock}>
-          <Text style={styles.hijriDate} numberOfLines={2}>{hijriStr}</Text>
+          <Text style={styles.hijriDate}>{hijriStr}</Text>
           <View style={styles.locationPill}>
             <Ionicons name="location-sharp" size={11} color="#FFFFFF" />
-            <Text style={styles.locationText} numberOfLines={1}>
+            <Text style={styles.locationText}>
               {'  '}{displayLocation}
             </Text>
           </View>

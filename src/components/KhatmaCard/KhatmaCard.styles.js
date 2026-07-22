@@ -10,7 +10,7 @@ export const styles = StyleSheet.create({
   },
   emptyTitle: {
     color: '#FFFFFF',
-    fontSize: 20,
+    fontSize: 20, lineHeight: 30,
     fontWeight: '800',
     marginTop: 14,
     marginBottom: 6,
@@ -37,7 +37,7 @@ export const styles = StyleSheet.create({
   },
   emptyBtnText: {
     color: '#FFFFFF',
-    fontSize: 14,
+    fontSize: 14, lineHeight: 21,
     fontWeight: '700',
   },
 
@@ -67,11 +67,11 @@ export const styles = StyleSheet.create({
   progressRingRTL: { marginRight: 0, marginLeft: 20 },
   summaryMarginRTL: { marginLeft: 0, marginRight: 14 },
   title: {
-    fontSize: 16,
+    fontSize: 16, lineHeight: 24,
     fontWeight: '700',
   },
   subtitle: {
-    fontSize: 12,
+    fontSize: 12, lineHeight: 18,
     marginBottom: 16,
     fontWeight: '500',
   },
@@ -92,11 +92,11 @@ export const styles = StyleSheet.create({
     marginRight: 20,
   },
   progressPercent: {
-    fontSize: 22,
+    fontSize: 22, lineHeight: 33,
     fontWeight: '800',
   },
   progressLabel: {
-    fontSize: 10,
+    fontSize: 10, lineHeight: 15,
     fontWeight: '600',
     marginTop: 2,
   },
@@ -110,11 +110,11 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
   },
   statValue: {
-    fontSize: 18,
+    fontSize: 18, lineHeight: 27,
     fontWeight: '700',
   },
   statLabel: {
-    fontSize: 11,
+    fontSize: 11, lineHeight: 17,
     fontWeight: '500',
   },
 
@@ -141,7 +141,7 @@ export const styles = StyleSheet.create({
   },
   logBtnText: {
     color: '#FFFFFF',
-    fontSize: 14,
+    fontSize: 14, lineHeight: 21,
     fontWeight: '700',
   },
 
@@ -153,7 +153,7 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
   },
   completeBannerText: {
-    fontSize: 13,
+    fontSize: 13, lineHeight: 20,
     fontWeight: '600',
     color: '#2E8B57',
     textAlign: 'center',
@@ -184,13 +184,13 @@ export const setupStyles = StyleSheet.create({
     marginBottom: 20,
   },
   title: {
-    fontSize: 22,
+    fontSize: 22, lineHeight: 33,
     fontWeight: '800',
     marginBottom: 20,
     textAlign: 'center',
   },
   label: {
-    fontSize: 13,
+    fontSize: 13, lineHeight: 20,
     fontWeight: '600',
     marginBottom: 10,
     textTransform: 'uppercase',
@@ -209,7 +209,7 @@ export const setupStyles = StyleSheet.create({
     borderWidth: 2,
   },
   optionText: {
-    fontSize: 15,
+    fontSize: 15, lineHeight: 23,
     fontWeight: '700',
   },
   summaryCard: {
@@ -220,11 +220,11 @@ export const setupStyles = StyleSheet.create({
     marginBottom: 22,
   },
   summaryBig: {
-    fontSize: 20,
+    fontSize: 20, lineHeight: 30,
     fontWeight: '800',
   },
   summarySub: {
-    fontSize: 12,
+    fontSize: 12, lineHeight: 18,
     fontWeight: '500',
     marginTop: 2,
   },
@@ -240,7 +240,7 @@ export const setupStyles = StyleSheet.create({
     borderWidth: 1.5,
   },
   cancelText: {
-    fontSize: 15,
+    fontSize: 15, lineHeight: 23,
     fontWeight: '600',
   },
   startBtn: {
@@ -251,7 +251,7 @@ export const setupStyles = StyleSheet.create({
   },
   startText: {
     color: '#FFF',
-    fontSize: 15,
+    fontSize: 15, lineHeight: 23,
     fontWeight: '700',
   },
 });

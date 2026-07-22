@@ -1,0 +1,131 @@
+/**
+ * ummahApi.js — Service layer for Ummah API
+ * High-precision Islamic data service (Prayer Times, Qibla, Hijri Date, Duas, Asma-ul-Husna)
+ * API Key: umh_8e7f4d119392daf43802c5c59cd3953ab393434c
+ */
+
+const UMMAH_BASE_URL = 'https://ummahapi.com/api';
+const UMMAH_API_KEY = 'umh_8e7f4d119392daf43802c5c59cd3953ab393434c';
+
+const defaultHeaders = {
+  'x-api-key': UMMAH_API_KEY,
+  'Content-Type': 'application/json',
+};
+
+/**
+ * Fetch high-precision Qibla bearing & distance to Kaaba.
+ * @param {number} latitude
+ * @param {number} longitude
+ * @returns {Promise<{ qiblaDirection: number, distanceKm: number, compassBearing: string }>}
+ */
+export const fetchQibla = async (latitude, longitude) => {
+  try {
+    const url = `${UMMAH_BASE_URL}/qibla?latitude=${latitude}&longitude=${longitude}`;
+    const res = await fetch(url, { headers: defaultHeaders });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const json = await res.json();
+
+    if (json.success && json.data) {
+      return {
+        qiblaDirection: json.data.qibla_direction,
+        distanceKm: json.data.distance_km,
+        compassBearing: json.data.compass_bearing,
+        kaabaCoordinates: json.data.kaaba_coordinates,
+      };
+    }
+    throw new Error(json.error || 'Failed to fetch Qibla from Ummah API');
+  } catch (err) {
+    console.warn('[UmmahAPI] fetchQibla error, fallback to offline calculations:', err.message);
+    return null;
+  }
+};
+
+/**
+ * Fetch astronomical Prayer Times & current prayer status.
+ * @param {number} latitude
+ * @param {number} longitude
+ * @returns {Promise<object|null>}
+ */
+export const fetchPrayerTimes = async (latitude, longitude) => {
+  try {
+    const url = `${UMMAH_BASE_URL}/prayer-times?latitude=${latitude}&longitude=${longitude}`;
+    const res = await fetch(url, { headers: defaultHeaders });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const json = await res.json();
+
+    if (json.success && json.data) {
+      return {
+        prayerTimes: json.data.prayer_times,
+        currentStatus: json.data.current_status,
+        timezone: json.data.timezone,
+        date: json.data.date,
+      };
+    }
+    throw new Error(json.error || 'Failed to fetch prayer times from Ummah API');
+  } catch (err) {
+    console.warn('[UmmahAPI] fetchPrayerTimes error:', err.message);
+    return null;
+  }
+};
+
+/**
+ * Fetch Hijri Date information.
+ * @returns {Promise<object|null>}
+ */
+export const fetchHijriDate = async () => {
+  try {
+    const url = `${UMMAH_BASE_URL}/hijri-date`;
+    const res = await fetch(url, { headers: defaultHeaders });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const json = await res.json();
+
+    if (json.success && json.data) {
+      return {
+        hijri: json.data.hijri,
+        gregorian: json.data.gregorian,
+      };
+    }
+    throw new Error(json.error || 'Failed to fetch Hijri date');
+  } catch (err) {
+    console.warn('[UmmahAPI] fetchHijriDate error:', err.message);
+    return null;
+  }
+};
+
+/**
+ * Fetch 99 Names of Allah (Asma-ul-Husna).
+ * @returns {Promise<Array|null>}
+ */
+export const fetchAsmaUlHusna = async () => {
+  try {
+    const url = `${UMMAH_BASE_URL}/asma-ul-husna`;
+    const res = await fetch(url, { headers: defaultHeaders });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const json = await res.json();
+    if (json.success && json.data) return json.data;
+    return null;
+  } catch (err) {
+    console.warn('[UmmahAPI] fetchAsmaUlHusna error:', err.message);
+    return null;
+  }
+};
+
+/**
+ * Fetch official list of reciters from Ummah API.
+ * @returns {Promise<Array|null>}
+ */
+export const fetchQuranReciters = async () => {
+  try {
+    const url = `${UMMAH_BASE_URL}/quran`;
+    const res = await fetch(url, { headers: defaultHeaders });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const json = await res.json();
+    if (json.success && json.data && json.data.reciters) {
+      return json.data.reciters;
+    }
+    return null;
+  } catch (err) {
+    console.warn('[UmmahAPI] fetchQuranReciters error:', err.message);
+    return null;
+  }
+};

@@ -7,7 +7,7 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 12, paddingVertical: 8,
     borderWidth: 1,
   },
-  pillCode: { fontSize: 13, fontWeight: '700', letterSpacing: 0.3 },
+  pillCode: { fontSize: 13, lineHeight: 20, fontWeight: '700', letterSpacing: 0.3 },
   backdrop: {
     ...StyleSheet.absoluteFillObject,
     backgroundColor: 'rgba(0,0,0,0.45)',
@@ -25,7 +25,7 @@ export const styles = StyleSheet.create({
     alignSelf: 'center', marginBottom: 16,
   },
   sheetTitle: {
-    fontSize: 17, fontWeight: '800',
+    fontSize: 17, lineHeight: 26, fontWeight: '800',
     textAlign: 'center', marginBottom: 16,
   },
   optionList: { gap: 10 },
@@ -37,5 +37,5 @@ export const styles = StyleSheet.create({
   },
   rowRTL: { flexDirection: 'row-reverse' },
   optText: { flex: 1 },
-  optLabel: { fontSize: 15, fontWeight: '600' },
+  optLabel: { fontSize: 15, lineHeight: 23, fontWeight: '600' },
 });

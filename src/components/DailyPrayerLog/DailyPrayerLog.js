@@ -6,7 +6,7 @@ import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '../../theme/ThemeContext';
 import { useTranslation } from 'react-i18next';
-import PrayerNotifModal from '../PrayerNotifModal';
+import PrayerAlertSheet from '../PrayerAlertSheet';
 import StreakModal from '../StreakModal';
 import { getStreakTier, MILESTONES } from '../../utils/streakTiers';
 import { getPrayerStatus, PRAYER_KEYS } from '../../utils/prayerUtils';
@@ -16,7 +16,7 @@ if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental
   UIManager.setLayoutAnimationEnabledExperimental(true);
 }
 
-const PRAYERS = PRAYER_KEYS;
+const PRAYERS = PRAYER_KEYS.filter((k) => k !== 'sunrise');
 const STORAGE_KEY = '@sajdeen_prayer_log';
 const STREAK_KEY = '@sajdeen_streak';
 
@@ -71,6 +71,9 @@ const PrayerCheck = React.memo(({ prayer, status, onMosqueLog, isNext, isCurrent
               { color: isChecked ? colors.text : (isCurrent ? colors.primary : (isNext ? nextColor : colors.textSecondary)) },
               isChecked && styles.prayerLabelChecked,
             ]}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.8}
           >
             {displayLabel}
           </Text>
@@ -111,7 +114,6 @@ const DailyPrayerLog = ({ prayerTimes, onAzkarPrompt }) => {
 
   const [logged, setLogged] = useState({});
   const [streak, setStreak] = useState(0);
-  const [notifModalVisible, setNotifModalVisible] = useState(false);
   const [streakModalVisible, setStreakModalVisible] = useState(false);
   const [todayKey, setTodayKey] = useState(getDateKey());
 
@@ -250,13 +252,8 @@ const DailyPrayerLog = ({ prayerTimes, onAzkarPrompt }) => {
 
         <View style={[styles.headerRight, isRTL && styles.rowRTL]}>
           {/* Notification settings button */}
-          <TouchableOpacity
-            onPress={() => setNotifModalVisible(true)}
-            style={[styles.notifBtn, { backgroundColor: colors.primaryLight || 'rgba(27,158,142,0.1)' }]}
-            activeOpacity={0.7}
-          >
-            <Ionicons name="notifications-outline" size={18} color={colors.primary} />
-          </TouchableOpacity>
+          {/* Notification settings button */}
+          <PrayerAlertSheet triggerVariant="logBtn" />
 
           {/* Streak badge — tier-aware, tappable */}
           <TouchableOpacity
@@ -396,11 +393,6 @@ const DailyPrayerLog = ({ prayerTimes, onAzkarPrompt }) => {
         </View>
       )}
 
-      {/* Prayer Notification Modal */}
-      <PrayerNotifModal
-        visible={notifModalVisible}
-        onClose={() => setNotifModalVisible(false)}
-      />
 
       {/* Streak History Modal */}
       <StreakModal

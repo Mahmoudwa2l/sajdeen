@@ -154,7 +154,7 @@ const PrayerInfoModal = ({ visible, prayerKey, prayerTimes, onClose }) => {
         {/* ── Close — always visible ── */}
         <TouchableOpacity
           onPress={onClose}
-          style={[styles.closeBtn, { top: insets.top + 12 }, isRTL ? { right: 16, left: undefined } : { left: 16 }]}
+          style={[styles.closeBtn, { top: Math.max(insets.top + 12, 44) }, isRTL ? { right: 16, left: undefined } : { left: 16 }]}
           activeOpacity={0.7}
         >
           <Ionicons name="chevron-down" size={24} color="#FFFFFF" />

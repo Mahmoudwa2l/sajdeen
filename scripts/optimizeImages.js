@@ -6,9 +6,8 @@ const assetsDir = path.join(__dirname, '..', 'assets');
 const images = [
   'icon.png',
   'adaptive-icon.png',
-  'splash-icon.png',
   'favicon.png',
-  'images/banner.png'
+  'mosquebg.png',
 ];
 
 async function optimizeImages() {

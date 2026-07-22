@@ -16,13 +16,13 @@ export const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.1)',
     alignItems: 'center', justifyContent: 'center',
   },
-  topBarTitle: { color: '#FFF', fontSize: 17, fontWeight: '700' },
+  topBarTitle: { color: '#FFF', fontSize: 17, lineHeight: 26, fontWeight: '700' },
   shareBtn: {
     flexDirection: 'row', alignItems: 'center', gap: 6,
     backgroundColor: '#1B9E8E', borderRadius: 25,
     paddingHorizontal: 20, paddingVertical: 10, minWidth: 90, justifyContent: 'center',
   },
-  shareBtnText: { color: '#FFF', fontSize: 14, fontWeight: '700' },
+  shareBtnText: { color: '#FFF', fontSize: 14, lineHeight: 21, fontWeight: '700' },
 
   /* preview */
   previewWrap: { alignItems: 'center', paddingVertical: 10 },
@@ -46,7 +46,7 @@ export const styles = StyleSheet.create({
   toolbarInner: { padding: 20, paddingBottom: 44 },
   sectionLabel: {
     color: 'rgba(255,255,255,0.5)',
-    fontSize: 12, fontWeight: '700',
+    fontSize: 12, lineHeight: 18, fontWeight: '700',
     textTransform: 'uppercase', letterSpacing: 1,
     marginBottom: 12, marginTop: 10,
   },
@@ -67,7 +67,7 @@ export const styles = StyleSheet.create({
     marginRight: 10, borderWidth: 2, borderColor: 'transparent',
   },
   chipActive: { borderColor: '#1B9E8E', backgroundColor: 'rgba(27,158,142,0.15)' },
-  chipText: { color: 'rgba(255,255,255,0.6)', fontSize: 14, fontWeight: '600' },
+  chipText: { color: 'rgba(255,255,255,0.6)', fontSize: 14, lineHeight: 21, fontWeight: '600' },
   chipTextActive: { color: '#1B9E8E' },
 
   /* toggles */
@@ -79,7 +79,7 @@ export const styles = StyleSheet.create({
     borderWidth: 1, borderColor: 'rgba(255,255,255,0.06)',
   },
   toggleActive: { backgroundColor: 'rgba(27,158,142,0.15)', borderColor: 'rgba(27,158,142,0.3)' },
-  toggleText: { color: '#777', fontSize: 13, fontWeight: '600' },
+  toggleText: { color: '#777', fontSize: 13, lineHeight: 20, fontWeight: '600' },
   toggleTextActive: { color: '#1B9E8E' },
 });
 

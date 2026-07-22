@@ -1,6 +1,7 @@
-import { StyleSheet } from 'react-native';
+import { StyleSheet, Dimensions } from 'react-native';
 
-const RING = 260;
+const { width } = Dimensions.get('window');
+export const RING = Math.min(width * 0.72, 280);
 
 export const styles = StyleSheet.create({
   container: { flex: 1 },
@@ -15,122 +16,226 @@ export const styles = StyleSheet.create({
   sheet: {
     position: 'absolute',
     left: 0, right: 0, bottom: 0, top: 44,
-    borderTopLeftRadius: 16,
-    borderTopRightRadius: 16,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
     overflow: 'hidden',
   },
   dragHandle: {
     alignItems: 'center',
-    paddingTop: 10,
+    paddingTop: 12,
     paddingBottom: 6,
     width: '100%',
   },
   dragHandleBar: {
-    width: 40,
+    width: 44,
     height: 5,
     borderRadius: 2.5,
   },
 
   header: {
     width: '100%',
-    flexDirection: 'row', alignItems: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 20, paddingVertical: 14,
+    paddingHorizontal: 20,
+    paddingVertical: 12,
   },
   closeBtn: {
     width: 40, height: 40, borderRadius: 20,
-    backgroundColor: 'rgba(255,255,255,0.12)',
     alignItems: 'center', justifyContent: 'center',
   },
-  headerTitle: { color: '#FFF', fontSize: 18, fontWeight: '800', textAlign: 'center' },
-  headerSub:   { color: 'rgba(255,255,255,0.45)', fontSize: 11, textAlign: 'center', marginTop: 2 },
+  headerTitle: { fontSize: 18, lineHeight: 27, fontWeight: '800', textAlign: 'center' },
 
-  centered: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, paddingHorizontal: 40 },
-  loadingText: { color: 'rgba(255,255,255,0.55)', fontSize: 15, textAlign: 'center' },
+  centered: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, paddingHorizontal: 40, minHeight: 300 },
+  loadingText: { fontSize: 15, lineHeight: 23, textAlign: 'center' },
 
   accBadge: {
     flexDirection: 'row', alignItems: 'center', gap: 6,
     alignSelf: 'center', borderRadius: 25,
-    paddingHorizontal: 16, paddingVertical: 7, marginBottom: 12,
+    paddingHorizontal: 16, paddingVertical: 6, marginBottom: 8,
   },
   accDot:  { width: 8, height: 8, borderRadius: 4 },
-  accText: { fontSize: 12, fontWeight: '700' },
+  accText: { fontSize: 12, lineHeight: 18, fontWeight: '700' },
 
-  compassWrap: { flex: 1, width: '100%', alignItems: 'center', justifyContent: 'center', marginVertical: 20 },
-  outerRing: {
-    width: RING, height: RING, borderRadius: RING / 2,
-    backgroundColor: 'rgba(255,255,255,0.04)',
-    borderWidth: 2, borderColor: 'rgba(255,255,255,0.12)',
-    alignItems: 'center', justifyContent: 'center',
-    position: 'relative', overflow: 'hidden',
+  /* Low Accuracy Quick-Action Pill */
+  lowAccPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    alignSelf: 'center',
+    borderRadius: 20,
+    borderWidth: 1,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    marginVertical: 6,
   },
-  outerRingAligned: {
-    borderColor: '#50C878',
-    backgroundColor: 'rgba(80,200,120,0.06)',
+  lowAccText: {
+    fontSize: 12,
+    lineHeight: 18,
+    fontWeight: '700',
+  },
+
+  compassWrap: {
+    width: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginVertical: 14,
+    position: 'relative',
+  },
+  outerGlow: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    position: 'relative',
+  },
+  outerRing: {
+    width: RING,
+    height: RING,
+    borderRadius: RING / 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+    position: 'relative',
   },
   cardinal: { position: 'absolute' },
-  cardinalTxt: { color: 'rgba(255,255,255,0.5)', fontSize: 13, fontWeight: '800' },
-  cardinalN:   { color: '#FF6B6B', fontSize: 15 },
+  cardinalTxt: { fontSize: 14, lineHeight: 20, fontWeight: '800' },
+
+  /* Top Target Sight (12 o'clock frame) */
+  topSightWrap: {
+    position: 'absolute',
+    top: -24,
+    alignItems: 'center',
+    zIndex: 10,
+  },
+  topSightArrow: {
+    width: 0, height: 0,
+    borderLeftWidth: 10, borderRightWidth: 10, borderTopWidth: 14,
+    borderLeftColor: 'transparent', borderRightColor: 'transparent',
+    shadowColor: '#000', shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2, shadowRadius: 3,
+  },
 
   innerCircle: {
-    width: 76, height: 76, borderRadius: 38,
-    backgroundColor: 'rgba(27,158,142,0.18)',
-    borderWidth: 2, borderColor: 'rgba(27,158,142,0.35)',
+    width: 84, height: 84, borderRadius: 42,
+    borderWidth: 2,
     alignItems: 'center', justifyContent: 'center',
-  },
-  innerCircleAligned: {
-    backgroundColor: 'rgba(80,200,120,0.18)',
-    borderColor: '#50C87870',
+    zIndex: 5,
   },
 
-  /* needle */
-  needle: {
-    position: 'absolute',
-    width: 8,
-    height: RING - 80,
+  /* Figure-8 Calibration Overlay */
+  calibOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    zIndex: 30,
+    borderRadius: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 30,
+  },
+  calibIconRing: {
+    width: 84,
+    height: 84,
+    borderRadius: 42,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 16,
+  },
+  calibTitle: {
+    fontSize: 20,
+    lineHeight: 28,
+    fontWeight: '800',
+    textAlign: 'center',
+    marginBottom: 6,
+  },
+  calibSub: {
+    fontSize: 13,
+    lineHeight: 20,
+    textAlign: 'center',
+    marginBottom: 20,
+  },
+  calibDoneBtn: {
+    borderRadius: 22,
+    paddingHorizontal: 32,
+    paddingVertical: 10,
+  },
+  calibDoneTxt: {
+    color: '#FFF',
+    fontSize: 14,
+    fontWeight: '800',
+  },
+
+  /* Degree & Telemetry Display */
+  degreeBlock: {
+    alignItems: 'center',
+    marginVertical: 6,
+  },
+  degreeValue: {
+    fontSize: 44,
+    lineHeight: 52,
+    fontWeight: '900',
+    letterSpacing: -0.5,
+  },
+  degreeLabel: {
+    fontSize: 13,
+    lineHeight: 19,
+    fontWeight: '600',
+    marginTop: 2,
+  },
+
+  /* Shared Telemetry Card Style */
+  cardsContainer: {
+    width: '88%',
+    alignSelf: 'center',
+    gap: 10,
+    marginVertical: 8,
+  },
+  card: {
+    width: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: 20,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderWidth: 1,
+    gap: 14,
+  },
+  cardIconWrap: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  needleHead: {
-    position: 'absolute', top: 4,
-    width: 0, height: 0,
-    borderLeftWidth: 7, borderRightWidth: 7, borderBottomWidth: 64,
-    borderLeftColor: 'transparent', borderRightColor: 'transparent',
-    borderBottomColor: '#1B9E8E',
+  cardTitle: {
+    fontSize: 17,
+    lineHeight: 23,
+    fontWeight: '800',
   },
-  needleTail: {
-    position: 'absolute', bottom: 4,
-    width: 0, height: 0,
-    borderLeftWidth: 6, borderRightWidth: 6, borderTopWidth: 52,
-    borderLeftColor: 'transparent', borderRightColor: 'transparent',
-    borderTopColor: 'rgba(255,255,255,0.18)',
+  cardSub: {
+    fontSize: 12,
+    lineHeight: 17,
+    fontWeight: '500',
+    marginTop: 1,
   },
-
-  infoPanel: {
-    flexDirection: 'row', alignSelf: 'center',
-    width: '90%', justifyContent: 'space-evenly',
-    backgroundColor: 'rgba(255,255,255,0.07)',
-    borderRadius: 20, paddingVertical: 14, paddingHorizontal: 12,
-    marginVertical: 14,
-  },
-  infoCell:    { alignItems: 'center', paddingHorizontal: 18 },
-  infoVal:     { color: '#FFF', fontSize: 22, fontWeight: '800' },
-  infoLbl:     { color: 'rgba(255,255,255,0.45)', fontSize: 11, fontWeight: '600', marginTop: 2 },
-  infoDivider: { width: 1, height: 36, backgroundColor: 'rgba(255,255,255,0.12)' },
 
   banner: {
-    width: '90%', alignSelf: 'center',
-    borderRadius: 14,
-    paddingVertical: 12, paddingHorizontal: 16, alignItems: 'center',
+    width: '88%',
+    alignSelf: 'center',
+    borderRadius: 16,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'center',
+    marginVertical: 8,
   },
-  bannerTxt: { fontSize: 14, fontWeight: '700', textAlign: 'center' },
+  bannerTxt: { fontSize: 14, lineHeight: 21, fontWeight: '700', textAlign: 'center' },
 
-  coords: {
-    color: 'rgba(255,255,255,0.3)', fontSize: 11,
-    textAlign: 'center', marginTop: 10, letterSpacing: 0.3,
-  },
   hint: {
-    color: 'rgba(255,255,255,0.25)', fontSize: 11,
-    textAlign: 'center', marginTop: 8, paddingHorizontal: 32, lineHeight: 16,
+    fontSize: 11,
+    textAlign: 'center',
+    marginTop: 8,
+    paddingHorizontal: 32,
+    lineHeight: 16,
+    opacity: 0.6,
   },
 });

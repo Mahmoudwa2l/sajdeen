@@ -41,7 +41,7 @@ export const styles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     paddingHorizontal: 24, paddingBottom: 12, paddingTop: 4,
   },
-  headerTitle: { fontSize: 22, fontWeight: '800', fontFamily: 'Inter_700Bold', letterSpacing: -0.5 },
+  headerTitle: { fontSize: 22, lineHeight: 33, fontWeight: '800', fontFamily: 'Inter_700Bold', letterSpacing: -0.5 },
   closeBtn: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
 
   tabRow: { 
@@ -56,7 +56,7 @@ export const styles = StyleSheet.create({
     flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
     gap: 6, paddingVertical: 10, borderRadius: 10, borderCurve: 'continuous'
   },
-  tabLabel: { fontSize: 13 },
+  tabLabel: { fontSize: 13, lineHeight: 20 },
 
   content: { padding: 20, gap: 14, paddingBottom: 60 },
   centered: { paddingTop: 40, alignItems: 'center' },
@@ -73,7 +73,7 @@ export const styles = StyleSheet.create({
     gap: 10 
   },
   settingLabel: { 
-    fontSize: 15, 
+    fontSize: 15, lineHeight: 23, 
     fontWeight: '600',
   },
 
@@ -83,7 +83,7 @@ export const styles = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center',
     backgroundColor: 'rgba(128,128,128,0.1)',
   },
-  segmentText: { fontSize: 15, fontWeight: '700' },
+  segmentText: { fontSize: 15, lineHeight: 23, fontWeight: '700' },
 
   toggle: {
     width: 48, height: 28, borderRadius: 14, alignSelf: 'flex-end',
@@ -114,8 +114,8 @@ export const styles = StyleSheet.create({
     overflow: 'hidden',
     borderCurve: 'continuous',
   },
-  reciterName: { fontSize: 15, fontWeight: '600', letterSpacing: -0.3 },
-  reciterStyle: { fontSize: 12, marginTop: 3 },
+  reciterName: { fontSize: 15, lineHeight: 23, fontWeight: '600', letterSpacing: -0.3 },
+  reciterStyle: { fontSize: 12, lineHeight: 18, marginTop: 3 },
   rowRTL: { flexDirection: 'row-reverse' },
 
   searchWrap: {
@@ -130,7 +130,7 @@ export const styles = StyleSheet.create({
   },
   searchInput: {
     flex: 1,
-    fontSize: 15,
+    fontSize: 15, lineHeight: 23,
     fontWeight: '500',
     paddingVertical: 0,
   },
@@ -147,7 +147,7 @@ export const styles = StyleSheet.create({
     borderCurve: 'continuous',
   },
   filterChipText: {
-    fontSize: 13,
+    fontSize: 13, lineHeight: 20,
     fontWeight: '600',
   },
 });

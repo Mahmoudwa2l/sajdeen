@@ -79,6 +79,7 @@ const styles = StyleSheet.create({
   cardText: {
     flex: 1,
     justifyContent: 'center',
+    flexShrink: 1,
   },
   cardTextRTL: {
     alignItems: 'flex-end',

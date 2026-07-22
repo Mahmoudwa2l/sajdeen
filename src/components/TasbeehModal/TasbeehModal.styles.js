@@ -1,4 +1,6 @@
-import { StyleSheet } from 'react-native';
+import { StyleSheet, Dimensions } from 'react-native';
+
+const { width } = Dimensions.get('window');
 
 export const styles = StyleSheet.create({
   /* ── Sheet animation (matches QiblaModal) ── */
@@ -10,28 +12,28 @@ export const styles = StyleSheet.create({
   sheet: {
     position: 'absolute',
     left: 0, right: 0, bottom: 0, top: 44,
-    borderTopLeftRadius: 16,
-    borderTopRightRadius: 16,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
     overflow: 'hidden',
   },
   dragHandle: {
     alignItems: 'center',
-    paddingTop: 10,
+    paddingTop: 12,
     paddingBottom: 6,
     width: '100%',
   },
   dragHandleBar: {
-    width: 40,
+    width: 44,
     height: 5,
     borderRadius: 2.5,
     backgroundColor: 'rgba(255,255,255,0.4)',
   },
 
-  /* ── Layout ── */
+  /* ── Header ── */
   container: { flex: 1, alignItems: 'center' },
   header: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    width: '100%', paddingHorizontal: 16, marginBottom: 20,
+    width: '100%', paddingHorizontal: 16, marginBottom: 12,
   },
   rowRTL: { flexDirection: 'row-reverse' },
   closeBtn: {
@@ -39,73 +41,110 @@ export const styles = StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.22)',
     alignItems: 'center', justifyContent: 'center',
   },
-  headerTitle: { color: '#FFF', fontSize: 17, fontWeight: '700' },
+  headerTitle: { color: '#FFF', fontSize: 18, lineHeight: 27, fontWeight: '800' },
 
-  selectorWrap: { maxHeight: 44, width: '100%', flexGrow: 0 },
-  selectorScroll: { paddingHorizontal: 16, gap: 8 },
-  selectorPill: {
-    borderRadius: 20, paddingHorizontal: 14, paddingVertical: 8, borderWidth: 1,
+  /* Selector Pills (Subhan Allah, Alhamdulillah, etc.) */
+  selectorWrap: {
+    minHeight: 64,
+    width: '100%',
+    flexGrow: 0,
+    marginVertical: 4,
   },
-  selectorText: { fontSize: 13, fontWeight: '600' },
+  selectorScroll: {
+    paddingHorizontal: 16,
+    paddingVertical: 6,
+    gap: 8,
+    alignItems: 'center',
+  },
+  selectorPill: {
+    borderRadius: 24,
+    paddingHorizontal: 18,
+    paddingVertical: 10,
+    borderWidth: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  selectorText: {
+    fontSize: 14,
+    lineHeight: 22,
+    fontWeight: '700',
+  },
 
+  /* Arabic Dhikr Display */
   arabicDisplay: {
     fontFamily: 'Amiri_700Bold',
-    color: '#FFF', fontSize: 32,
-    textAlign: 'center', marginTop: 24, lineHeight: 52,
+    color: '#FFF',
+    fontSize: 34,
+    textAlign: 'center',
+    marginTop: 6,
+    paddingHorizontal: 20,
+    paddingTop: 14,
+    paddingBottom: 12,
+    lineHeight: 70,
   },
   translitDisplay: {
-    color: 'rgba(255,255,255,0.85)', fontSize: 14, fontStyle: 'italic',
-    textAlign: 'center', marginTop: 4,
-  },
-  meaningDisplay: {
-    color: 'rgba(255,255,255,0.7)', fontSize: 13,
-    textAlign: 'center', marginTop: 3,
+    color: 'rgba(255,255,255,0.85)',
+    fontSize: 14,
+    lineHeight: 20,
+    fontStyle: 'italic',
+    textAlign: 'center',
+    marginTop: 0,
+    marginBottom: 6,
   },
 
-  counterArea: { marginTop: 32, alignItems: 'center', justifyContent: 'center' },
-  completedFlash: {
-    position: 'absolute', width: 200, height: 200, borderRadius: 100,
-    zIndex: 5,
+  /* Hero Count Display Above Subha */
+  countHeroBox: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginVertical: 4,
+    paddingVertical: 4,
   },
-  counterCircle: {
-    width: 200, height: 200, borderRadius: 100,
-    alignItems: 'center', justifyContent: 'center',
-    backgroundColor: 'rgba(255,255,255,0.12)',
-    borderWidth: 3, borderColor: 'rgba(255,255,255,0.3)',
+  countHeroNumber: {
+    color: '#FFF',
+    fontSize: 54,
+    fontWeight: '900',
+    lineHeight: 60,
+    letterSpacing: -1,
+    textAlign: 'center',
   },
-  progressRingBg: { position: 'absolute', inset: 8, borderRadius: 100, borderWidth: 2 },
-  progressFill: { position: 'absolute', inset: 8, borderRadius: 100, borderWidth: 0 },
-  counterInner: {
-    width: 160, height: 160, borderRadius: 80,
-    alignItems: 'center', justifyContent: 'center',
-    borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)',
-    gap: 2,
+  countHeroTarget: {
+    color: 'rgba(255, 255, 255, 0.65)',
+    fontSize: 18,
+    fontWeight: '600',
   },
-  countNumber: {
-    color: '#FFF', fontSize: 56, fontWeight: '800', lineHeight: 64, letterSpacing: -2,
+  countHeroHint: {
+    color: 'rgba(255, 255, 255, 0.55)',
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 0.8,
+    marginTop: 2,
+    textAlign: 'center',
   },
-  countTarget: { color: 'rgba(255,255,255,0.65)', fontSize: 16, fontWeight: '600' },
-  tapHint: { color: 'rgba(255,255,255,0.55)', fontSize: 11, marginTop: 2 },
 
+  /* Stats Row */
   statsRow: {
-    flexDirection: 'row', alignItems: 'center', marginTop: 32,
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
+    marginTop: 8,
     backgroundColor: 'rgba(255,255,255,0.12)',
-    borderRadius: 20, paddingVertical: 16, paddingHorizontal: 32,
+    borderRadius: 20, paddingVertical: 14, paddingHorizontal: 28,
     borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)',
-    gap: 24,
+    gap: 20,
   },
-  statBox: { alignItems: 'center', gap: 4 },
-  statVal: { color: '#FFF', fontSize: 22, fontWeight: '800' },
-  statLbl: { color: 'rgba(255,255,255,0.7)', fontSize: 12, fontWeight: '600' },
-  statDivider: { width: 1, height: 36 },
+  statBox: { alignItems: 'center', gap: 2 },
+  statVal: { color: '#FFF', fontSize: 20, lineHeight: 28, fontWeight: '800' },
+  statLbl: { color: 'rgba(255,255,255,0.7)', fontSize: 12, lineHeight: 17, fontWeight: '600' },
+  statDivider: { width: 1, height: 32 },
 
+  /* Controls */
   controls: {
-    flexDirection: 'row', gap: 12, marginTop: 24,
+    flexDirection: 'row', justifyContent: 'center', alignItems: 'center',
+    marginTop: 16,
   },
   controlBtn: {
     flexDirection: 'row', alignItems: 'center', gap: 6,
-    paddingHorizontal: 20, paddingVertical: 12, borderRadius: 20,
-    borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)',
+    paddingHorizontal: 22, paddingVertical: 11, borderRadius: 20,
+    backgroundColor: 'rgba(255,255,255,0.15)',
+    borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)',
   },
-  controlBtnText: { color: '#FFF', fontSize: 13, fontWeight: '600' },
+  controlBtnText: { color: '#FFF', fontSize: 14, lineHeight: 20, fontWeight: '700' },
 });

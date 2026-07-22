@@ -45,6 +45,13 @@ export const DEFAULT_NOTIF_SETTINGS = {
   kahfEnabled: true,
   kahfHour:    7,    // 7:00 AM Friday morning
   kahfMinute:  0,
+
+  // Azkar reminders
+  azkarEnabled: true,
+  azkarMorningHour: 7,
+  azkarMorningMinute: 0,
+  azkarEveningHour: 17,
+  azkarEveningMinute: 0,
 };
 
 // Athan sound file mapping
@@ -53,9 +60,8 @@ const AZAN_SOUND_FILES = {
   default:  'azan_default.wav',
   makkah:   'azan_makkah.wav',
   madinah:  'azan_madinah.wav',
-  alaqsa:   'azan_alaqsa.wav',
   mishary:  'azan_mishary.wav',
-  nasser:   'azan_nasser.wav',
+  alaqsa:   'azan_alaqsa.wav',
 };
 
 // Prayer display names / arabic names
@@ -80,9 +86,12 @@ async function ensureChannel(azanSound = 'default') {
   if (Platform.OS === 'android') {
     // Determine the sound file for the Android channel
     const soundFile = AZAN_SOUND_FILES[azanSound] || AZAN_SOUND_FILES.default;
-    const channelSound = azanSound === 'default' ? 'default' : soundFile.replace('.wav', '');
+    const channelSound = soundFile.replace('.wav', '');
 
-    await Notifications.setNotificationChannelAsync('prayer', {
+    // Delete the old static channel if it exists (optional, helps cleanup)
+    await Notifications.deleteNotificationChannelAsync('prayer').catch(() => {});
+
+    await Notifications.setNotificationChannelAsync(`prayer_${channelSound}`, {
       name: 'Azan Reminders',
       importance: Notifications.AndroidImportance.HIGH,
       sound: channelSound,
@@ -98,7 +107,6 @@ async function ensureChannel(azanSound = 'default') {
 
 // ─── Permission request ────────────────────────────────────────
 export async function requestNotificationPermission() {
-  if (!Device.isDevice) return false; // Simulators don't support notif
   const { status: existing } = await Notifications.getPermissionsAsync();
   if (existing === 'granted') return true;
   const { status } = await Notifications.requestPermissionsAsync();
@@ -149,11 +157,11 @@ export async function schedulePrayerNotifications(prayerTimes, settings, lang = 
   // Determine the sound to use in the notification content
   const soundFile = AZAN_SOUND_FILES[azanSound] || AZAN_SOUND_FILES.default;
   // On iOS: use the filename directly (must be bundled in the app)
-  // On Android: sound is set on the channel level, so we use 'default' here
-  //             which means "use the channel's configured sound"
-  const notifSound = Platform.OS === 'ios' && azanSound !== 'default'
-    ? soundFile
-    : 'default';
+  // On Android: sound is set on the channel level, but passing 'default' here 
+  // is fine or we can pass the same filename. Let's pass 'default' or null 
+  // because channel handles it, but iOS needs the file.
+  const notifSound = Platform.OS === 'ios' ? soundFile : 'default';
+  const channelSound = soundFile.replace('.wav', '');
 
   for (const [key, timeStr] of Object.entries(prayerTimes)) {
     if (!settings.prayers[key]) continue;
@@ -178,7 +186,7 @@ export async function schedulePrayerNotifications(prayerTimes, settings, lang = 
         body,
         sound: notifSound,
         data: { type: 'prayer', prayer: key },
-        ...(Platform.OS === 'android' && { channelId: 'prayer' }),
+        ...(Platform.OS === 'android' && { channelId: `prayer_${channelSound}` }),
       },
       trigger: {
         type: Notifications.SchedulableTriggerInputTypes.DAILY,
@@ -242,6 +250,55 @@ export async function scheduleKahfNotification(settings, lang = 'en') {
   });
 }
 
+// ─── Schedule Azkar reminders ──────────────────────────────────
+export async function scheduleAzkarNotifications(settings, lang = 'en') {
+  await Notifications.cancelScheduledNotificationAsync('azkar_morning').catch(() => {});
+  await Notifications.cancelScheduledNotificationAsync('azkar_evening').catch(() => {});
+  
+  if (!settings.azkarEnabled) return;
+  await ensureChannel();
+
+  const isAr = lang === 'ar';
+  
+  // Morning Azkar
+  await Notifications.scheduleNotificationAsync({
+    identifier: 'azkar_morning',
+    content: {
+      title: isAr ? '🌅 أذكار الصباح' : '🌅 Morning Azkar',
+      body:  isAr
+        ? 'ابدأ يومك بذكر الله وحصن نفسك'
+        : "Start your day with the remembrance of Allah.",
+      sound: 'default',
+      data: { type: 'azkar', time: 'morning' },
+      ...(Platform.OS === 'android' && { channelId: 'reminders' }),
+    },
+    trigger: {
+      type: Notifications.SchedulableTriggerInputTypes.DAILY,
+      hour:   settings.azkarMorningHour,
+      minute: settings.azkarMorningMinute,
+    },
+  });
+
+  // Evening Azkar
+  await Notifications.scheduleNotificationAsync({
+    identifier: 'azkar_evening',
+    content: {
+      title: isAr ? '🌇 أذكار المساء' : '🌇 Evening Azkar',
+      body:  isAr
+        ? 'اختم يومك بذكر الله وحصن نفسك'
+        : "End your day with the remembrance of Allah.",
+      sound: 'default',
+      data: { type: 'azkar', time: 'evening' },
+      ...(Platform.OS === 'android' && { channelId: 'reminders' }),
+    },
+    trigger: {
+      type: Notifications.SchedulableTriggerInputTypes.DAILY,
+      hour:   settings.azkarEveningHour,
+      minute: settings.azkarEveningMinute,
+    },
+  });
+}
+
 // ─── Master scheduler: schedule everything at once ────────────
 export async function scheduleAllNotifications(prayerTimes, settings, lang = 'en') {
   const granted = await requestNotificationPermission();
@@ -250,4 +307,47 @@ export async function scheduleAllNotifications(prayerTimes, settings, lang = 'en
   await schedulePrayerNotifications(prayerTimes, settings, lang);
   await scheduleKhatmaNotification(settings, lang);
   await scheduleKahfNotification(settings, lang);
+  await scheduleAzkarNotifications(settings, lang);
+}
+
+// ─── DEBUG: Test All Notifications Immediately ──────────────────
+export async function testAllNotificationsNow(lang = 'en') {
+  const granted = await requestNotificationPermission();
+  if (!granted) return;
+
+  await ensureChannel();
+  const isAr = lang === 'ar';
+
+  // Test Prayer Notification
+  await Notifications.scheduleNotificationAsync({
+    identifier: 'test_prayer',
+    content: {
+      title: isAr ? 'حان وقت الفجر (اختبار)' : 'Fajr Prayer Time (Test)',
+      body: isAr ? 'اللهم اجعلنا من المقيمين الصلاة' : 'It\'s time for your Fajr prayer. 🕌',
+      sound: 'default',
+    },
+    trigger: null, // Send immediately
+  });
+
+  // Test Khatma Notification
+  await Notifications.scheduleNotificationAsync({
+    identifier: 'test_khatma',
+    content: {
+      title: isAr ? '📖 تذكير الختمة (اختبار)' : '📖 Khatma Reminder (Test)',
+      body: isAr ? 'لا تنسَ قراءة وردك اليومي من القرآن الكريم' : "Don't forget your daily Quran reading goal.",
+      sound: 'default',
+    },
+    trigger: null, // Send immediately
+  });
+
+  // Test Azkar Notification
+  await Notifications.scheduleNotificationAsync({
+    identifier: 'test_azkar',
+    content: {
+      title: isAr ? '🌅 أذكار الصباح (اختبار)' : '🌅 Morning Azkar (Test)',
+      body: isAr ? 'ابدأ يومك بذكر الله وحصن نفسك' : "Start your day with the remembrance of Allah.",
+      sound: 'default',
+    },
+    trigger: null, // Send immediately
+  });
 }

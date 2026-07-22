@@ -20,9 +20,11 @@ export const SettingRow = ({ icon, iconPack, title, subtitle, right, colors, isR
       ]}
     >
       <View style={[styles.settingLeft, isRTL && styles.rowRTL]}>
-        <View style={[styles.iconCircle, { backgroundColor: colors.primaryLight || 'rgba(27,158,142,0.12)' }]}>
-          <IconPack name={icon} size={18} color={colors.primary} />
-        </View>
+        {icon ? (
+          <View style={[styles.iconCircle, { backgroundColor: colors.primaryLight || 'rgba(27,158,142,0.12)' }]}>
+            <IconPack name={icon} size={18} color={colors.primary} />
+          </View>
+        ) : null}
         <View style={[styles.settingTextBlock, isRTL && { alignItems: 'flex-end' }]}>
           <Text style={[styles.settingTitle, { color: colors.text }, isRTL && { textAlign: 'right' }]}>{title}</Text>
           {subtitle ? (
@@ -71,7 +73,7 @@ export const PremiumSettingRow = ({ icon, iconPack, title, subtitle, colors, isR
             {locked ? (
               <View style={styles.premiumBadge}>
                 <Ionicons name="diamond" size={8} color="#FFFFFF" />
-                <Text style={styles.premiumBadgeText}>{t ? t('premiumBadge') : 'Premium'}</Text>
+                <Text style={[styles.premiumBadgeText, isRTL && { letterSpacing: 0 }]}>{t ? t('premiumBadge') : 'Premium'}</Text>
               </View>
             ) : null}
           </View>
@@ -127,10 +129,12 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontFamily: 'Cairo_600SemiBold',
     marginBottom: 2,
+    lineHeight: 24,
   },
   settingSubtitle: {
     fontSize: 13,
     fontFamily: 'Cairo_400Regular',
+    lineHeight: 20,
   },
   premiumTitleRow: {
     flexDirection: 'row',

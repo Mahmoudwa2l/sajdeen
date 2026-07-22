@@ -80,7 +80,7 @@ const ZakatCalculatorModal = ({ visible, onClose }) => {
           colors={['#F59E0B', '#F97316', '#EF4444']}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
-          style={[styles.hero, { paddingTop: insets.top + 16 }]}
+          style={[styles.hero, { paddingTop: Math.max(insets.top + 16, 44) }]}
         >
           <View style={styles.decCircle1} />
           <View style={styles.decCircle2} />
@@ -160,6 +160,7 @@ const ZakatCalculatorModal = ({ visible, onClose }) => {
                   <View style={[styles.inputWrap, { backgroundColor: colors.background, borderColor: colors.border }]}>
                     <Text style={[styles.currencySymbol, { color: colors.textSecondary }]}>{currency}</Text>
                     <TextInput
+                      testID="zakat-asset-input"
                       style={[styles.input, { color: colors.text }]}
                       placeholder="0.00"
                       placeholderTextColor={colors.textSecondary}
@@ -188,6 +189,7 @@ const ZakatCalculatorModal = ({ visible, onClose }) => {
                 <View style={[styles.inputWrap, { backgroundColor: colors.background, borderColor: colors.border }]}>
                   <Text style={[styles.currencySymbol, { color: colors.textSecondary }]}>{currency}</Text>
                   <TextInput
+                    testID="zakat-liability-input"
                     style={[styles.input, { color: colors.text }]}
                     placeholder="0.00"
                     placeholderTextColor={colors.textSecondary}

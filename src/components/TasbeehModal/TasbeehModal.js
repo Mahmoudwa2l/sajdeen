@@ -6,11 +6,13 @@ import {
 import { PanGestureHandler, State, ScrollView as GHScrollView, GestureHandlerRootView } from 'react-native-gesture-handler';
 import { styles } from './TasbeehModal.styles';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import * as Haptics from 'expo-haptics';
 import { useTheme } from '../../theme/ThemeContext';
 import { useTranslation } from 'react-i18next';
 import { formatNumber } from '../../utils/formatUtils';
+import PhysicalSubha from './PhysicalSubha';
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 const DISMISS_THRESHOLD = SCREEN_HEIGHT * 0.25;
@@ -18,7 +20,7 @@ const DISMISS_THRESHOLD = SCREEN_HEIGHT * 0.25;
 const DHIKR_LIST = [
   {
     id: 'subhan',
-    arabic: 'سُبْحَانَ اللَّهِ',
+    arabic: 'سُبْحَانَ اللهِ',
     transliteration: 'Subhan Allah',
     target: 33,
     color: '#10B981',
@@ -34,7 +36,7 @@ const DHIKR_LIST = [
   },
   {
     id: 'allahu',
-    arabic: 'اللَّهُ أَكْبَرُ',
+    arabic: 'اللهُ أَكْبَرُ',
     transliteration: 'Allahu Akbar',
     target: 33,
     color: '#F59E0B',
@@ -42,7 +44,7 @@ const DHIKR_LIST = [
   },
   {
     id: 'la_ilaha',
-    arabic: 'لاَ إِلَهَ إِلَّا اللَّهُ',
+    arabic: 'لاَ إِلَهَ إِلاَّ اللهُ',
     transliteration: 'La ilaha illallah',
     target: 100,
     color: '#8B5CF6',
@@ -50,7 +52,7 @@ const DHIKR_LIST = [
   },
   {
     id: 'astaghfir',
-    arabic: 'أَسْتَغْفِرُ اللَّهَ',
+    arabic: 'أَسْتَغْفِرُ اللهَ',
     transliteration: 'Astaghfirullah',
     target: 100,
     color: '#EF4444',
@@ -58,7 +60,7 @@ const DHIKR_LIST = [
   },
   {
     id: 'salawat',
-    arabic: 'صَلَّى اللَّهُ عَلَيْهِ وَسَلَّمَ',
+    arabic: 'صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ',
     transliteration: 'Sallallahu alayhi wa sallam',
     target: 100,
     color: '#14B8A6',
@@ -76,10 +78,9 @@ const TasbeehModal = ({ visible, onClose }) => {
   const [count, setCount] = useState(0);
   const [totalCount, setTotalCount] = useState(0);
 
-  const scaleAnim = useRef(new Animated.Value(1)).current;
   const completedAnim = useRef(new Animated.Value(0)).current;
 
-  /* ── Sheet animation state (same as QiblaModal) ── */
+  /* ── Sheet animation state ── */
   const [isAtTop, setIsAtTop] = useState(true);
   const panY = useRef(new Animated.Value(SCREEN_HEIGHT)).current;
   const panRef = useRef(null);
@@ -89,7 +90,6 @@ const TasbeehModal = ({ visible, onClose }) => {
   const scrollOffsetY = useRef(0);
 
   const dhikr = DHIKR_LIST[selected];
-  const progress = Math.min(count / dhikr.target, 1);
   const cycles = Math.floor(totalCount / dhikr.target);
 
   /* ── Open animation ── */
@@ -179,7 +179,7 @@ const TasbeehModal = ({ visible, onClose }) => {
   });
   const borderRadius = panY.interpolate({
     inputRange: [0, 60],
-    outputRange: [16, 24],
+    outputRange: [28, 36],
     extrapolate: 'clamp',
   });
   const backdropDragOpacity = panY.interpolate({
@@ -199,18 +199,12 @@ const TasbeehModal = ({ visible, onClose }) => {
     const newCount = count + 1;
     const newTotal = totalCount + 1;
 
-    // Pulse animation
-    Animated.sequence([
-      Animated.timing(scaleAnim, { toValue: 0.94, duration: 80, useNativeDriver: true }),
-      Animated.timing(scaleAnim, { toValue: 1, duration: 120, useNativeDriver: true }),
-    ]).start();
+    /* Light tactile haptic click */
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
 
     if (newCount >= dhikr.target) {
-      // Completion flash
-      Animated.sequence([
-        Animated.timing(completedAnim, { toValue: 1, duration: 200, useNativeDriver: true }),
-        Animated.timing(completedAnim, { toValue: 0, duration: 600, useNativeDriver: true }),
-      ]).start();
+      // Success haptic feedback on target completion
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       setCount(0);
     } else {
       setCount(newCount);
@@ -219,11 +213,13 @@ const TasbeehModal = ({ visible, onClose }) => {
   };
 
   const handleReset = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
     setCount(0);
     setTotalCount(0);
   };
 
   const handleSelect = (idx) => {
+    Haptics.selectionAsync().catch(() => {});
     setSelected(idx);
     setCount(0);
     setTotalCount(0);
@@ -256,6 +252,7 @@ const TasbeehModal = ({ visible, onClose }) => {
             style={[
               styles.sheet,
               {
+                top: Math.max(insets.top + 10, 48),
                 opacity: sheetOpacity,
                 transform: [{ translateY: panY }, { scale: sheetScale }],
                 borderTopLeftRadius: borderRadius,
@@ -331,8 +328,9 @@ const TasbeehModal = ({ visible, onClose }) => {
                       <Text style={[
                         styles.selectorText,
                         { color: i === selected ? dhikr.color : '#FFFFFF' },
+                        isRTL && { fontFamily: 'Amiri_700Bold', fontSize: 16, lineHeight: 28, paddingTop: 2, paddingBottom: 2 },
                       ]}>
-                        {d.transliteration}
+                        {isRTL ? d.arabic : d.transliteration}
                       </Text>
                     </TouchableOpacity>
                   ))}
@@ -341,40 +339,23 @@ const TasbeehModal = ({ visible, onClose }) => {
                 {/* Arabic dhikr display */}
                 <Text style={styles.arabicDisplay}>{dhikr.arabic}</Text>
                 <Text style={styles.translitDisplay}>{dhikr.transliteration}</Text>
-                <Text style={styles.meaningDisplay}>
-                  {t(`dhikrMeaning_${dhikr.id}`)}
-                </Text>
 
-                {/* Counter circle */}
-                <View style={styles.counterArea}>
-                  {/* Completion flash overlay */}
-                  <Animated.View
-                    style={[
-                      styles.completedFlash,
-                      { backgroundColor: dhikr.color, opacity: completedOpacity },
-                    ]}
-                    pointerEvents="none"
-                  />
+                {/* Hero Count Readout (above Subha) */}
+                <TouchableOpacity testID="tasbeeh-press-area" onPress={handleCount} activeOpacity={0.9} style={styles.countHeroBox}>
+                  <Text style={styles.countHeroNumber}>
+                    {formatNumber(count, isRTL)} <Text style={styles.countHeroTarget}>/ {formatNumber(dhikr.target, isRTL)}</Text>
+                  </Text>
+                  <Text style={styles.countHeroHint}>{t('tapToCount')}</Text>
+                </TouchableOpacity>
 
-                  <TouchableOpacity onPress={handleCount} activeOpacity={1}>
-                    <Animated.View style={[styles.counterCircle, { transform: [{ scale: scaleAnim }] }]}>
-                      {/* Progress ring background */}
-                      <View style={[styles.progressRingBg, { borderColor: 'rgba(255,255,255,0.2)' }]} />
-                      {/* Progress fill (simplified arc indicator) */}
-                      <View style={[styles.progressFill, {
-                        borderColor: 'rgba(255,255,255,0.85)',
-                      }]} />
-
-                      <View style={[styles.counterInner, { backgroundColor: 'rgba(255,255,255,0.15)' }]}>
-                        <Text style={styles.countNumber}>{formatNumber(count, isRTL)}</Text>
-                        <Text style={styles.countTarget}>{'/ ' + formatNumber(dhikr.target, isRTL)}</Text>
-                        <Text style={styles.tapHint}>
-                          {t('tapToCount')}
-                        </Text>
-                      </View>
-                    </Animated.View>
-                  </TouchableOpacity>
-                </View>
+                {/* ── REALISTIC UNCOVERED PHYSICAL SUBHA COMPONENT ── */}
+                <PhysicalSubha
+                  count={count}
+                  totalCount={totalCount}
+                  onCount={handleCount}
+                  color={dhikr.color}
+                  isRTL={isRTL}
+                />
 
                 {/* Stats row */}
                 <View style={styles.statsRow}>
@@ -395,19 +376,7 @@ const TasbeehModal = ({ visible, onClose }) => {
                 </View>
 
                 {/* Controls */}
-                <View style={[styles.controls, isRTL && styles.rowRTL]}>
-                  <TouchableOpacity
-                    style={[styles.controlBtn, { backgroundColor: 'rgba(255,255,255,0.15)' }]}
-                    onPress={() => {
-                      if (count > 0) setCount(count - 1);
-                      if (totalCount > 0) setTotalCount(totalCount - 1);
-                    }}
-                    activeOpacity={0.7}
-                  >
-                    <Ionicons name="remove" size={20} color="#FFF" />
-                    <Text style={styles.controlBtnText}>{t('undo')}</Text>
-                  </TouchableOpacity>
-
+                <View style={styles.controls}>
                   <TouchableOpacity
                     style={[styles.controlBtn, { backgroundColor: 'rgba(255,255,255,0.15)' }]}
                     onPress={handleReset}

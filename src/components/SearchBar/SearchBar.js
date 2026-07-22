@@ -16,6 +16,7 @@ const SearchBar = forwardRef(({ value, onChangeText, compact = false }, ref) => 
         styles.inputWrapper,
         { backgroundColor: colors.surface, borderColor: colors.border },
         compact && styles.inputWrapperCompact,
+        isRTL && { flexDirection: 'row-reverse' },
       ]}
     >
       <Ionicons name="search-outline" size={16} color={colors.textSecondary} style={styles.searchIcon} />

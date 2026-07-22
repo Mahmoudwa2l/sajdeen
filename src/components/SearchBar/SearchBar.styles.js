@@ -19,7 +19,7 @@ export const styles = StyleSheet.create({
   },
   input: {
     flex: 1,
-    fontSize: 13,
+    fontSize: 13, lineHeight: 20,
     fontWeight: '400',
   },
 });

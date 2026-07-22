@@ -495,25 +495,44 @@ const DailyActivity = () => {
         </View>
       </View>
 
-      {/* Segmented progress (Progressive Fill) */}
-      <View style={[styles.progressBarWrap, isRTL && styles.rowRTL]}>
-        {activities.map((_, i) => (
-          <View
-            key={`seg-${i}`}
-            style={[
-              styles.progSeg,
-              { backgroundColor: i < totalDone ? colors.primary : (colors.progressEmpty || '#E2E8F0') },
-            ]}
-          />
-        ))}
-      </View>
-      <Text style={[styles.progressCount, { color: colors.textSecondary }, isRTL && styles.textRTL]}>
-        {formatNumber(totalDone, isRTL)}/{formatNumber(totalCount, isRTL)} {t('activities')}
-      </Text>
+      {/* Segmented progress (Progressive Fill) - Hide if empty */}
+      {totalCount > 0 && (
+        <>
+          <View style={[styles.progressBarWrap, isRTL && styles.rowRTL]}>
+            {activities.map((_, i) => (
+              <View
+                key={`seg-${i}`}
+                style={[
+                  styles.progSeg,
+                  { backgroundColor: i < totalDone ? colors.primary : (colors.progressEmpty || '#E2E8F0') },
+                ]}
+              />
+            ))}
+          </View>
+          <Text style={[styles.progressCount, { color: colors.textSecondary }, isRTL && styles.textRTL]}>
+            {formatNumber(totalDone, isRTL)}/{formatNumber(totalCount, isRTL)} {t('activities')}
+          </Text>
+        </>
+      )}
 
       {/* Activity list */}
       <View style={styles.activityList}>
-        {activities.map((activity) => {
+        {activities.length === 0 ? (
+          <View style={styles.emptyState}>
+            <View style={[styles.emptyIconCircle, { backgroundColor: colors.textSecondary + '10' }]}>
+              <Ionicons name="sparkles-outline" size={28} color={colors.textSecondary} />
+            </View>
+            <Text style={[styles.emptyTitle, { color: colors.text }]}>{isRTL ? 'لا توجد أنشطة' : 'No Activities'}</Text>
+            <Text style={[styles.emptySub, { color: colors.textSecondary }]}>{isRTL ? 'أضف عادات أو أهدافاً لتتبع تقدمك اليومي.' : 'Add habits or goals to track your daily progress.'}</Text>
+            <TouchableOpacity
+              onPress={() => { setEditItem(null); setModalVisible(true); }}
+              style={[styles.emptyAddBtn, { backgroundColor: colors.primaryLight || 'rgba(27,158,142,0.1)' }]}
+            >
+              <Text style={[styles.emptyAddBtnText, { color: colors.primary }]}>{t('addActivity')}</Text>
+            </TouchableOpacity>
+          </View>
+        ) : (
+          activities.map((activity) => {
           const displayLabel = activity.labelKey ? t(activity.labelKey) : activity.label;
           const isDone = activity.done >= activity.goal;
 
@@ -576,7 +595,8 @@ const DailyActivity = () => {
               </View>
             </TouchableOpacity>
           );
-        })}
+        })
+        )}
       </View>
 
       {/* Add/Edit Modal */}

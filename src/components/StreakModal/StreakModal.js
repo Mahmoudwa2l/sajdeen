@@ -14,7 +14,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../theme/ThemeContext';
 import { useTranslation } from 'react-i18next';
 import { getStreakTier, MILESTONES } from '../../utils/streakTiers';
-import { PRAYER_KEYS as PRAYERS } from '../../utils/prayerUtils';
+import { PRAYER_KEYS } from '../../utils/prayerUtils';
+
+const PRAYERS = PRAYER_KEYS.filter((k) => k !== 'sunrise');
 import { formatNumber } from '../../utils/formatUtils';
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
@@ -62,9 +64,14 @@ const calcStats = (allLogs) => {
     d.setDate(today.getDate() - i);
     const log = allLogs[getDateKey(d)] || {};
     const full = PRAYERS.every((p) => log[p]);
+    
     if (full) {
-      if (i === 0 || currentStreak > 0) currentStreak++;
+      currentStreak++;
+    } else if (i === 0) {
+      // It's today, allow it to be incomplete without breaking the streak
+      continue;
     } else {
+      // It's a past day and incomplete, streak is broken
       break;
     }
   }
@@ -322,6 +329,7 @@ const StreakModalInner = ({ onClose }) => {
           style={[
             sheetStyles.sheet,
             {
+              top: Math.max(insets.top + 10, 48),
               backgroundColor: colors.background,
               opacity: sheetOpacity,
               transform: [
@@ -377,7 +385,7 @@ const StreakModalInner = ({ onClose }) => {
               </View>
 
               {/* Static Hero Section */}
-              <View style={{ paddingHorizontal: 20, paddingBottom: 16 }}>
+              <View style={{ paddingBottom: 16 }}>
                 <LinearGradient
                   colors={tier.gradient}
                   start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}

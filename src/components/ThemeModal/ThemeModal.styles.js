@@ -12,7 +12,7 @@ export const styles = StyleSheet.create({
     paddingBottom: 16,
   },
   headerTitle: {
-    fontSize: 20, fontWeight: '800', letterSpacing: -0.3,
+    fontSize: 20, lineHeight: 30, fontWeight: '800', letterSpacing: -0.3,
   },
   closeBtn: {
     width: 36, height: 36, borderRadius: 12,
@@ -30,14 +30,14 @@ export const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   currentLabel: {
-    fontSize: 10, fontWeight: '700', letterSpacing: 0.5,
+    fontSize: 10, lineHeight: 15, fontWeight: '700', letterSpacing: 0.5,
     textTransform: 'uppercase', marginBottom: 6,
   },
   currentName: {
-    fontSize: 18, fontWeight: '800', color: '#FFFFFF',
+    fontSize: 18, lineHeight: 27, fontWeight: '800', color: '#FFFFFF',
   },
   currentSub: {
-    fontSize: 11, fontWeight: '500', color: 'rgba(255,255,255,0.7)',
+    fontSize: 11, lineHeight: 17, fontWeight: '500', color: 'rgba(255,255,255,0.7)',
     marginTop: 4,
   },
   previewRow: {
@@ -50,7 +50,7 @@ export const styles = StyleSheet.create({
 
   /* ── Section label ── */
   sectionLabel: {
-    fontSize: 11, fontWeight: '700', letterSpacing: 0.5,
+    fontSize: 11, lineHeight: 17, fontWeight: '700', letterSpacing: 0.5,
     textTransform: 'uppercase', marginBottom: 12,
     paddingHorizontal: 24,
   },
@@ -84,17 +84,17 @@ export const styles = StyleSheet.create({
     flex: 1,
   },
   themeName: {
-    fontSize: 14, fontWeight: '700', marginBottom: 2,
+    fontSize: 14, lineHeight: 21, fontWeight: '700', marginBottom: 2,
   },
   themeSub: {
-    fontSize: 11, fontWeight: '500',
+    fontSize: 11, lineHeight: 17, fontWeight: '500',
   },
   selectedBadge: {
     paddingHorizontal: 10, paddingVertical: 4,
     borderRadius: 8,
   },
   selectedText: {
-    fontSize: 9, fontWeight: '700', color: '#FFFFFF',
+    fontSize: 9, lineHeight: 14, fontWeight: '700', color: '#FFFFFF',
     letterSpacing: 0.4, textTransform: 'uppercase',
   },
   lockIcon: {

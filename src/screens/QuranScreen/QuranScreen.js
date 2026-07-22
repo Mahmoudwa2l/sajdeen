@@ -330,7 +330,7 @@ const QuranScreen = () => {
           renderItem={renderBookmark}
           keyExtractor={(item) => `${item.surahId}:${item.ayahNumber}`}
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.listContent}
+          contentContainerStyle={[styles.listContent, { paddingBottom: insets.bottom + 90 }]}
           initialNumToRender={12}
           maxToRenderPerBatch={8}
           windowSize={5}
@@ -353,7 +353,7 @@ const QuranScreen = () => {
                 </Text>
               </View>
             }
-            contentContainerStyle={styles.listContent}
+            contentContainerStyle={[styles.listContent, { paddingBottom: insets.bottom + 90 }]}
           />
         );
       }
@@ -364,7 +364,7 @@ const QuranScreen = () => {
           renderSectionHeader={renderJuzHeader}
           keyExtractor={(item) => `juz-${item.number}`}
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.listContent}
+          contentContainerStyle={[styles.listContent, { paddingBottom: insets.bottom + 90 }]}
           stickySectionHeadersEnabled={true}
           onViewableItemsChanged={onViewableItemsChanged}
           viewabilityConfig={viewabilityConfig}
@@ -379,7 +379,7 @@ const QuranScreen = () => {
         renderItem={renderSurah}
         keyExtractor={(item) => item.number.toString()}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.listContent}
+        contentContainerStyle={[styles.listContent, { paddingBottom: insets.bottom + 90 }]}
         getItemLayout={getItemLayout}
         initialNumToRender={15}
         maxToRenderPerBatch={10}
