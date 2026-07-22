@@ -3,6 +3,7 @@
     "name": "sajdeen",
     "slug": "sajdeen",
     "version": "1.0.3",
+    "owner": "mahmoudwa2l",
     "scheme": "sajdeen",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -18,13 +19,27 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.mahmoudbadr.sajdeen",
+      "appleTeamId": "43VJLKFZ47",
+      "buildNumber": "7",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "NSLocationWhenInUseUsageDescription": "Sajdeen requires your location to calculate accurate daily prayer times and Qibla direction.",
         "NSLocationAlwaysAndWhenInUseUsageDescription": "Sajdeen requires your location to calculate accurate daily prayer times and Qibla direction.",
-        "NSLocationAlwaysUsageDescription": "Sajdeen requires your location to calculate accurate daily prayer times and Qibla direction."
+        "NSLocationAlwaysUsageDescription": "Sajdeen requires your location to calculate accurate daily prayer times and Qibla direction.",
+        "UIBackgroundModes": [
+          "audio"
+        ],
+        "LSApplicationQueriesSchemes": [
+          "comgooglemaps",
+          "waze",
+          "maps"
+        ]
       },
-      "buildNumber": "6"
+      "entitlements": {
+        "com.apple.security.application-groups": [
+          "group.com.mahmoudbadr.sajdeen"
+        ]
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -44,6 +59,46 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
+      "expo-localization",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Sajdeen needs your location to determine the Qibla direction.",
+          "isAndroidForegroundServiceEnabled": true
+        }
+      ],
+      "expo-sensors",
+      [
+        "expo-notifications",
+        {
+          "sounds": [
+            "./assets/sounds/azan_default.wav",
+            "./assets/sounds/azan_makkah.wav",
+            "./assets/sounds/azan_madinah.wav",
+            "./assets/sounds/azan_mishary.wav"
+          ]
+        }
+      ],
+      "@bacons/apple-targets",
+      "expo-font",
+      "expo-asset",
+      "expo-splash-screen",
+      [
+        "@react-native-google-signin/google-signin",
+        {
+          "iosUrlScheme": "com.googleusercontent.apps.1234567890-abcdefg"
+        }
+      ],
+      "expo-secure-store",
+      [
+        "expo-build-properties",
+        {
+          "ios": {
+            "deploymentTarget": "16.4",
+            "useFrameworks": "static"
+          }
+        }
+      ],
       "expo-router",
       "./plugins/withModularHeaders"
     ],
