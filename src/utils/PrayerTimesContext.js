@@ -95,6 +95,14 @@ export const PrayerTimesProvider = ({ children }) => {
       }
       setPrayerTimes(times);
 
+      // Automatically sync updated prayer times to Home Screen Widget
+      try {
+        const { updatePrayerWidget } = require('../services/PrayerWidgetBridge');
+        updatePrayerWidget(latitude, longitude, 'Egypt', locationName || 'Sajdeen');
+      } catch (widgetErr) {
+        console.warn('[PrayerWidget] Widget sync error:', widgetErr?.message);
+      }
+
       // Schedule notifications using the accurate times
       try {
         const { getNotifSettings, scheduleAllNotifications } = require('../services/notificationService');

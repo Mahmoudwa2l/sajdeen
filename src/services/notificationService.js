@@ -185,6 +185,7 @@ export async function schedulePrayerNotifications(prayerTimes, settings, lang = 
         title,
         body,
         sound: notifSound,
+        interruptionLevel: 'timeSensitive',
         data: { type: 'prayer', prayer: key },
         ...(Platform.OS === 'android' && { channelId: `prayer_${channelSound}` }),
       },

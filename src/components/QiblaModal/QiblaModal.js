@@ -148,30 +148,22 @@ const QiblaModal = ({ visible, onClose }) => {
           return;
         }
 
-        const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
+        // 1. Instant Location lookup (Last known location or balanced accuracy in ~50ms)
+        let loc = await Location.getLastKnownPositionAsync().catch(() => null);
+        if (!loc) {
+          loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+        }
         if (cancelled) return;
 
         const { latitude, longitude } = loc.coords;
         setLocation({ latitude, longitude });
 
-        /* High-Precision Ummah API Qibla fetch (with offline fallback) */
-        const ummahData = await fetchQibla(latitude, longitude);
-        if (ummahData && typeof ummahData.qiblaDirection === 'number') {
-          setQiblaBearing(ummahData.qiblaDirection);
-          setDistanceKm(Math.round(ummahData.distanceKm));
-        } else {
-          const bearing = calcQiblaBearing(latitude, longitude);
-          setQiblaBearing(bearing);
-          setDistanceKm(calcDistance(latitude, longitude));
-        }
+        // 2. Calculate instant local Qibla bearing
+        const instantBearing = calcQiblaBearing(latitude, longitude);
+        setQiblaBearing(instantBearing);
+        setDistanceKm(calcDistance(latitude, longitude));
 
-        /* Reverse geocode city name */
-        try {
-          const [geo] = await Location.reverseGeocodeAsync({ latitude, longitude });
-          if (geo) setCityName(geo.city || geo.subregion || geo.region || '');
-        } catch (_) {}
-
-        /* Safe Compass / Magnetometer subscription */
+        // 3. Start Compass sensor immediately (0ms delay for smooth needle rotation)
         try {
           const sub = await Location.watchHeadingAsync((h) => {
             if (cancelled) return;
@@ -190,6 +182,22 @@ const QiblaModal = ({ visible, onClose }) => {
           setSensorError(true);
           setStatus('ready');
         }
+
+        // 4. Non-blocking background fetch for Ummah API & City Reverse Geocoding
+        (async () => {
+          try {
+            const ummahData = await fetchQibla(latitude, longitude);
+            if (!cancelled && ummahData && typeof ummahData.qiblaDirection === 'number') {
+              setQiblaBearing(ummahData.qiblaDirection);
+              setDistanceKm(Math.round(ummahData.distanceKm));
+            }
+          } catch (_) {}
+
+          try {
+            const [geo] = await Location.reverseGeocodeAsync({ latitude, longitude });
+            if (!cancelled && geo) setCityName(geo.city || geo.subregion || geo.region || '');
+          } catch (_) {}
+        })();
       } catch (err) {
         setStatus('error');
       }

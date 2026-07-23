@@ -51,12 +51,13 @@ const useQuranPlayer = () => {
   useEffect(() => { autoPlayRef.current = autoPlay; }, [autoPlay]);
   useEffect(() => { speedRef.current = playbackSpeed; }, [playbackSpeed]);
 
-  /* Initialize audio mode + cleanup on unmount */
+  /* Initialize audio mode for background playback (Spotify style) + cleanup on unmount */
   useEffect(() => {
     setAudioModeAsync({
       playsInSilentMode: true,
-      shouldPlayInBackground: true,
-      interruptionMode: 'doNotMix',
+      staysActiveInBackground: true,
+      shouldDuckAudio: false,
+      playThroughEarpieceAndroid: false,
     }).catch(() => {});
 
     return () => { _unloadCurrent(); _clearCache(); };
@@ -98,7 +99,7 @@ const useQuranPlayer = () => {
       if (!verse?.audioUrl) continue;
 
       try {
-        const player = createAudioPlayer(verse.audioUrl, { updateInterval: 500, downloadFirst: true });
+        const player = createAudioPlayer(verse.audioUrl, { updateInterval: 500 });
         cacheRef.current[idx] = player;
       } catch (e) {}
     }
@@ -108,8 +109,7 @@ const useQuranPlayer = () => {
   const _evictOldCache = useCallback((currentIdx) => {
     const cache = cacheRef.current;
     for (const key of Object.keys(cache)) {
-      const k = parseInt(key, 10);
-      if (k < currentIdx || k > currentIdx + PREFETCH_COUNT) {
+      if (parseInt(key, 10) < currentIdx) {
         try { cache[key].remove(); } catch (e) {}
         delete cache[key];
       }
@@ -139,7 +139,7 @@ const useQuranPlayer = () => {
     if (player) {
       delete cacheRef.current[index];
     } else {
-      player = createAudioPlayer(verse.audioUrl, { updateInterval: 500, downloadFirst: true });
+      player = createAudioPlayer(verse.audioUrl, { updateInterval: 500 });
     }
     
     soundRef.current = player;

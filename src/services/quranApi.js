@@ -60,14 +60,72 @@ const getEveryAyahFolder = (slug) => {
   return map[slug] || 'Alafasy_128kbps';
 };
 
+const UMMAH_BASE = 'https://ummahapi.com/api';
+const UMMAH_KEY = 'umh_8e7f4d119392daf43802c5c59cd3953ab393434c';
+
+const UMMAH_RECITER_MAP = {
+  'ar.alafasy': 1,
+  'ar.abdurrahmaansudais': 2,
+  'ar.abdulbasitmurattal': 3,
+  'ar.abdulsamad': 4,
+  'ar.minshawimujawwad': 4,
+  'ar.mahermuaiqly': 5,
+  'ar.saadalghamdi': 6,
+  'ar.hanirifai': 7,
+  'ar.shaatree': 8,
+  'ar.yasserdosari': 9,
+  'ar.saoodshuraym': 10,
+  'ar.juhany': 11,
+  'ar.minshawi': 4,
+};
+
 export const fetchVerses = async (
   surahId,
   reciterSlug = 'ar.alafasy',
   translationEdition = 'en.sahih',
   showTajweed = false
 ) => {
-  // We use QDC API (api.qurancdn.com) as primary because it is more reliable and not blocked.
-  // Resource ID 20 is Saheeh International, ID 57 is Transliteration.
+  const audioFolder = getEveryAyahFolder(reciterSlug);
+  const reciterId = UMMAH_RECITER_MAP[reciterSlug] || 1;
+
+  /* Primary Provider: Ummah API */
+  try {
+    const tajweedParam = showTajweed ? '&script=tajweed' : '';
+    const ummahUrl = `${UMMAH_BASE}/quran/surah/${surahId}?reciter=${reciterId}${tajweedParam}`;
+    const ummahRes = await fetch(ummahUrl, {
+      headers: { 'x-api-key': UMMAH_KEY },
+    });
+
+    if (ummahRes.ok) {
+      const ummahJson = await ummahRes.json();
+      if (ummahJson?.success && Array.isArray(ummahJson.data?.verses)) {
+        return ummahJson.data.verses.map((ayah) => {
+          const surahStr = String(surahId).padStart(3, '0');
+          const ayahStr = String(ayah.ayah).padStart(3, '0');
+          
+          let audioUrl = ayah.audio?.ayah_audio;
+          if (audioUrl) {
+            audioUrl = audioUrl.replace('https://everyayah.com/data/', 'https://mirrors.quranicaudio.com/everyayah/');
+          } else {
+            audioUrl = `https://mirrors.quranicaudio.com/everyayah/${audioFolder}/${surahStr}${ayahStr}.mp3`;
+          }
+
+          return {
+            number: ayah.ayah,
+            globalNumber: ayah.ayah,
+            arabic: (ayah.arabic || '').trim(),
+            transliteration: (ayah.transliteration || '').trim(),
+            translation: (ayah.translations?.sahih_international || ayah.translations?.french || '').trim(),
+            audioUrl,
+          };
+        });
+      }
+    }
+  } catch (ummahErr) {
+    console.warn('[quranApi] Ummah API fallback to QDC:', ummahErr.message);
+  }
+
+  /* Fallback Provider: QDC API */
   const translationIds = '20,57';
   const url = `${QDC_BASE}/verses/by_chapter/${surahId}?translations=${translationIds}&fields=text_uthmani,text_uthmani_tajweed&per_page=300`;
   
@@ -90,28 +148,23 @@ export const fetchVerses = async (
     throw new Error('Unexpected verses response format');
   }
 
-  const audioFolder = getEveryAyahFolder(reciterSlug);
-
   return json.verses.map((ayah) => {
-    // Select text based on tajweed toggle
     let text = (showTajweed && ayah.text_uthmani_tajweed) 
       ? ayah.text_uthmani_tajweed 
       : ayah.text_uthmani;
       
-    // Extract translation and transliteration
     const transObj = ayah.translations?.find(t => t.resource_id === 20);
     const translitObj = ayah.translations?.find(t => t.resource_id === 57);
     
     let trans = transObj?.text ?? '';
     let translit = translitObj?.text ?? '';
 
-    // Strip out footnote numbers and HTML brackets for cleaner text
     trans = trans.replace(/<sup[^>]*>.*?<\/sup>/g, '');
     trans = trans.replace(/\[\d+\]/g, '');
 
     const surahStr = String(surahId).padStart(3, '0');
     const ayahStr = String(ayah.verse_number).padStart(3, '0');
-    const audioUrl = `https://everyayah.com/data/${audioFolder}/${surahStr}${ayahStr}.mp3`;
+    const audioUrl = `https://mirrors.quranicaudio.com/everyayah/${audioFolder}/${surahStr}${ayahStr}.mp3`;
 
     return {
       number: ayah.verse_number,

@@ -19,9 +19,12 @@ const defaultHeaders = {
  * @returns {Promise<{ qiblaDirection: number, distanceKm: number, compassBearing: string }>}
  */
 export const fetchQibla = async (latitude, longitude) => {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 3500);
   try {
     const url = `${UMMAH_BASE_URL}/qibla?latitude=${latitude}&longitude=${longitude}`;
-    const res = await fetch(url, { headers: defaultHeaders });
+    const res = await fetch(url, { headers: defaultHeaders, signal: controller.signal });
+    clearTimeout(timeoutId);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const json = await res.json();
 
@@ -126,6 +129,68 @@ export const fetchQuranReciters = async () => {
     return null;
   } catch (err) {
     console.warn('[UmmahAPI] fetchQuranReciters error:', err.message);
+    return null;
+  }
+};
+
+/**
+ * Fetch full Surah verses with translations & audio from Ummah API.
+ * @param {number} surahId
+ * @returns {Promise<object|null>}
+ */
+export const fetchSurahVerses = async (surahId) => {
+  try {
+    const url = `${UMMAH_BASE_URL}/quran/surah/${surahId}`;
+    const res = await fetch(url, { headers: defaultHeaders });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const json = await res.json();
+    if (json.success && json.data) return json.data;
+    return null;
+  } catch (err) {
+    console.warn('[UmmahAPI] fetchSurahVerses error:', err.message);
+    return null;
+  }
+};
+
+/**
+ * Fetch audio URLs for all reciters for a specific Ayah from Ummah API.
+ * @param {number} surahId
+ * @param {number} ayahNumber
+ * @returns {Promise<Array|null>}
+ */
+export const fetchAyahAudio = async (surahId, ayahNumber) => {
+  try {
+    const url = `${UMMAH_BASE_URL}/quran/audio/${surahId}/${ayahNumber}`;
+    const res = await fetch(url, { headers: defaultHeaders });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const json = await res.json();
+    if (json.success && json.data && json.data.reciters) {
+      return json.data.reciters;
+    }
+    return null;
+  } catch (err) {
+    console.warn('[UmmahAPI] fetchAyahAudio error:', err.message);
+    return null;
+  }
+};
+
+/**
+ * Fetch a single verse with Arabic, transliteration, all translations, and all reciters audio.
+ * @param {number} surahId
+ * @param {number} ayahNumber
+ * @param {string} script - uthmani | tajweed | indopak
+ * @returns {Promise<object|null>}
+ */
+export const fetchSingleAyah = async (surahId, ayahNumber, script = 'uthmani') => {
+  try {
+    const url = `${UMMAH_BASE_URL}/quran/surah/${surahId}/ayah/${ayahNumber}?script=${script}`;
+    const res = await fetch(url, { headers: defaultHeaders });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const json = await res.json();
+    if (json.success && json.data) return json.data;
+    return null;
+  } catch (err) {
+    console.warn('[UmmahAPI] fetchSingleAyah error:', err.message);
     return null;
   }
 };

@@ -1,4 +1,6 @@
-import { render as defaultRender } from '@testing-library/react-native';
+import React from 'react';
+import { render as rntlRender } from '@testing-library/react-native';
+import * as RNTL from '@testing-library/react-native';
 import { ThemeProvider } from '../../src/theme/ThemeContext';
 import { TimeFormatProvider } from '../../src/utils/useTimeFormat';
 import { FALLBACK_TIMES } from '../../src/utils/prayerUtils';
@@ -7,10 +9,6 @@ import { I18nextProvider } from 'react-i18next';
 import i18n from '../../src/i18n'; 
 
 // ── Mock PrayerTimesProvider ──
-// The real provider triggers Location API, reverse-geocode, and midnight
-// timers — all async side-effects that cause act() warnings and timer
-// conflicts in tests.  This static version provides the same context shape
-// with zero side-effects.
 jest.mock('../../src/utils/PrayerTimesContext', () => {
   const React = require('react');
   const { FALLBACK_TIMES } = require('../../src/utils/prayerUtils');
@@ -62,14 +60,9 @@ const AllTheProviders = ({ children }) => {
   );
 };
 
-import { render as rntlRender } from '@testing-library/react-native';
-
-const renderWithProviders = (ui, options) => {
+const customRender = (ui, options) => {
   return rntlRender(ui, { wrapper: AllTheProviders, ...options });
 };
 
 export * from '@testing-library/react-native';
-export { AllTheProviders, renderWithProviders as render, renderWithProviders };
-
-// Dummy test to prevent Jest from failing if it picks this file up as a test suite
-test('dummy test-utils', () => {});
+export { AllTheProviders, customRender as render, customRender as renderWithProviders };

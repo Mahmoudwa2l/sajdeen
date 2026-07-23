@@ -20,7 +20,7 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.mahmoudbadr.sajdeen",
       "appleTeamId": "43VJLKFZ47",
-      "buildNumber": "7",
+      "buildNumber": "10",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "NSLocationWhenInUseUsageDescription": "Sajdeen requires your location to calculate accurate daily prayer times and Qibla direction.",
@@ -38,7 +38,8 @@
       "entitlements": {
         "com.apple.security.application-groups": [
           "group.com.mahmoudbadr.sajdeen"
-        ]
+        ],
+        "com.apple.developer.usernotifications.time-sensitive": true
       }
     },
     "android": {
@@ -52,7 +53,10 @@
         "ACCESS_FINE_LOCATION",
         "POST_NOTIFICATIONS",
         "RECEIVE_BOOT_COMPLETED",
-        "VIBRATE"
+        "VIBRATE",
+        "FOREGROUND_SERVICE",
+        "FOREGROUND_SERVICE_MEDIA_PLAYBACK",
+        "WAKE_LOCK"
       ]
     },
     "web": {
