@@ -270,6 +270,13 @@ export const fetchVerseOfTheDay = async () => {
         VERSE_OF_THE_DAY_KEY,
         JSON.stringify({ dateKey: todayKey, verse: freshVerse })
       );
+
+      // Sync to iOS App Group Widget
+      try {
+        const { updateVerseOfTheDayWidget } = require('./PrayerWidgetBridge');
+        updateVerseOfTheDayWidget(freshVerse);
+      } catch (_) {}
+
       return freshVerse;
     }
   } catch (err) {

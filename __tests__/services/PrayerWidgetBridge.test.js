@@ -78,4 +78,14 @@ describe('PrayerWidgetBridge Service', () => {
     const result = await updateHijriWidget();
     expect(result).toBeTruthy();
   });
+
+  it('executes updateVerseOfTheDayWidget without throwing errors', async () => {
+    const { updateVerseOfTheDayWidget } = require('../../src/services/PrayerWidgetBridge');
+    const result = await updateVerseOfTheDayWidget({
+      arabic: 'إِنَّ مَعَ ٱلْعُسْرِ يُسْرًا',
+      english: 'Indeed, with hardship comes ease.',
+      reference: 'Ash-Sharh 94:6',
+    });
+    expect(result).toBeTruthy();
+  });
 });

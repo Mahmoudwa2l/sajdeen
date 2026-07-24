@@ -109,6 +109,20 @@ struct HijriDateEntry: TimelineEntry {
     )
 }
 
+struct VerseOfTheDayEntry: TimelineEntry {
+    let date: Date
+    let arabic: String
+    let english: String
+    let reference: String
+
+    static let placeholder = VerseOfTheDayEntry(
+        date: Date(),
+        arabic: "إِنَّ مَعَ ٱلْعُسْرِ يُسْرًا",
+        english: "Indeed, with hardship comes ease.",
+        reference: "Ash-Sharh 94:6"
+    )
+}
+
 // MARK: - UserDefaults Loader
 
 private func jsonDict(forKey key: String) -> [String: Any]? {
@@ -254,6 +268,16 @@ struct WidgetStore {
             hijriMonthAr:  d["hijriMonthAr"]  as? String ?? "صفر",
             weekday:       d["weekday"]       as? String ?? "Friday",
             gregorianDate: d["gregorianDate"] as? String ?? "Fri, Jul 24"
+        )
+    }
+
+    static func verseOfTheDay() -> VerseOfTheDayEntry {
+        guard let d = jsonDict(forKey: "sajdeen_verse_of_the_day") else { return .placeholder }
+        return VerseOfTheDayEntry(
+            date: Date(),
+            arabic:    d["arabic"]    as? String ?? "إِنَّ مَعَ ٱلْعُسْرِ يُسْرًا",
+            english:   d["english"]   as? String ?? "Indeed, with hardship comes ease.",
+            reference: d["reference"] as? String ?? "Ash-Sharh 94:6"
         )
     }
 }

@@ -299,3 +299,26 @@ export const updateStreakWidget = async ({ currentStreak = 0, bestStreak = 0, we
   }
 };
 
+/**
+ * Save Verse of the Day data to App Group for VerseOfTheDayWidget.
+ */
+export const updateVerseOfTheDayWidget = async ({ arabic, english, reference }) => {
+  const data = {
+    arabic: arabic || 'إِنَّ مَعَ ٱلْعُسْرِ يُسْرًا',
+    english: english || 'Indeed, with hardship comes ease.',
+    reference: reference || 'Ash-Sharh 94:6',
+    updatedAt: new Date().toISOString(),
+  };
+  const jsonString = JSON.stringify(data);
+  const appGroup = 'group.com.mahmoudbadr.sajdeen';
+
+  try {
+    const SharedGroupPreferences = require('react-native-shared-group-preferences').default;
+    await SharedGroupPreferences.setItem('sajdeen_verse_of_the_day', jsonString, appGroup);
+    console.log('[PrayerWidgetBridge] Saved verse of the day to App Group:', appGroup);
+    return true;
+  } catch (err) {
+    return data;
+  }
+};
+
