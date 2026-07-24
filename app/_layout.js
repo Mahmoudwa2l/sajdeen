@@ -1,7 +1,8 @@
-import { Stack } from 'expo-router';
+import { Stack, useRouter } from 'expo-router';
 import React, { useState, useEffect } from 'react';
 import { LogBox } from 'react-native';
 import * as SplashScreen from 'expo-splash-screen';
+import * as Linking from 'expo-linking';
 
 // Keep the native splash screen visible until we manually hide it
 SplashScreen.preventAutoHideAsync();
@@ -18,10 +19,39 @@ import { PrayerTimesProvider } from '../src/utils/PrayerTimesContext';
 import '../src/i18n';
 import { useFonts, Amiri_400Regular, Amiri_700Bold } from '@expo-google-fonts/amiri';
 import { Cairo_400Regular, Cairo_600SemiBold, Cairo_700Bold } from '@expo-google-fonts/cairo';
-import CustomSplashScreen from '../src/components/CustomSplashScreen/CustomSplashScreen';
 import ErrorBoundary from '../src/components/ErrorBoundary';
-
 import ActiveAzanScreen from '../src/components/ActiveAzanScreen';
+
+/**
+ * Handles deep links from iOS WidgetKit / Android RemoteViews.
+ * e.g. sajdeen://prayer -> /prayer tab
+ *      sajdeen://continue-reading / sajdeen://khatma -> /quran tab
+ *      sajdeen://streak -> /profile tab
+ */
+function WidgetDeepLinkHandler() {
+  const url = Linking.useURL();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (!url) return;
+    try {
+      const parsed = Linking.parse(url);
+      const target = (parsed.hostname || parsed.path || '').toLowerCase().replace(/^\//, '');
+
+      if (target === 'prayer' || target === 'prayers') {
+        router.replace('/prayer');
+      } else if (target === 'continue-reading' || target === 'quran' || target === 'khatma') {
+        router.replace('/quran');
+      } else if (target === 'streak' || target === 'profile') {
+        router.replace('/profile');
+      }
+    } catch (e) {
+      console.warn('[DeepLink] Widget routing error:', e);
+    }
+  }, [url, router]);
+
+  return null;
+}
 
 export default function RootLayout() {
   const [fontsLoaded] = useFonts({
@@ -32,13 +62,15 @@ export default function RootLayout() {
     Cairo_700Bold,
   });
 
-  const [splashIsDone, setSplashIsDone] = useState(false);
-
-  // Hide the native splash the instant our JS tree has mounted,
-  // so CustomSplashScreen takes over with no gap/flash in between
   useEffect(() => {
-    SplashScreen.hideAsync();
-  }, []);
+    if (fontsLoaded) {
+      SplashScreen.hideAsync();
+    }
+  }, [fontsLoaded]);
+
+  if (!fontsLoaded) {
+    return null;
+  }
 
   return (
     <ErrorBoundary>
@@ -46,19 +78,9 @@ export default function RootLayout() {
         <ThemeProvider>
           <TimeFormatProvider>
             <PrayerTimesProvider>
-              {fontsLoaded && (
-                <>
-                  <Stack screenOptions={{ headerShown: false }} />
-                  <ActiveAzanScreen />
-                </>
-              )}
-
-              {!splashIsDone && (
-                <CustomSplashScreen
-                  isReady={fontsLoaded}
-                  onFinish={() => setSplashIsDone(true)}
-                />
-              )}
+              <Stack screenOptions={{ headerShown: false }} />
+              <WidgetDeepLinkHandler />
+              <ActiveAzanScreen />
             </PrayerTimesProvider>
           </TimeFormatProvider>
         </ThemeProvider>

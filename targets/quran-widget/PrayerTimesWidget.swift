@@ -5,14 +5,25 @@ import WidgetKit
 
 struct PrayerTimesProvider: TimelineProvider {
     func placeholder(in context: Context) -> PrayerTimesEntry { .placeholder }
+
     func getSnapshot(in context: Context, completion: @escaping (PrayerTimesEntry) -> Void) {
-        completion(WidgetStore.prayerTimes())
+        completion(WidgetStore.prayerTimes(for: Date()))
     }
+
     func getTimeline(in context: Context, completion: @escaping (Timeline<PrayerTimesEntry>) -> Void) {
-        let entry = WidgetStore.prayerTimes()
-        // Refresh every 5 minutes so countdown stays fresh
-        let refresh = Calendar.current.date(byAdding: .minute, value: 5, to: Date())!
-        completion(Timeline(entries: [entry], policy: .after(refresh)))
+        var entries: [PrayerTimesEntry] = []
+        let currentDate = Date()
+
+        // Generate dynamic timeline entries every 15 minutes for the next 12 hours
+        for minuteOffset in stride(from: 0, to: 720, by: 15) {
+            if let entryDate = Calendar.current.date(byAdding: .minute, value: minuteOffset, to: currentDate) {
+                let entry = WidgetStore.prayerTimes(for: entryDate)
+                entries.append(entry)
+            }
+        }
+
+        let timeline = Timeline(entries: entries, policy: .atEnd)
+        completion(timeline)
     }
 }
 
@@ -65,22 +76,41 @@ struct PrayerRowView: View {
 struct PrayerSmallView: View {
     let entry: PrayerTimesEntry
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text("NEXT PRAYER")
-                .font(.system(size: 9, weight: .bold))
-                .tracking(1)
-                .foregroundColor(.sajTextSec)
+        VStack(alignment: .leading, spacing: 3) {
+            HStack {
+                Text("NEXT PRAYER")
+                    .font(.system(size: 9, weight: .bold))
+                    .tracking(1)
+                    .foregroundColor(.sajTextSec)
+                Spacer()
+                Image(systemName: "moon.stars.fill")
+                    .font(.system(size: 10))
+                    .foregroundColor(.sajGreen)
+            }
+            
             Text(entry.nextPrayerName)
-                .font(.system(size: 26, weight: .bold))
+                .font(.system(size: 24, weight: .bold, design: .serif))
                 .foregroundColor(.sajTextPri)
-            Text("in \(entry.countdown)")
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundColor(.sajGreen)
+                .minimumScaleFactor(0.8)
+                .lineLimit(1)
+            
+            HStack(spacing: 4) {
+                Text(entry.nextPrayerTime)
+                    .font(.system(size: 14, weight: .bold, design: .rounded))
+                    .foregroundColor(.sajGreen)
+                if !entry.countdown.isEmpty && entry.countdown != "--:--" {
+                    Text("(\(entry.countdown))")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundColor(.sajTextSec)
+                }
+            }
+            
             Spacer()
+            
             Text(entry.hijriDate)
-                .font(.system(size: 11, weight: .semibold))
+                .font(.system(size: 10, weight: .medium))
                 .foregroundColor(.sajTextSec)
-                .multilineTextAlignment(.leading)
+                .lineLimit(2)
         }
         .padding(14)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -211,9 +241,9 @@ struct PrayerTimesWidget: Widget {
     let kind = "PrayerTimesWidget"
     private var families: [WidgetFamily] {
         if #available(iOSApplicationExtension 16.0, *) {
-            return [.systemSmall, .systemMedium, .systemLarge, .accessoryCircular, .accessoryRectangular]
+            return [.systemSmall, .accessoryCircular, .accessoryRectangular]
         } else {
-            return [.systemSmall, .systemMedium, .systemLarge]
+            return [.systemSmall]
         }
     }
 
@@ -223,7 +253,7 @@ struct PrayerTimesWidget: Widget {
                 .widgetURL(URL(string: "sajdeen://prayer"))
         }
         .configurationDisplayName("Prayer Times")
-        .description("See the next prayer and full daily schedule.")
+        .description("See the next prayer and countdown.")
         .supportedFamilies(families)
     }
 }
@@ -232,20 +262,17 @@ struct PrayerTimesWidgetEntryView: View {
     @Environment(\.widgetFamily) var family
     let entry: PrayerTimesEntry
     var body: some View {
-        if #available(iOSApplicationExtension 16.0, *) {
-            switch family {
-            case .systemSmall: PrayerSmallView(entry: entry)
-            case .systemLarge: PrayerLargeView(entry: entry)
-            case .accessoryCircular: PrayerAccessoryCircularView(entry: entry)
-            case .accessoryRectangular: PrayerAccessoryRectangularView(entry: entry)
-            default:           PrayerMediumView(entry: entry)
-            }
-        } else {
-            switch family {
-            case .systemSmall: PrayerSmallView(entry: entry)
-            case .systemLarge: PrayerLargeView(entry: entry)
-            default:           PrayerMediumView(entry: entry)
+        Group {
+            if #available(iOSApplicationExtension 16.0, *) {
+                switch family {
+                case .accessoryCircular: PrayerAccessoryCircularView(entry: entry)
+                case .accessoryRectangular: PrayerAccessoryRectangularView(entry: entry)
+                default:           PrayerSmallView(entry: entry)
+                }
+            } else {
+                PrayerSmallView(entry: entry)
             }
         }
+        .widgetURL(URL(string: "sajdeen://prayer"))
     }
 }

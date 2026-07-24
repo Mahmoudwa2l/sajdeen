@@ -15,7 +15,7 @@ const METHOD_MAP = {
 };
 
 /**
- * Format a Date object to "HH:mm" 24h format or 12h format.
+ * Format a Date object to "HH:mm" 24h format.
  * @param {Date} date
  * @returns {string} "04:15"
  */
@@ -24,6 +24,22 @@ const formatTimeStr = (date) => {
   const h = String(date.getHours()).padStart(2, '0');
   const m = String(date.getMinutes()).padStart(2, '0');
   return `${h}:${m}`;
+};
+
+/**
+ * Get formatted Hijri date string (e.g. "14 Safar 1448 H")
+ */
+export const getHijriDateString = (date = new Date()) => {
+  try {
+    const formatter = new Intl.DateTimeFormat('en-TN-u-ca-islamic-umalqura', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    });
+    return formatter.format(date) + ' H';
+  } catch (_) {
+    return '1448 H';
+  }
 };
 
 /**
@@ -39,7 +55,8 @@ export const calculateWidgetData = (latitude, longitude, methodName = 'Egypt', l
   try {
     const coords = new Coordinates(latitude, longitude);
     const methodCalc = METHOD_MAP[methodName] ? METHOD_MAP[methodName]() : CalculationMethod.Egyptian();
-    const prayerTimes = new PrayerTimes(coords, new Date(), methodCalc);
+    const now = new Date();
+    const prayerTimes = new PrayerTimes(coords, now, methodCalc);
 
     const fajr = formatTimeStr(prayerTimes.fajr);
     const dhuhr = formatTimeStr(prayerTimes.dhuhr);
@@ -47,29 +64,48 @@ export const calculateWidgetData = (latitude, longitude, methodName = 'Egypt', l
     const maghrib = formatTimeStr(prayerTimes.maghrib);
     const isha = formatTimeStr(prayerTimes.isha);
 
-    const now = new Date();
-    let nextPrayerName = 'Fajr';
-    let nextPrayerTime = fajr;
+    const prayerList = [
+      { key: 'fajr', name: 'Fajr', date: prayerTimes.fajr, time: fajr, icon: '🌅' },
+      { key: 'dhuhr', name: 'Dhuhr', date: prayerTimes.dhuhr, time: dhuhr, icon: '☀️' },
+      { key: 'asr', name: 'Asr', date: prayerTimes.asr, time: asr, icon: '🌤' },
+      { key: 'maghrib', name: 'Maghrib', date: prayerTimes.maghrib, time: maghrib, icon: '🌇' },
+      { key: 'isha', name: 'Isha', date: prayerTimes.isha, time: isha, icon: '🌙' },
+    ];
 
-    if (now < prayerTimes.fajr) {
-      nextPrayerName = 'Fajr';
-      nextPrayerTime = fajr;
-    } else if (now < prayerTimes.dhuhr) {
-      nextPrayerName = 'Dhuhr';
-      nextPrayerTime = dhuhr;
-    } else if (now < prayerTimes.asr) {
-      nextPrayerName = 'Asr';
-      nextPrayerTime = asr;
-    } else if (now < prayerTimes.maghrib) {
-      nextPrayerName = 'Maghrib';
-      nextPrayerTime = maghrib;
-    } else if (now < prayerTimes.isha) {
-      nextPrayerName = 'Isha';
-      nextPrayerTime = isha;
-    } else {
-      nextPrayerName = 'Fajr';
-      nextPrayerTime = fajr;
+    let currentPrayerKey = null;
+    let nextPrayerItem = null;
+
+    for (let i = 0; i < prayerList.length; i++) {
+      const item = prayerList[i];
+      if (now >= item.date) {
+        currentPrayerKey = item.key;
+      } else if (!nextPrayerItem && now < item.date) {
+        nextPrayerItem = item;
+      }
     }
+
+    // If past Isha, next prayer is Fajr tomorrow
+    if (!nextPrayerItem) {
+      const tomorrow = new Date(now);
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      const tomorrowTimes = new PrayerTimes(coords, tomorrow, methodCalc);
+      nextPrayerItem = { key: 'fajr', name: 'Fajr', date: tomorrowTimes.fajr, time: formatTimeStr(tomorrowTimes.fajr), icon: '🌅' };
+    }
+
+    // Calculate countdown string (HH:MM)
+    const diffMs = Math.max(0, nextPrayerItem.date.getTime() - now.getTime());
+    const totalMins = Math.floor(diffMs / (1000 * 60));
+    const hours = Math.floor(totalMins / 60);
+    const mins = totalMins % 60;
+    const countdownStr = `${String(hours).padStart(2, '0')}:${String(mins).padStart(2, '0')}`;
+
+    const prayersFormatted = prayerList.map((p) => ({
+      name: p.name,
+      time: p.time,
+      isCurrent: p.key === currentPrayerKey,
+      isNext: p.key === nextPrayerItem.key,
+      icon: p.icon,
+    }));
 
     return {
       fajr,
@@ -77,10 +113,13 @@ export const calculateWidgetData = (latitude, longitude, methodName = 'Egypt', l
       asr,
       maghrib,
       isha,
-      nextPrayerName,
-      nextPrayerTime,
+      nextPrayerName: nextPrayerItem.name,
+      nextPrayerTime: nextPrayerItem.time,
+      countdown: countdownStr,
+      hijriDate: getHijriDateString(now),
       locationName,
-      updatedAt: new Date().toISOString(),
+      prayers: prayersFormatted,
+      updatedAt: now.toISOString(),
     };
   } catch (err) {
     console.warn('[PrayerWidgetBridge] Calculation error:', err.message);
@@ -101,18 +140,91 @@ export const updatePrayerWidget = async (latitude, longitude, methodName = 'Egyp
   if (!widgetData) return false;
 
   const jsonString = JSON.stringify(widgetData);
+  const appGroup = 'group.com.mahmoudbadr.sajdeen';
 
   try {
-    // Attempt shared group preferences if installed, or fallback gracefully
     const SharedGroupPreferences = require('react-native-shared-group-preferences').default;
-    const appGroup = 'group.com.mahmoudbadr.sajdeen';
-
+    await SharedGroupPreferences.setItem('sajdeen_prayer_times', jsonString, appGroup);
     await SharedGroupPreferences.setItem('SajdeenPrayerWidgetData', jsonString, appGroup);
-    console.log('[PrayerWidgetBridge] Successfully saved widget data to App Group:', appGroup);
+    console.log('[PrayerWidgetBridge] Successfully saved prayer widget data to App Group:', appGroup);
     return true;
   } catch (err) {
-    // Expected in Expo Go without native prebuild
-    console.log('[PrayerWidgetBridge] Shared storage ready for prebuild build:', err.message);
+    console.log('[PrayerWidgetBridge] Shared storage ready for native build:', err.message);
     return widgetData;
   }
 };
+
+/**
+ * Save Last Read Quran data to App Group for ContinueReadingWidget.
+ */
+export const updateLastReadWidget = async ({ surahName, surahNameArabic, ayahNumber, juzNumber, progress }) => {
+  const data = {
+    surahName: surahName || 'Al-Fatiha',
+    surahNameArabic: surahNameArabic || 'الفاتحة',
+    ayahNumber: ayahNumber || 1,
+    juzNumber: juzNumber || 1,
+    progress: typeof progress === 'number' ? progress : 0.0,
+    updatedAt: new Date().toISOString(),
+  };
+  const jsonString = JSON.stringify(data);
+  const appGroup = 'group.com.mahmoudbadr.sajdeen';
+
+  try {
+    const SharedGroupPreferences = require('react-native-shared-group-preferences').default;
+    await SharedGroupPreferences.setItem('sajdeen_last_read', jsonString, appGroup);
+    console.log('[PrayerWidgetBridge] Saved last read data to App Group:', appGroup);
+    return true;
+  } catch (err) {
+    return data;
+  }
+};
+
+/**
+ * Save Khatma progress data to App Group for KhatmaWidget.
+ */
+export const updateKhatmaWidget = async ({ number = 1, juzCompleted = 0, percentage = 0.0 }) => {
+  const data = {
+    number,
+    juzCompleted,
+    percentage,
+    updatedAt: new Date().toISOString(),
+  };
+  const jsonString = JSON.stringify(data);
+  const appGroup = 'group.com.mahmoudbadr.sajdeen';
+
+  try {
+    const SharedGroupPreferences = require('react-native-shared-group-preferences').default;
+    await SharedGroupPreferences.setItem('sajdeen_khatma', jsonString, appGroup);
+    console.log('[PrayerWidgetBridge] Saved khatma data to App Group:', appGroup);
+    return true;
+  } catch (err) {
+    return data;
+  }
+};
+
+/**
+ * Save Reading Streak data to App Group for StreakWidget.
+ */
+export const updateStreakWidget = async ({ currentStreak = 0, bestStreak = 0, weekDays = [], dayLabels = [], pagesRecitedToday = 0, pagesGoal = 10 }) => {
+  const data = {
+    currentStreak,
+    bestStreak,
+    weekDays: weekDays.length === 7 ? weekDays : [false, false, false, false, false, false, false],
+    dayLabels: dayLabels.length === 7 ? dayLabels : ['S', 'M', 'T', 'W', 'T', 'F', 'S'],
+    pagesRecitedToday,
+    pagesGoal,
+    updatedAt: new Date().toISOString(),
+  };
+  const jsonString = JSON.stringify(data);
+  const appGroup = 'group.com.mahmoudbadr.sajdeen';
+
+  try {
+    const SharedGroupPreferences = require('react-native-shared-group-preferences').default;
+    await SharedGroupPreferences.setItem('sajdeen_streak', jsonString, appGroup);
+    console.log('[PrayerWidgetBridge] Saved streak data to App Group:', appGroup);
+    return true;
+  } catch (err) {
+    return data;
+  }
+};
+

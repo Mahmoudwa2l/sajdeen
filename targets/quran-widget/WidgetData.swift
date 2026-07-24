@@ -101,6 +101,18 @@ private func jsonDict(forKey key: String) -> [String: Any]? {
     return dict
 }
 
+private func parsePrayerDate(timeStr: String, on baseDate: Date) -> Date? {
+    let parts = timeStr.split(separator: ":")
+    guard parts.count == 2,
+          let hour = Int(parts[0]),
+          let minute = Int(parts[1]) else { return nil }
+    var components = Calendar.current.dateComponents([.year, .month, .day], from: baseDate)
+    components.hour = hour
+    components.minute = minute
+    components.second = 0
+    return Calendar.current.date(from: components)
+}
+
 struct WidgetStore {
     static func lastRead() -> LastReadEntry {
         guard let d = jsonDict(forKey: "sajdeen_last_read") else { return .placeholder }
@@ -124,26 +136,75 @@ struct WidgetStore {
         )
     }
 
-    static func prayerTimes() -> PrayerTimesEntry {
-        guard let d = jsonDict(forKey: "sajdeen_prayer_times") else { return .placeholder }
-        var rows: [PrayerRowData] = []
-        if let arr = d["prayers"] as? [[String: Any]] {
-            for p in arr {
-                rows.append(PrayerRowData(
-                    name:      p["name"]      as? String ?? "",
-                    time:      p["time"]      as? String ?? "",
-                    isCurrent: p["isCurrent"] as? Bool   ?? false,
-                    isNext:    p["isNext"]    as? Bool   ?? false,
-                    icon:      p["icon"]      as? String ?? ""
-                ))
+    static func prayerTimes(for targetDate: Date = Date()) -> PrayerTimesEntry {
+        let dict = jsonDict(forKey: "sajdeen_prayer_times") ?? jsonDict(forKey: "SajdeenPrayerWidgetData")
+        guard let d = dict else { return .placeholder }
+
+        let fajrStr    = d["fajr"]    as? String ?? "05:00"
+        let dhuhrStr   = d["dhuhr"]   as? String ?? "12:00"
+        let asrStr     = d["asr"]     as? String ?? "15:15"
+        let maghribStr = d["maghrib"] as? String ?? "18:00"
+        let ishaStr    = d["isha"]    as? String ?? "19:30"
+
+        let items: [(key: String, name: String, timeStr: String, icon: String)] = [
+            ("fajr",    "Fajr",    fajrStr,    "🌅"),
+            ("dhuhr",   "Dhuhr",   dhuhrStr,   "☀️"),
+            ("asr",     "Asr",     asrStr,     "🌤"),
+            ("maghrib", "Maghrib", maghribStr, "🌇"),
+            ("isha",    "Isha",    ishaStr,    "🌙"),
+        ]
+
+        var parsedList: [(key: String, name: String, date: Date, timeStr: String, icon: String)] = []
+        for item in items {
+            if let dateObj = parsePrayerDate(timeStr: item.timeStr, on: targetDate) {
+                parsedList.append((key: item.key, name: item.name, date: dateObj, timeStr: item.timeStr, icon: item.icon))
             }
         }
+
+        var currentKey: String? = nil
+        var nextItem: (key: String, name: String, date: Date, timeStr: String, icon: String)? = nil
+
+        for item in parsedList {
+            if targetDate >= item.date {
+                currentKey = item.key
+            } else if nextItem == nil && targetDate < item.date {
+                nextItem = item
+            }
+        }
+
+        // If past Isha, next is Fajr tomorrow
+        if nextItem == nil, let tomorrow = Calendar.current.date(byAdding: .day, value: 1, to: targetDate),
+           let fajrTomorrow = parsePrayerDate(timeStr: fajrStr, on: tomorrow) {
+            nextItem = (key: "fajr", name: "Fajr", date: fajrTomorrow, timeStr: fajrStr, icon: "🌅")
+        }
+
+        let nextName = nextItem?.name ?? (d["nextPrayerName"] as? String ?? "Fajr")
+        let nextTime = nextItem?.timeStr ?? (d["nextPrayerTime"] as? String ?? "--:--")
+        let nextDate = nextItem?.date ?? targetDate
+
+        let diffSec = max(0, Int(nextDate.timeIntervalSince(targetDate)))
+        let totalMins = diffSec / 60
+        let hours = totalMins / 60
+        let mins = totalMins % 60
+        let countdownStr = String(format: "%02d:%02d", hours, mins)
+
+        var rows: [PrayerRowData] = []
+        for p in items {
+            rows.append(PrayerRowData(
+                name:      p.name,
+                time:      p.timeStr,
+                isCurrent: p.key == currentKey,
+                isNext:    p.key == (nextItem?.key ?? "fajr"),
+                icon:      p.icon
+            ))
+        }
+
         return PrayerTimesEntry(
-            date: Date(),
-            nextPrayerName: d["nextPrayerName"] as? String ?? "Fajr",
-            nextPrayerTime: d["nextPrayerTime"] as? String ?? "--:--",
-            countdown:      d["countdown"]      as? String ?? "--:--",
-            hijriDate:      d["hijriDate"]      as? String ?? "",
+            date: targetDate,
+            nextPrayerName: nextName,
+            nextPrayerTime: nextTime,
+            countdown:      countdownStr,
+            hijriDate:      d["hijriDate"] as? String ?? "1448 H",
             prayers: rows
         )
     }

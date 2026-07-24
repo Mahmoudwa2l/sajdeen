@@ -13,31 +13,31 @@ describe('PrayerAlertSheet', () => {
   });
 
   it('renders sound options (Test 7.2)', async () => {
-    render(<PrayerAlertSheet />);
+    const res = await render(<PrayerAlertSheet />);
 
-    const triggerBtn = await screen.findByText('All');
+    const triggerBtn = await res.findByText('All');
     fireEvent.press(triggerBtn);
 
     await waitFor(() => {
-      expect(screen.getByText('Default')).toBeTruthy();
-      expect(screen.getByText('Makkah')).toBeTruthy();
-      expect(screen.getByText('Madinah')).toBeTruthy();
-      expect(screen.getByText('Mishary')).toBeTruthy();
+      expect(res.getByText('Default')).toBeTruthy();
+      expect(res.getByText('Makkah')).toBeTruthy();
+      expect(res.getByText('Madinah')).toBeTruthy();
+      expect(res.getByText('Mishary')).toBeTruthy();
     });
   });
 
   it('plays local preview on tap (Test 7.3)', async () => {
-    render(<PrayerAlertSheet />);
+    const res = await render(<PrayerAlertSheet />);
 
-    const triggerBtn = await screen.findByText('All');
+    const triggerBtn = await res.findByText('All');
     fireEvent.press(triggerBtn);
 
     await waitFor(() => {
-      const defaultOption = screen.getByText('Default');
+      const defaultOption = res.getByText('Default');
       expect(defaultOption).toBeTruthy();
     });
 
-    const makkahOption = screen.getByText('Makkah');
+    const makkahOption = res.getByText('Makkah');
     fireEvent.press(makkahOption);
   });
 });

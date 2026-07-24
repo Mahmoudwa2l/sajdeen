@@ -1,4 +1,10 @@
-import { calculateWidgetData, updatePrayerWidget } from '../../src/services/PrayerWidgetBridge';
+import {
+  calculateWidgetData,
+  updatePrayerWidget,
+  updateLastReadWidget,
+  updateKhatmaWidget,
+  updateStreakWidget,
+} from '../../src/services/PrayerWidgetBridge';
 
 describe('PrayerWidgetBridge Service', () => {
   const mockLat = 30.0444; // Cairo latitude
@@ -29,6 +35,38 @@ describe('PrayerWidgetBridge Service', () => {
 
   it('executes updatePrayerWidget without throwing errors', async () => {
     const result = await updatePrayerWidget(mockLat, mockLng, 'Egypt', 'Cairo');
+    expect(result).toBeTruthy();
+  });
+
+  it('executes updateLastReadWidget without throwing errors', async () => {
+    const result = await updateLastReadWidget({
+      surahName: 'Al-Baqarah',
+      surahNameArabic: 'البقرة',
+      ayahNumber: 255,
+      juzNumber: 3,
+      progress: 0.5,
+    });
+    expect(result).toBeTruthy();
+  });
+
+  it('executes updateKhatmaWidget without throwing errors', async () => {
+    const result = await updateKhatmaWidget({
+      number: 2,
+      juzCompleted: 15,
+      percentage: 0.5,
+    });
+    expect(result).toBeTruthy();
+  });
+
+  it('executes updateStreakWidget without throwing errors', async () => {
+    const result = await updateStreakWidget({
+      currentStreak: 7,
+      bestStreak: 14,
+      weekDays: [true, true, true, true, true, false, false],
+      dayLabels: ['S', 'M', 'T', 'W', 'T', 'F', 'S'],
+      pagesRecitedToday: 5,
+      pagesGoal: 10,
+    });
     expect(result).toBeTruthy();
   });
 });

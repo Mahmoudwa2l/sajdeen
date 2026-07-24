@@ -1,9 +1,41 @@
 import { StyleSheet } from 'react-native';
 
 export const styles = StyleSheet.create({
-  container: { flex: 1 },
+  backdrop: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(0,0,0,0.65)',
+  },
 
-  hero: { paddingHorizontal: 20, paddingBottom: 16, overflow: 'hidden' },
+  sheetContainer: {
+    position: 'absolute',
+    left: 0, right: 0, bottom: 0,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    overflow: 'hidden',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: -4 },
+    shadowOpacity: 0.25,
+    shadowRadius: 20,
+    elevation: 20,
+  },
+
+  hero: {
+    paddingHorizontal: 20,
+    paddingBottom: 16,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    overflow: 'hidden',
+  },
+  dragHandleContainer: {
+    alignItems: 'center',
+    paddingVertical: 10,
+  },
+  dragHandle: {
+    width: 40,
+    height: 4.5,
+    borderRadius: 3,
+    backgroundColor: 'rgba(255,255,255,0.4)',
+  },
   decCircle1: {
     position: 'absolute', width: 160, height: 160, borderRadius: 80,
     backgroundColor: 'rgba(255,255,255,0.08)', top: -40, right: -30,
@@ -12,7 +44,7 @@ export const styles = StyleSheet.create({
     position: 'absolute', width: 100, height: 100, borderRadius: 50,
     backgroundColor: 'rgba(255,255,255,0.06)', top: 50, right: 50,
   },
-  heroTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 },
+  heroTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
   rowRTL: { flexDirection: 'row-reverse' },
   closeBtn: {
     width: 40, height: 40, borderRadius: 20,
@@ -28,8 +60,41 @@ export const styles = StyleSheet.create({
   nisabRow: {
     flexDirection: 'row', alignItems: 'center', gap: 6,
     borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8,
+    marginBottom: 12,
   },
-  nisabText: { color: 'rgba(255,255,255,0.8)', fontSize: 12, lineHeight: 18, flex: 1 },
+  nisabText: { color: 'rgba(255,255,255,0.85)', fontSize: 12, lineHeight: 18, flex: 1 },
+
+  /* Slide Tabs */
+  tabs: {
+    flexDirection: 'row',
+    borderRadius: 14,
+    padding: 3,
+  },
+  tab: {
+    flex: 1,
+    paddingVertical: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 12,
+  },
+  tabActive: {
+    backgroundColor: '#FFFFFF',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.12,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  tabText: {
+    color: 'rgba(255,255,255,0.8)',
+    fontSize: 13,
+    lineHeight: 19,
+    fontWeight: '600',
+  },
+  tabTextActive: {
+    color: '#F97316',
+    fontWeight: '700',
+  },
 
   content: { padding: 16, gap: 12 },
 

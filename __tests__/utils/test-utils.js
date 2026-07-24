@@ -1,6 +1,5 @@
 import React from 'react';
-import { render as rntlRender } from '@testing-library/react-native';
-import * as RNTL from '@testing-library/react-native';
+import { render as rntlRender, screen } from '@testing-library/react-native';
 import { ThemeProvider } from '../../src/theme/ThemeContext';
 import { TimeFormatProvider } from '../../src/utils/useTimeFormat';
 import { FALLBACK_TIMES } from '../../src/utils/prayerUtils';
@@ -65,4 +64,4 @@ const customRender = (ui, options) => {
 };
 
 export * from '@testing-library/react-native';
-export { AllTheProviders, customRender as render, customRender as renderWithProviders };
+export { AllTheProviders, customRender as render, customRender as renderWithProviders, screen };
