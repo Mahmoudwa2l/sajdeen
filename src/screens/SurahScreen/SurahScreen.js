@@ -10,7 +10,7 @@ import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTheme } from '../../theme/ThemeContext';
 import { useTranslation } from 'react-i18next';
 import useVerses from '../../hooks/useVerses';
-import useQuranPlayer from '../../hooks/useQuranPlayer';
+import { useQuranPlayerContext } from '../../utils/QuranPlayerContext';
 import {
   getBookmarks, toggleBookmark, isBookmarked, setLastRead,
   getSettings, getSelectedReciter,
@@ -160,7 +160,7 @@ const SurahScreen = ({ visible, surahNumber, initialAyahNumber = null, allChapte
 
   // ─── Data & audio (reciter-aware) ────────
   const { verses, loading, error, reload: reloadVerses } = useVerses(surahNumber, reciterSlug, showTajweed);
-  const player = useQuranPlayer();
+  const player = useQuranPlayerContext();
 
   // ─── Smooth progress bar (native-driven) ───
   const progressAnim = useRef(new Animated.Value(0)).current;
@@ -225,25 +225,20 @@ const SurahScreen = ({ visible, surahNumber, initialAyahNumber = null, allChapte
   const prevChapter = allChapters.find((c) => c.number === (surahNumber ?? 0) - 1) ?? null;
   const nextChapter = allChapters.find((c) => c.number === (surahNumber ?? 0) + 1) ?? null;
 
-  // ─── Reset on surah change ────────────────
+  // ─── Reset layouts on surah change ────────
   useEffect(() => {
-    player.stop();
-    setShowMiniPlayer(false);
     ayahLayouts.current = {};
   }, [surahNumber]);
 
-  // ─── Stop on close ────────────────────────
+  // ─── Sync verses & metadata into global player ───
   useEffect(() => {
-    if (!visible) {
-      player.stop();
-      setShowMiniPlayer(false);
+    if (verses && verses.length > 0) {
+      player.setSurahVerses(verses, {
+        surahName: chapterMeta?.name || '',
+        reciterName: reciterName || 'Mishary Rashid Alafasy',
+      });
     }
-  }, [visible]);
-
-  // ─── Sync verses into player ──────────────
-  useEffect(() => {
-    player.setSurahVerses(verses);
-  }, [verses]);
+  }, [verses, chapterMeta, reciterName]);
 
   // ─── Initial Jump ────────────────────────
   useEffect(() => {

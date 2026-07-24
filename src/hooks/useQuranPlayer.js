@@ -46,6 +46,9 @@ const useQuranPlayer = () => {
   /* Pre-buffer cache */
   const cacheRef = useRef({});
 
+  const surahNameRef = useRef('');
+  const reciterNameRef = useRef('');
+
   /* Keep refs in sync */
   useEffect(() => { loopRef.current = loopMode; }, [loopMode]);
   useEffect(() => { autoPlayRef.current = autoPlay; }, [autoPlay]);
@@ -144,13 +147,18 @@ const useQuranPlayer = () => {
     
     soundRef.current = player;
     
-    // Set up Lock Screen Controls (Spotify-style)
+    // Set up Lock Screen Controls (Spotify/Podcast style)
     try {
       const ayahNumber = verse.number || verse.ayahNumber || index + 1;
+      const titleText = surahNameRef.current
+        ? `${surahNameRef.current} • Ayah ${ayahNumber}`
+        : `Ayah ${ayahNumber}`;
+      const artistText = reciterNameRef.current || 'Sajdeen Quran';
+
       player.setActiveForLockScreen(true, {
-        title: `Ayah ${ayahNumber}`,
-        artist: 'Sajdeen Quran',
-        albumTitle: 'Holy Quran',
+        title: titleText,
+        artist: artistText,
+        albumTitle: 'The Holy Quran',
         artworkUrl: Image.resolveAssetSource(require('../../assets/icon.png')).uri,
       });
     } catch(e) {}
@@ -228,8 +236,10 @@ const useQuranPlayer = () => {
 
   /* ══════ Public API ══════ */
 
-  const setSurahVerses = useCallback((verses) => {
+  const setSurahVerses = useCallback((verses, meta = {}) => {
     versesRef.current = verses ?? [];
+    if (meta.surahName) surahNameRef.current = meta.surahName;
+    if (meta.reciterName) reciterNameRef.current = meta.reciterName;
     _clearCache();
   }, [_clearCache]);
 

@@ -53,6 +53,8 @@ function WidgetDeepLinkHandler() {
   return null;
 }
 
+import { QuranPlayerProvider } from '../src/utils/QuranPlayerContext';
+
 export default function RootLayout() {
   const [fontsLoaded] = useFonts({
     Amiri_400Regular,
@@ -78,9 +80,11 @@ export default function RootLayout() {
         <ThemeProvider>
           <TimeFormatProvider>
             <PrayerTimesProvider>
-              <Stack screenOptions={{ headerShown: false }} />
-              <WidgetDeepLinkHandler />
-              <ActiveAzanScreen />
+              <QuranPlayerProvider>
+                <Stack screenOptions={{ headerShown: false }} />
+                <WidgetDeepLinkHandler />
+                <ActiveAzanScreen />
+              </QuranPlayerProvider>
             </PrayerTimesProvider>
           </TimeFormatProvider>
         </ThemeProvider>
