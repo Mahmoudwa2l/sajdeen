@@ -4,6 +4,8 @@
  * API Key: umh_8e7f4d119392daf43802c5c59cd3953ab393434c
  */
 
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
 const UMMAH_BASE_URL = 'https://ummahapi.com/api';
 const UMMAH_API_KEY = 'umh_8e7f4d119392daf43802c5c59cd3953ab393434c';
 
@@ -193,4 +195,87 @@ export const fetchSingleAyah = async (surahId, ayahNumber, script = 'uthmani') =
     console.warn('[UmmahAPI] fetchSingleAyah error:', err.message);
     return null;
   }
+};
+
+const VERSE_OF_THE_DAY_KEY = '@sajdeen_daily_verse_v1';
+
+const DAILY_VERSE_TARGETS = [
+  { surahId: 94, ayah: 6 },   // Ash-Sharh 94:6
+  { surahId: 65, ayah: 3 },   // At-Talaq 65:3
+  { surahId: 2,  ayah: 152 },  // Al-Baqarah 2:152
+  { surahId: 93, ayah: 5 },   // Ad-Duha 93:5
+  { surahId: 2,  ayah: 201 },  // Al-Baqarah 2:201
+  { surahId: 3,  ayah: 139 },  // Ali Imran 3:139
+  { surahId: 39, ayah: 53 },  // Az-Zumar 39:53
+  { surahId: 55, ayah: 60 },  // Ar-Rahman 55:60
+  { surahId: 2,  ayah: 286 },  // Al-Baqarah 2:286
+  { surahId: 13, ayah: 28 },  // Ar-Ra'd 13:28
+];
+
+const FALLBACK_VERSES = [
+  {
+    arabic: 'إِنَّ مَعَ الْعُسْرِ يُسْرًا',
+    english: 'Indeed, with hardship comes ease.',
+    reference: 'Ash-Sharh 94:6',
+  },
+  {
+    arabic: 'وَمَن يَتَوَكَّلْ عَلَى اللَّهِ فَهُوَ حَسْبُهُ',
+    english: 'And whoever relies upon Allah – then He is sufficient for him.',
+    reference: 'At-Talaq 65:3',
+  },
+  {
+    arabic: 'فَاذْكُرُونِي أَذْكُرْكُمْ وَاشْكُرُوا لِي وَلَا تَكْفُرُونِ',
+    english: 'So remember Me; I will remember you. And be grateful to Me and do not deny Me.',
+    reference: 'Al-Baqarah 2:152',
+  },
+];
+
+/**
+ * Fetch & cache Verse of the Day from Ummah API.
+ * Automatically invalidates and renews cache at the start of each new calendar day.
+ */
+export const fetchVerseOfTheDay = async () => {
+  const now = new Date();
+  const todayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+
+  const dayOfYear = Math.floor((now - new Date(now.getFullYear(), 0, 0)) / 86400000);
+  const targetIndex = dayOfYear % DAILY_VERSE_TARGETS.length;
+  const target = DAILY_VERSE_TARGETS[targetIndex];
+
+  try {
+    const cachedRaw = await AsyncStorage.getItem(VERSE_OF_THE_DAY_KEY);
+    if (cachedRaw) {
+      const cached = JSON.parse(cachedRaw);
+      if (cached?.dateKey === todayKey && cached?.verse?.arabic) {
+        return cached.verse;
+      }
+    }
+  } catch (_) {}
+
+  // Fresh day or invalid cache — fetch fresh verse from Ummah API for today
+  try {
+    const data = await fetchSingleAyah(target.surahId, target.ayah);
+    if (data && data.verse && data.surah) {
+      const freshVerse = {
+        arabic: (data.verse.arabic || '').trim(),
+        english: (data.verse.translations?.sahih_international || data.verse.translations?.french || '').trim(),
+        reference: `${data.surah.name_english} ${data.surah.number}:${data.verse.ayah}`,
+        surahNameArabic: data.surah.name_arabic,
+        surahNumber: data.surah.number,
+        ayahNumber: data.verse.ayah,
+      };
+
+      // Renew cache for today
+      await AsyncStorage.setItem(
+        VERSE_OF_THE_DAY_KEY,
+        JSON.stringify({ dateKey: todayKey, verse: freshVerse })
+      );
+      return freshVerse;
+    }
+  } catch (err) {
+    console.warn('[UmmahAPI] fetchVerseOfTheDay network error:', err.message);
+  }
+
+  // Network failed — return fallback verse without locking cache so it retries next time online
+  return FALLBACK_VERSES[dayOfYear % FALLBACK_VERSES.length];
 };

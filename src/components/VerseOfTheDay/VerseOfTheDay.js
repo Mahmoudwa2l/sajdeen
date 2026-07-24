@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { View, Text, TouchableOpacity, Share, Alert } from 'react-native';
 import { styles } from './VerseOfTheDay.styles';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -6,34 +6,13 @@ import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTheme } from '../../theme/ThemeContext';
 import { useTranslation } from 'react-i18next';
 import VerseShareModal from '../VerseShareModal';
+import { fetchVerseOfTheDay } from '../../services/ummahApi';
 
-const VERSES = [
-  {
-    arabic: 'إِنَّ مَعَ الْعُسْرِ يُسْرًا',
-    english: 'Indeed, with hardship comes ease.',
-    reference: 'Ash-Sharh 94:6',
-  },
-  {
-    arabic: 'وَمَن يَتَوَكَّلْ عَلَى اللَّهِ فَهُوَ حَسْبُهُ',
-    english: 'And whoever relies upon Allah – then He is sufficient for him.',
-    reference: 'At-Talaq 65:3',
-  },
-  {
-    arabic: 'فَاذْكُرُونِي أَذْكُرْكُمْ وَاشْكُرُوا لِي وَلَا تَكْفُرُونِ',
-    english: 'So remember Me; I will remember you. And be grateful to Me and do not deny Me.',
-    reference: 'Al-Baqarah 2:152',
-  },
-  {
-    arabic: 'وَلَسَوْفَ يُعْطِيكَ رَبُّكَ فَتَرْضَىٰ',
-    english: 'And your Lord is going to give you, and you will be satisfied.',
-    reference: 'Ad-Duha 93:5',
-  },
-  {
-    arabic: 'رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ',
-    english: 'Our Lord, give us in this world that which is good and in the Hereafter that which is good and protect us from the punishment of the Fire.',
-    reference: 'Al-Baqarah 2:201',
-  },
-];
+const DEFAULT_FALLBACK_VERSE = {
+  arabic: 'إِنَّ مَعَ الْعُسْرِ يُسْرًا',
+  english: 'Indeed, with hardship comes ease.',
+  reference: 'Ash-Sharh 94:6',
+};
 
 const VerseOfTheDay = () => {
   const { colors } = useTheme();
@@ -41,12 +20,18 @@ const VerseOfTheDay = () => {
   const isRTL = ['ar', 'ur'].includes(i18n.language);
   const [saved, setSaved] = useState(false);
   const [shareModalVisible, setShareModalVisible] = useState(false);
+  const [verse, setVerse] = useState(DEFAULT_FALLBACK_VERSE);
 
-  // Pick verse based on day of year
-  const dayOfYear = Math.floor(
-    (Date.now() - new Date(new Date().getFullYear(), 0, 0)) / 86400000
-  );
-  const verse = VERSES[dayOfYear % VERSES.length];
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      const dailyVerse = await fetchVerseOfTheDay();
+      if (active && dailyVerse) {
+        setVerse(dailyVerse);
+      }
+    })();
+    return () => { active = false; };
+  }, []);
 
   const handleShare = () => {
     setShareModalVisible(true);
