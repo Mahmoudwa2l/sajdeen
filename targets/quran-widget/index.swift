@@ -1,11 +1,12 @@
 import WidgetKit
 import SwiftUI
 
-/// Single entry point registering Prayer Times and Continue Reading widgets.
+/// Single entry point registering Prayer Times, Continue Reading, and Streak widgets.
 @main
 struct SajdeenWidgetBundle: WidgetBundle {
     var body: some Widget {
         PrayerTimesWidget()
         ContinueReadingWidget()
+        StreakWidget()
     }
 }

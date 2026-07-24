@@ -176,6 +176,29 @@ const DailyPrayerLog = ({ prayerTimes, onAzkarPrompt }) => {
 
     setStreak(count);
     await AsyncStorage.setItem(STREAK_KEY, JSON.stringify(count));
+
+    // Sync updated streak & 7-day progress to iOS App Group widget
+    try {
+      const { updateStreakWidget } = require('../../services/PrayerWidgetBridge');
+      const now = new Date();
+      const sun = new Date(now);
+      sun.setDate(now.getDate() - now.getDay());
+      const weekDays = [];
+      for (let i = 0; i < 7; i++) {
+        const dayDate = new Date(sun);
+        dayDate.setDate(sun.getDate() + i);
+        const dayKey = getDateKey(dayDate);
+        const log = allLogs[dayKey] || {};
+        const isComplete = PRAYERS.every((p) => log[p]);
+        weekDays.push(isComplete);
+      }
+      updateStreakWidget({
+        currentStreak: count,
+        bestStreak: count,
+        weekDays,
+        dayLabels: ['S', 'M', 'T', 'W', 'T', 'F', 'S'],
+      });
+    } catch (_) {}
   };
 
   const togglePrayer = async (prayer) => {
