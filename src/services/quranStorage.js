@@ -82,9 +82,22 @@ export const getLastRead = async () => {
   } catch { return null; }
 };
 
-export const setLastRead = async ({ surahId, surahName, ayahNumber, juz }) => {
+export const setLastRead = async ({ surahId, surahName, surahNameArabic, ayahNumber, juz }) => {
   try {
-    await AsyncStorage.setItem(KEYS.LAST_READ, JSON.stringify({ surahId, surahName, ayahNumber, juz, readAt: Date.now() }));
+    const data = { surahId, surahName, surahNameArabic, ayahNumber, juz, readAt: Date.now() };
+    await AsyncStorage.setItem(KEYS.LAST_READ, JSON.stringify(data));
+
+    // Automatically sync updated reading position to Continue Reading Widget
+    try {
+      const { updateLastReadWidget } = require('./PrayerWidgetBridge');
+      updateLastReadWidget({
+        surahName: surahName || 'Surah',
+        surahNameArabic: surahNameArabic || surahName || 'السورة',
+        ayahNumber: ayahNumber || 1,
+        juzNumber: juz || 1,
+        progress: 0.0,
+      });
+    } catch (_) {}
   } catch { /* silent */ }
 };
 

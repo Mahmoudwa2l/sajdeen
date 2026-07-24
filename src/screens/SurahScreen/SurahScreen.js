@@ -289,15 +289,29 @@ const SurahScreen = ({ visible, surahNumber, initialAyahNumber = null, allChapte
     return () => clearTimeout(timer);
   }, [player.activeIndex]);
 
-  // ─── Track last read ─────────────────────
+  // ─── Track last read on open ─────────────
+  useEffect(() => {
+    if (visible && chapterMeta) {
+      setLastRead({
+        surahId: surahNumber,
+        surahName: chapterMeta.name ?? '',
+        surahNameArabic: chapterMeta.nameArabic ?? chapterMeta.name ?? '',
+        ayahNumber: initialAyahNumber || 1,
+        juz: chapterMeta.juz ?? 1,
+      });
+    }
+  }, [visible, chapterMeta, surahNumber, initialAyahNumber]);
+
+  // ─── Track last read on verse tap ────────
   const onAyahPress = useCallback(async (verse, index) => {
     player.playAyah(index);
     setShowMiniPlayer(true);
     await setLastRead({
       surahId: surahNumber,
       surahName: chapterMeta?.name ?? '',
+      surahNameArabic: chapterMeta?.nameArabic ?? chapterMeta?.name ?? '',
       ayahNumber: verse.number,
-      juz: chapterMeta?.juz ?? null,
+      juz: chapterMeta?.juz ?? 1,
     });
   }, [surahNumber, chapterMeta, player]);
 
