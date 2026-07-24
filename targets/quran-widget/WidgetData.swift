@@ -89,6 +89,26 @@ struct StreakEntry: TimelineEntry {
     )
 }
 
+struct HijriDateEntry: TimelineEntry {
+    let date: Date
+    let hijriDay: String
+    let hijriMonth: String
+    let hijriYear: String
+    let hijriMonthAr: String
+    let weekday: String
+    let gregorianDate: String
+
+    static let placeholder = HijriDateEntry(
+        date: Date(),
+        hijriDay: "14",
+        hijriMonth: "Safar",
+        hijriYear: "1448 AH",
+        hijriMonthAr: "صفر",
+        weekday: "Friday",
+        gregorianDate: "Fri, Jul 24"
+    )
+}
+
 // MARK: - UserDefaults Loader
 
 private func jsonDict(forKey key: String) -> [String: Any]? {
@@ -221,6 +241,19 @@ struct WidgetStore {
             dayLabels:         dayLabels,
             pagesRecitedToday: d["pagesRecitedToday"] as? Int ?? 0,
             pagesGoal:         d["pagesGoal"]          as? Int ?? 10
+        )
+    }
+
+    static func hijriDate() -> HijriDateEntry {
+        guard let d = jsonDict(forKey: "sajdeen_hijri_date") else { return .placeholder }
+        return HijriDateEntry(
+            date: Date(),
+            hijriDay:      d["hijriDay"]      as? String ?? "14",
+            hijriMonth:    d["hijriMonth"]    as? String ?? "Safar",
+            hijriYear:     d["hijriYear"]     as? String ?? "1448 AH",
+            hijriMonthAr:  d["hijriMonthAr"]  as? String ?? "صفر",
+            weekday:       d["weekday"]       as? String ?? "Friday",
+            gregorianDate: d["gregorianDate"] as? String ?? "Fri, Jul 24"
         )
     }
 }

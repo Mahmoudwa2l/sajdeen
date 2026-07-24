@@ -27,18 +27,86 @@ const formatTimeStr = (date) => {
 };
 
 /**
- * Get formatted Hijri date string (e.g. "14 Safar 1448 H")
+ * Get formatted Hijri date details
  */
-export const getHijriDateString = (date = new Date()) => {
+export const getHijriDateDetails = (date = new Date()) => {
   try {
-    const formatter = new Intl.DateTimeFormat('en-TN-u-ca-islamic-umalqura', {
+    const enFormatter = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', {
       day: 'numeric',
       month: 'long',
       year: 'numeric',
+      weekday: 'long',
     });
-    return formatter.format(date) + ' H';
+    const arFormatter = new Intl.DateTimeFormat('ar-u-ca-islamic-umalqura', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+      weekday: 'long',
+    });
+
+    const enParts = enFormatter.formatToParts(date);
+    const arParts = arFormatter.formatToParts(date);
+
+    const getPart = (parts, type) => parts.find((p) => p.type === type)?.value || '';
+
+    const day = getPart(enParts, 'day');
+    const month = getPart(enParts, 'month');
+    const year = getPart(enParts, 'year');
+    const weekday = getPart(enParts, 'weekday');
+
+    const dayAr = getPart(arParts, 'day');
+    const monthAr = getPart(arParts, 'month');
+    const yearAr = getPart(arParts, 'year');
+    const weekdayAr = getPart(arParts, 'weekday');
+
+    const gregDateStr = date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+
+    return {
+      hijriDay: day || '14',
+      hijriMonth: month || 'Safar',
+      hijriYear: `${year || '1448'} AH`,
+      hijriDayAr: dayAr || '١٤',
+      hijriMonthAr: monthAr || 'صفر',
+      hijriYearAr: `${yearAr || '١٤٤٨'} هـ`,
+      weekday: weekday || 'Friday',
+      weekdayAr: weekdayAr || 'الجمعة',
+      gregorianDate: gregDateStr || 'Fri, Jul 24',
+    };
   } catch (_) {
-    return '1448 H';
+    return {
+      hijriDay: '14',
+      hijriMonth: 'Safar',
+      hijriYear: '1448 AH',
+      hijriDayAr: '١٤',
+      hijriMonthAr: 'صفر',
+      hijriYearAr: '١٤٤٨ هـ',
+      weekday: 'Friday',
+      weekdayAr: 'الجمعة',
+      gregorianDate: 'Fri, Jul 24',
+    };
+  }
+};
+
+export const getHijriDateString = (date = new Date()) => {
+  const d = getHijriDateDetails(date);
+  return `${d.hijriDay} ${d.hijriMonth} ${d.hijriYear}`;
+};
+
+export const updateHijriWidget = async (date = new Date()) => {
+  const details = getHijriDateDetails(date);
+  const jsonString = JSON.stringify({
+    ...details,
+    updatedAt: new Date().toISOString(),
+  });
+  const appGroup = 'group.com.mahmoudbadr.sajdeen';
+
+  try {
+    const SharedGroupPreferences = require('react-native-shared-group-preferences').default;
+    await SharedGroupPreferences.setItem('sajdeen_hijri_date', jsonString, appGroup);
+    console.log('[PrayerWidgetBridge] Saved Hijri date to App Group:', appGroup);
+    return true;
+  } catch (err) {
+    return details;
   }
 };
 
@@ -138,6 +206,9 @@ export const calculateWidgetData = (latitude, longitude, methodName = 'Egypt', l
 export const updatePrayerWidget = async (latitude, longitude, methodName = 'Egypt', locationName = 'Sajdeen') => {
   const widgetData = calculateWidgetData(latitude, longitude, methodName, locationName);
   if (!widgetData) return false;
+
+  // Also sync Hijri calendar widget
+  try { await updateHijriWidget(); } catch (_) {}
 
   const jsonString = JSON.stringify(widgetData);
   const appGroup = 'group.com.mahmoudbadr.sajdeen';

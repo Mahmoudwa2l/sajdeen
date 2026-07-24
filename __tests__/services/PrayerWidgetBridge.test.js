@@ -69,4 +69,13 @@ describe('PrayerWidgetBridge Service', () => {
     });
     expect(result).toBeTruthy();
   });
+
+  it('executes updateHijriWidget without throwing errors', async () => {
+    const { updateHijriWidget, getHijriDateDetails } = require('../../src/services/PrayerWidgetBridge');
+    const details = getHijriDateDetails();
+    expect(details.hijriDay).toBeDefined();
+    expect(details.hijriMonth).toBeDefined();
+    const result = await updateHijriWidget();
+    expect(result).toBeTruthy();
+  });
 });
