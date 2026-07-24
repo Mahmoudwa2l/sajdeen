@@ -2,6 +2,7 @@
  * quranStorage.js — AsyncStorage helpers for caching Quran data & user preferences
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { surahs } from '../data/surahs';
 
 const KEYS = {
   CHAPTERS: 'quran:chapters',
@@ -84,21 +85,39 @@ export const getLastRead = async () => {
 
 export const setLastRead = async ({ surahId, surahName, surahNameArabic, ayahNumber, juz }) => {
   try {
-    const data = { surahId, surahName, surahNameArabic, ayahNumber, juz, readAt: Date.now() };
+    const foundSurah = (surahs || []).find((s) => s.number === Number(surahId));
+    const finalSurahName = surahName || foundSurah?.name || `Surah ${surahId}`;
+    const finalSurahNameArabic = surahNameArabic || foundSurah?.arabicName || finalSurahName;
+    const totalAyahs = foundSurah?.ayahs || 1;
+    const currentAyah = ayahNumber || 1;
+    const progress = Math.min(1.0, Math.max(0.0, currentAyah / totalAyahs));
+
+    const data = {
+      surahId: Number(surahId) || 1,
+      surahName: finalSurahName,
+      surahNameArabic: finalSurahNameArabic,
+      ayahNumber: currentAyah,
+      juz: juz || 1,
+      progress,
+      readAt: Date.now(),
+    };
+
     await AsyncStorage.setItem(KEYS.LAST_READ, JSON.stringify(data));
 
     // Automatically sync updated reading position to Continue Reading Widget
     try {
       const { updateLastReadWidget } = require('./PrayerWidgetBridge');
-      updateLastReadWidget({
-        surahName: surahName || 'Surah',
-        surahNameArabic: surahNameArabic || surahName || 'السورة',
-        ayahNumber: ayahNumber || 1,
+      await updateLastReadWidget({
+        surahName: finalSurahName,
+        surahNameArabic: finalSurahNameArabic,
+        ayahNumber: currentAyah,
         juzNumber: juz || 1,
-        progress: 0.0,
+        progress,
       });
     } catch (_) {}
-  } catch { /* silent */ }
+  } catch (err) {
+    console.warn('[quranStorage] setLastRead error:', err.message);
+  }
 };
 
 // ─── Display Settings ────────────────────────

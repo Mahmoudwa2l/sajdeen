@@ -291,16 +291,50 @@ const SurahScreen = ({ visible, surahNumber, initialAyahNumber = null, allChapte
 
   // ─── Track last read on open ─────────────
   useEffect(() => {
-    if (visible && chapterMeta) {
+    if (visible && surahNumber) {
       setLastRead({
         surahId: surahNumber,
-        surahName: chapterMeta.name ?? '',
-        surahNameArabic: chapterMeta.nameArabic ?? chapterMeta.name ?? '',
+        surahName: chapterMeta?.name || '',
+        surahNameArabic: chapterMeta?.arabicName || chapterMeta?.name || '',
         ayahNumber: initialAyahNumber || 1,
-        juz: chapterMeta.juz ?? 1,
+        juz: chapterMeta?.juz || 1,
       });
     }
   }, [visible, chapterMeta, surahNumber, initialAyahNumber]);
+
+  // ─── Track last read on active audio playback ───
+  useEffect(() => {
+    if (visible && player.activeIndex !== null && verses[player.activeIndex]) {
+      const activeVerse = verses[player.activeIndex];
+      setLastRead({
+        surahId: surahNumber,
+        surahName: chapterMeta?.name || '',
+        surahNameArabic: chapterMeta?.arabicName || chapterMeta?.name || '',
+        ayahNumber: activeVerse.number,
+        juz: chapterMeta?.juz || 1,
+      });
+    }
+  }, [visible, player.activeIndex, verses, surahNumber, chapterMeta]);
+
+  // ─── Track last read on scroll ───────────
+  const onViewableItemsChanged = useRef(({ viewableItems }) => {
+    if (viewableItems && viewableItems.length > 0) {
+      const firstVisible = viewableItems[0]?.item;
+      if (firstVisible && typeof firstVisible.number === 'number') {
+        setLastRead({
+          surahId: surahNumber,
+          surahName: chapterMeta?.name || '',
+          surahNameArabic: chapterMeta?.arabicName || chapterMeta?.name || '',
+          ayahNumber: firstVisible.number,
+          juz: chapterMeta?.juz || 1,
+        });
+      }
+    }
+  }).current;
+
+  const viewabilityConfig = useRef({
+    itemVisiblePercentThreshold: 50,
+  }).current;
 
   // ─── Track last read on verse tap ────────
   const onAyahPress = useCallback(async (verse, index) => {
@@ -308,10 +342,10 @@ const SurahScreen = ({ visible, surahNumber, initialAyahNumber = null, allChapte
     setShowMiniPlayer(true);
     await setLastRead({
       surahId: surahNumber,
-      surahName: chapterMeta?.name ?? '',
-      surahNameArabic: chapterMeta?.nameArabic ?? chapterMeta?.name ?? '',
+      surahName: chapterMeta?.name || '',
+      surahNameArabic: chapterMeta?.arabicName || chapterMeta?.name || '',
       ayahNumber: verse.number,
-      juz: chapterMeta?.juz ?? 1,
+      juz: chapterMeta?.juz || 1,
     });
   }, [surahNumber, chapterMeta, player]);
 
@@ -508,6 +542,8 @@ const SurahScreen = ({ visible, surahNumber, initialAyahNumber = null, allChapte
             maxToRenderPerBatch={6}
             windowSize={7}
             removeClippedSubviews={true}
+            onViewableItemsChanged={onViewableItemsChanged}
+            viewabilityConfig={viewabilityConfig}
             onScrollToIndexFailed={(info) => {
               // Scroll to approximate offset, then retry
               scrollRef.current?.scrollToOffset({ offset: info.averageItemLength * info.index, animated: true });
