@@ -58,7 +58,7 @@ struct PrayerRowView: View {
             Spacer()
             Text(prayer.time)
                 .font(.system(size: 13, weight: .bold))
-                .foregroundColor(Color(red: 15/255, green: 110/255, blue: 86/255))
+                .foregroundColor(prayer.isNext || prayer.isCurrent ? Color.sajGreen : Color.sajTextPri)
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 5)

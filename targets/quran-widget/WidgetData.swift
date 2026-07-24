@@ -4,17 +4,62 @@ import WidgetKit
 // MARK: - App Group
 let kAppGroup = "group.com.mahmoudbadr.sajdeen"
 
-// MARK: - Brand Colors
+// MARK: - Brand Colors (Dynamic Adaptive Light & Dark Mode)
 extension Color {
-    static let sajGreen       = Color(red: 29/255,  green: 174/255, blue: 135/255)
-    static let sajBgLight     = Color(red: 240/255, green: 248/255, blue: 246/255)
-    static let sajCardLight   = Color.white
-    static let sajTextPri     = Color(red: 13/255,  green: 43/255,  blue: 36/255)
-    static let sajTextSec     = Color(red: 74/255,  green: 138/255, blue: 119/255)
-    static let sajRingBg      = Color(red: 216/255, green: 238/255, blue: 233/255)
-    static let sajBadgeBg     = Color(red: 29/255,  green: 174/255, blue: 135/255).opacity(0.12)
-    static let sajBestBg      = Color(red: 250/255, green: 180/255, blue: 50/255).opacity(0.12)
-    static let sajBestText    = Color(red: 138/255, green: 91/255,  blue: 0/255)
+    static let sajGreen = Color(red: 29/255, green: 174/255, blue: 135/255)
+
+    // Adaptive Card Background (Light: Pure White / Dark: Midnight Emerald #0F1C19)
+    static let sajCardBg = Color(UIColor { trait in
+        trait.userInterfaceStyle == .dark
+            ? UIColor(red: 15/255, green: 28/255, blue: 25/255, alpha: 1.0)
+            : UIColor.white
+    })
+
+    // Legacy alias for compatibility
+    static let sajCardLight = sajCardBg
+
+    // Adaptive Primary Text (Light: Deep Emerald / Dark: Crisp Pure White)
+    static let sajTextPri = Color(UIColor { trait in
+        trait.userInterfaceStyle == .dark
+            ? UIColor(red: 242/255, green: 252/255, blue: 249/255, alpha: 1.0)
+            : UIColor(red: 13/255, green: 43/255, blue: 36/255, alpha: 1.0)
+    })
+
+    // Adaptive Secondary Text (Light: Medium Emerald / Dark: Soft Mint Silver)
+    static let sajTextSec = Color(UIColor { trait in
+        trait.userInterfaceStyle == .dark
+            ? UIColor(red: 150/255, green: 212/255, blue: 196/255, alpha: 1.0)
+            : UIColor(red: 74/255, green: 138/255, blue: 119/255, alpha: 1.0)
+    })
+
+    // Adaptive Ring / Border Track (Light: Soft Mint / Dark: Dark Emerald Track)
+    static let sajRingBg = Color(UIColor { trait in
+        trait.userInterfaceStyle == .dark
+            ? UIColor(red: 28/255, green: 56/255, blue: 50/255, alpha: 1.0)
+            : UIColor(red: 216/255, green: 238/255, blue: 233/255, alpha: 1.0)
+    })
+
+    // Adaptive Badge Background Tint
+    static let sajBadgeBg = Color(UIColor { trait in
+        trait.userInterfaceStyle == .dark
+            ? UIColor(red: 29/255, green: 174/255, blue: 135/255, alpha: 0.24)
+            : UIColor(red: 29/255, green: 174/255, blue: 135/255, alpha: 0.12)
+    })
+
+    static let sajBestBg   = Color(red: 250/255, green: 180/255, blue: 50/255).opacity(0.12)
+    static let sajBestText = Color(red: 138/255, green: 91/255,  blue: 0/255)
+}
+
+// MARK: - Widget Background View Modifier (iOS 17+ & Dark Mode Support)
+extension View {
+    @ViewBuilder
+    func widgetBackground<S: ShapeStyle>(_ style: S) -> some View {
+        if #available(iOSApplicationExtension 17.0, *) {
+            self.containerBackground(style, for: .widget)
+        } else {
+            self.background(style)
+        }
+    }
 }
 
 // MARK: - Timeline Entries
