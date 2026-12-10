@@ -1,4 +1,11 @@
-import TrackPlayer, { Event } from 'react-native-track-player';
+import TrackPlayer, { Event, State } from './src/utils/trackPlayerSafe';
+import {
+  beginQueueChange,
+  endQueueChange,
+  notifyQueueCleared,
+  noteInterruption,
+  consumeInterruptionResume,
+} from './src/services/quranPlaybackGuard';
 
 let remoteNextHandler = null;
 let remotePrevHandler = null;
@@ -36,11 +43,15 @@ export default async function PlaybackService() {
   // Remote Stop event
   TrackPlayer.addEventListener(Event.RemoteStop, async () => {
     console.log('[RNTP Service] RemoteStop event received');
+    const queueToken = beginQueueChange();
     try {
-      await TrackPlayer.stop();
+      await TrackPlayer.pause();
+      await TrackPlayer.reset();
+      notifyQueueCleared();
     } catch (e) {
       console.warn('[RNTP Service] RemoteStop error:', e);
     }
+    endQueueChange(queueToken);
   });
 
   // Remote Next Track event
@@ -49,11 +60,7 @@ export default async function PlaybackService() {
     if (typeof remoteNextHandler === 'function') {
       remoteNextHandler();
     } else {
-      try {
-        await TrackPlayer.skipToNext();
-      } catch (e) {
-        console.warn('[RNTP Service] RemoteNext error:', e);
-      }
+      console.warn('[RNTP Service] RemoteNext ignored: playback owner is not mounted');
     }
   });
 
@@ -63,11 +70,7 @@ export default async function PlaybackService() {
     if (typeof remotePrevHandler === 'function') {
       remotePrevHandler();
     } else {
-      try {
-        await TrackPlayer.skipToPrevious();
-      } catch (e) {
-        console.warn('[RNTP Service] RemotePrevious error:', e);
-      }
+      console.warn('[RNTP Service] RemotePrevious ignored: playback owner is not mounted');
     }
   });
 
@@ -86,8 +89,17 @@ export default async function PlaybackService() {
     console.log('[RNTP Service] RemoteDuck event received:', event);
     try {
       if (event.permanent || event.paused) {
+        let wasPlaying = false;
+        try {
+          const playback = await TrackPlayer.getPlaybackState();
+          const state = playback?.state ?? playback;
+          wasPlaying = state === State.Playing;
+        } catch (e) {}
+        noteInterruption({ wasPlaying, permanent: Boolean(event.permanent) });
         await TrackPlayer.pause();
-      } else {
+        return;
+      }
+      if (consumeInterruptionResume()) {
         await TrackPlayer.play();
       }
     } catch (e) {

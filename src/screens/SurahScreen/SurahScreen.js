@@ -17,20 +17,20 @@ import {
 
 import QuranSettingsModal from '../../components/QuranSettingsModal';
 import VerseShareModal from '../../components/VerseShareModal';
-import SurahAudioPlayer from '../../components/SurahAudioPlayer';
 import MemorizationAyah from '../../components/MemorizationAyah';
 
 import { formatNumber } from '../../utils/formatUtils';
 import { useGlobalAudio } from '../../utils/GlobalAudioContext';
+import { useQuranPlayerContext } from '../../utils/QuranPlayerContext';
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
-import TrackPlayer, {
+import {
   State as TrackPlayerState,
   usePlaybackState,
   useProgress,
   useActiveTrack,
-} from 'react-native-track-player';
+} from '../../utils/trackPlayerSafe';
 
 /* ── Conditionally import expo-glass-effect (iOS 26+ Liquid Glass) ── */
 let GlassView = null;
@@ -48,20 +48,6 @@ try {
 } catch (e) {}
 
 const FONT_SIZE_MAP = { small: 22, medium: 26, large: 32 };
-
-const QDC_RECITER_ID_MAP = {
-  'ar.alafasy': 7,
-  'ar.abdurrahmaansudais': 3,
-  'ar.saoodshuraym': 10,
-  'ar.minshawi': 9,
-  'ar.minshawimujawwad': 8,
-  'ar.husary': 6,
-  'ar.husarymujawwad': 6,
-  'ar.abdulbasitmurattal': 2,
-  'ar.abdulsamad': 1,
-  'ar.shaatree': 4,
-  'ar.hanirifai': 5,
-};
 
 const renderArabicText = (text, defaultColor, fontSize, showTajweed, style) => {
   if (!showTajweed || !text.includes('<span')) {
@@ -117,6 +103,21 @@ const SurahScreen = ({ visible, surahNumber, initialAyahNumber = null, allChapte
 
   // ─── Global Audio Context (for persistent mini-player) ───
   const { setSurahScreenActive } = useGlobalAudio();
+  const {
+    session,
+    updateSession,
+    setOnSelectSurah,
+    openFullPlayer,
+    fullPlayerVisible,
+    timestamps: playerTimestamps,
+    activeAyah,
+    playFromAyah,
+    skipNextSurah,
+    skipPrevSurah,
+    togglePlay,
+    stop,
+    applyPlaybackSettings,
+  } = useQuranPlayerContext();
 
   // ─── Persisted settings ───────────────────
   const [reciterSlug, setReciterSlug] = useState('ar.alafasy');
@@ -241,7 +242,6 @@ const SurahScreen = ({ visible, surahNumber, initialAyahNumber = null, allChapte
   }, [visible, setSurahScreenActive]);
 
   // ─── Audio Player & Mini Player State ─────
-  const audioPlayerRef = useRef(null);
   const playbackState = usePlaybackState();
   const isPlaying = playbackState?.state === TrackPlayerState.Playing || playbackState === TrackPlayerState.Playing;
   const isBuffering = playbackState?.state === TrackPlayerState.Buffering || playbackState?.state === TrackPlayerState.Loading || playbackState === TrackPlayerState.Buffering || playbackState === TrackPlayerState.Loading;
@@ -249,9 +249,8 @@ const SurahScreen = ({ visible, surahNumber, initialAyahNumber = null, allChapte
   const { position, duration } = useProgress(100);
   const activeTrack = useActiveTrack();
   const [miniPlayerDismissed, setMiniPlayerDismissed] = useState(false);
-  const [activeRecitingAyah, setActiveRecitingAyah] = useState(null);
-  const [playerTimestamps, setPlayerTimestamps] = useState([]);
-  const [surahAudioPlayerOpen, setSurahAudioPlayerOpen] = useState(false);
+  const surahAudioPlayerOpen = fullPlayerVisible;
+  const activeRecitingAyah = activeAyah;
 
   useEffect(() => {
     if (isPlaying) {
@@ -276,32 +275,6 @@ const SurahScreen = ({ visible, surahNumber, initialAyahNumber = null, allChapte
     return surahNumber;
   }, [activeTrack, surahNumber]);
 
-  // Fetch or sync timestamps for active surah & reciter so ayah-level progress is always available
-  useEffect(() => {
-    let isCancelled = false;
-    const fetchTimestampsIfMissing = async () => {
-      if (!isAudioActive || (playerTimestamps && playerTimestamps.length > 0)) return;
-      try {
-        const reciterId = QDC_RECITER_ID_MAP[reciterSlug] || 7;
-        const res = await fetch(
-          `https://api.quran.com/api/v4/chapter_recitations/${reciterId}/${playingSurahNumber}?segments=true`
-        );
-        if (res.ok) {
-          const json = await res.json();
-          if (!isCancelled && Array.isArray(json?.audio_file?.timestamps) && json.audio_file.timestamps.length > 0) {
-            setPlayerTimestamps(json.audio_file.timestamps);
-          }
-        }
-      } catch (e) {}
-    };
-    fetchTimestampsIfMissing();
-    return () => { isCancelled = true; };
-  }, [isAudioActive, playerTimestamps, reciterSlug, playingSurahNumber]);
-
-  useEffect(() => {
-    setPlayerTimestamps([]);
-  }, [playingSurahNumber, reciterSlug]);
-
   const playingChapterMeta = useMemo(() => {
     if (allChapters && allChapters.length > 0) {
       return allChapters.find((c) => c.number === playingSurahNumber) || chapterMeta;
@@ -320,16 +293,6 @@ const SurahScreen = ({ visible, surahNumber, initialAyahNumber = null, allChapte
     if (posMs < playerTimestamps[0].timestamp_from) return playerTimestamps[0];
     return playerTimestamps[playerTimestamps.length - 1];
   }, [playerTimestamps, position]);
-
-  // Synchronize active reciting ayah with live timing
-  useEffect(() => {
-    if (currentAyahTiming?.verse_key) {
-      const num = parseInt(currentAyahTiming.verse_key.split(':')[1], 10);
-      if (!isNaN(num) && num !== activeRecitingAyah) {
-        setActiveRecitingAyah(num);
-      }
-    }
-  }, [currentAyahTiming, activeRecitingAyah]);
 
   const miniSurahTitle = playingChapterMeta
     ? (isRTL ? playingChapterMeta.arabicName : playingChapterMeta.name)
@@ -357,49 +320,74 @@ const SurahScreen = ({ visible, surahNumber, initialAyahNumber = null, allChapte
     return duration > 0 ? Math.min(100, Math.max(0, (position / duration) * 100)) : 0;
   }, [currentAyahTiming, position, duration, verses, playingChapterMeta]);
 
+  const playbackSessionPatch = useCallback(() => ({
+    surahNumber,
+    surahName: chapterMeta?.name || '',
+    surahNameArabic: chapterMeta?.arabicName || chapterMeta?.name || '',
+    reciterSlug,
+    reciterName,
+    verses,
+    allChapters,
+  }), [surahNumber, chapterMeta, reciterSlug, reciterName, verses, allChapters]);
+
+  const presentFullPlayer = useCallback(() => {
+    updateSession(playbackSessionPatch());
+    openFullPlayer();
+  }, [updateSession, playbackSessionPatch, openFullPlayer]);
+
+  useEffect(() => {
+    setOnSelectSurah((num) => {
+      if (typeof onNavigate === 'function') onNavigate(num);
+    });
+    return () => setOnSelectSurah(null);
+  }, [onNavigate, setOnSelectSurah]);
+
+  const playbackPatchRef = useRef(playbackSessionPatch);
+  playbackPatchRef.current = playbackSessionPatch;
+  const verseOwnerRef = useRef({ surahNumber: null, reciterSlug: null, verses: null });
+  if (verseOwnerRef.current.verses !== verses) {
+    verseOwnerRef.current = { surahNumber, reciterSlug, verses };
+  }
+  const sessionSyncKey = `${surahNumber}:${reciterSlug}:${verses?.length || 0}:${allChapters?.length || 0}:${chapterMeta?.name || ''}`;
+
+  useEffect(() => {
+    if (!visible || session.surahNumber !== surahNumber) return;
+    const patch = { ...playbackPatchRef.current() };
+    const owner = verseOwnerRef.current;
+    const versesMatch = owner.verses === patch.verses
+      && owner.surahNumber === surahNumber
+      && owner.reciterSlug === reciterSlug;
+    if (!versesMatch) {
+      delete patch.verses;
+    }
+    updateSession(patch);
+  }, [visible, session.surahNumber, surahNumber, reciterSlug, sessionSyncKey, updateSession]);
+
   const handleMiniTogglePlay = useCallback(async (e) => {
     e?.stopPropagation?.();
     try {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     } catch (hErr) {}
     try {
-      if (isPlaying) {
-        await TrackPlayer.pause();
-      } else {
-        await TrackPlayer.play();
-      }
+      await togglePlay();
     } catch (err) {}
-  }, [isPlaying]);
+  }, [togglePlay]);
 
   const handleMiniPrevSurah = useCallback((e) => {
     e?.stopPropagation?.();
     try {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     } catch (hErr) {}
-    if (audioPlayerRef.current?.skipPrevSurah) {
-      audioPlayerRef.current.skipPrevSurah();
-    } else {
-      const prevNum = playingSurahNumber > 1 ? playingSurahNumber - 1 : 114;
-      if (typeof onNavigate === 'function') {
-        onNavigate(prevNum);
-      }
-    }
-  }, [playingSurahNumber, onNavigate]);
+    skipPrevSurah();
+  }, [skipPrevSurah]);
 
   const handleMiniNextSurah = useCallback((e) => {
     e?.stopPropagation?.();
     try {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     } catch (hErr) {}
-    if (audioPlayerRef.current?.skipNextSurah) {
-      audioPlayerRef.current.skipNextSurah();
-    } else {
-      const nextNum = playingSurahNumber < 114 ? playingSurahNumber + 1 : 1;
-      if (typeof onNavigate === 'function') {
-        onNavigate(nextNum);
-      }
-    }
-  }, [playingSurahNumber, onNavigate]);
+    skipNextSurah();
+  }, [skipNextSurah]);
 
   const handleStopMiniPlayer = useCallback(async (e) => {
     e?.stopPropagation?.();
@@ -407,10 +395,10 @@ const SurahScreen = ({ visible, surahNumber, initialAyahNumber = null, allChapte
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     } catch (hErr) {}
     try {
-      await TrackPlayer.reset();
+      await stop();
     } catch (err) {}
     setMiniPlayerDismissed(true);
-  }, []);
+  }, [stop]);
 
   // ─── Reset layouts on surah change ────────
   useEffect(() => {
@@ -488,6 +476,20 @@ const SurahScreen = ({ visible, surahNumber, initialAyahNumber = null, allChapte
     return () => clearTimeout(timer);
   }, [visible, verses.length, initialAyahNumber]);
 
+  // Keep the reader on the ayah that is actually playing.
+  useEffect(() => {
+    if (!visible || playingSurahNumber !== surahNumber || !activeRecitingAyah || !verses.length) return;
+    const idx = verses.findIndex((verse) => verse.number === activeRecitingAyah);
+    if (idx < 0) return;
+    try {
+      scrollRef.current?.scrollToIndex({
+        index: idx,
+        animated: true,
+        viewPosition: 0.35,
+      });
+    } catch (e) {}
+  }, [visible, playingSurahNumber, surahNumber, activeRecitingAyah, verses]);
+
   // ─── Track last read on open ─────────────
   useEffect(() => {
     if (visible && surahNumber) {
@@ -527,15 +529,13 @@ const SurahScreen = ({ visible, surahNumber, initialAyahNumber = null, allChapte
     const isThisAyahActive = isPlaying && isAudioActive && playingSurahNumber === surahNumber && activeRecitingAyah === verse.number;
     if (isThisAyahActive) {
       try {
-        await TrackPlayer.pause();
+        await togglePlay();
       } catch (e) {}
       return;
     }
 
     setMiniPlayerDismissed(false);
-    if (audioPlayerRef.current?.playFromAyah) {
-      audioPlayerRef.current.playFromAyah(verse.number, surahNumber);
-    }
+    await playFromAyah(verse.number, surahNumber, playbackSessionPatch());
 
     await setLastRead({
       surahId: surahNumber,
@@ -544,7 +544,7 @@ const SurahScreen = ({ visible, surahNumber, initialAyahNumber = null, allChapte
       ayahNumber: verse.number,
       juz: chapterMeta?.juz || 1,
     });
-  }, [isPlaying, isAudioActive, playingSurahNumber, surahNumber, activeRecitingAyah, chapterMeta]);
+  }, [isPlaying, isAudioActive, playingSurahNumber, surahNumber, activeRecitingAyah, chapterMeta, togglePlay, playFromAyah, playbackSessionPatch]);
 
   // ─── Bookmark ayah ───────────────────────
   const onBookmarkAyah = useCallback(async (verse) => {
@@ -577,6 +577,9 @@ const SurahScreen = ({ visible, surahNumber, initialAyahNumber = null, allChapte
        setReciterSlug(updated.reciter.id);
        setReciterName(updated.reciter.name ?? '');
     }
+    if (typeof updated.autoPlay === 'boolean' || updated.playbackSpeed != null) {
+      applyPlaybackSettings(updated);
+    }
     if (updated.quranMode) {
       // Delegate mode switch to parent QuranScreen
       if (updated.quranMode !== quranMode) {
@@ -584,14 +587,7 @@ const SurahScreen = ({ visible, surahNumber, initialAyahNumber = null, allChapte
       }
       setRevealedAyahs(new Set());
     }
-  }, [quranMode, onModeSwitch]);
-
-  // ─── Surah selected from audio player ────
-  const handleSelectSurahFromPlayer = useCallback((newNum) => {
-    if (typeof onNavigate === 'function') {
-      onNavigate(newNum);
-    }
-  }, [onNavigate]);
+  }, [quranMode, onModeSwitch, applyPlaybackSettings]);
 
   const typeLabel = chapterMeta
     ? chapterMeta.type === 'Makkiyah' ? t('mekkah') : t('madinah')
@@ -711,7 +707,7 @@ const SurahScreen = ({ visible, surahNumber, initialAyahNumber = null, allChapte
           onHandlerStateChange={onHandlerStateChange}
         >
           <Animated.View style={[styles.container, { backgroundColor: colors.background, transform: [{ translateX: slideAnim }] }]}>
-            <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor={colors.surface} />
+            <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
 
             {/* ── Top Bar ── */}
             <View style={[styles.topBar, { paddingTop: insets.top + 16, backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
@@ -756,7 +752,7 @@ const SurahScreen = ({ visible, surahNumber, initialAyahNumber = null, allChapte
             {/* Full surah audio player button */}
             <TouchableOpacity
               style={[styles.iconBtn, { backgroundColor: colors.primary + (isDark ? '30' : '15'), marginRight: 4 }]}
-              onPress={() => setSurahAudioPlayerOpen(true)}
+              onPress={() => presentFullPlayer()}
               activeOpacity={0.7}
               accessibilityLabel={t('surahAudioFull')}
             >
@@ -886,14 +882,14 @@ const SurahScreen = ({ visible, surahNumber, initialAyahNumber = null, allChapte
           <PanGestureHandler
             onHandlerStateChange={(e) => {
               if ((e.nativeEvent.translationY < -12 || e.nativeEvent.velocityY < -200) && !surahAudioPlayerOpen) {
-                setSurahAudioPlayerOpen(true);
+                presentFullPlayer();
               }
             }}
             activeOffsetY={[-10, 10]}
           >
             <TouchableOpacity
               activeOpacity={0.92}
-              onPress={() => setSurahAudioPlayerOpen(true)}
+              onPress={() => presentFullPlayer()}
               style={[
                 styles.miniPlayerWrap,
                 {
@@ -1141,23 +1137,6 @@ const SurahScreen = ({ visible, surahNumber, initialAyahNumber = null, allChapte
             </TouchableOpacity>
           </PanGestureHandler>
         )}
-
-        {/* ── Full Surah Audio Player ── */}
-        <SurahAudioPlayer
-          ref={audioPlayerRef}
-          visible={surahAudioPlayerOpen}
-          onClose={() => setSurahAudioPlayerOpen(false)}
-          surahNumber={surahNumber}
-          surahName={chapterMeta?.name || ''}
-          surahNameArabic={chapterMeta?.arabicName || chapterMeta?.name || ''}
-          reciterSlug={reciterSlug}
-          reciterName={reciterName}
-          verses={verses}
-          allChapters={allChapters}
-          onSelectSurah={handleSelectSurahFromPlayer}
-          onActiveAyahChange={setActiveRecitingAyah}
-          onTimestampsLoaded={setPlayerTimestamps}
-        />
       </Animated.View>
       </PanGestureHandler>
       </GestureHandlerRootView>

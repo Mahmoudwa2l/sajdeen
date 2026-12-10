@@ -442,7 +442,6 @@ const MemorizeQuranScreen = ({ onBack, allChapters, onOpenSurah, scrollRef, onSc
     <View style={[styles.container, { backgroundColor: colors.background, paddingTop: insets.top }]}>
       <StatusBar
         barStyle={isDark ? 'light-content' : 'dark-content'}
-        backgroundColor={colors.background}
       />
 
       {/* ── Header ── */}

@@ -243,7 +243,7 @@ const PrayerScreen = () => {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-      <StatusBar translucent barStyle="light-content" backgroundColor="transparent" />
+      <StatusBar barStyle="light-content" />
 
       <ScrollView
         style={[styles.container, { backgroundColor: 'transparent' }]}

@@ -6,7 +6,6 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { fetchVerses } from '../services/quranApi';
 import { getCachedVerses, setCachedVerses } from '../services/quranStorage';
 import quranDataLocal from '../data/quranData';
-import { getLocalAudioUri } from '../services/audioDownloader';
 
 const useVerses = (surahId, reciterSlug = 'ar.alafasy', showTajweed = false) => {
   const [verses, setVerses] = useState([]);
@@ -29,30 +28,17 @@ const useVerses = (surahId, reciterSlug = 'ar.alafasy', showTajweed = false) => 
     try {
       // 1. Show cache instantly (with reciter-specific key)
       const cached = await getCachedVerses(surahId, cacheSlug);
-      
-      const applyLocalAudio = async (data) => {
-        return Promise.all(data.map(async (v) => {
-          const localUri = await getLocalAudioUri(reciterSlug, surahId, v.number);
-          return localUri ? { ...v, audioUrl: localUri } : v;
-        }));
-      };
 
       if (cached?.length && currentKey.current === key) {
-        const withLocal = await applyLocalAudio(cached);
-        if (currentKey.current === key) {
-          setVerses(withLocal);
-          setLoading(false);
-        }
+        setVerses(cached);
+        setLoading(false);
       }
 
       // 2. Fetch fresh from API
       const fresh = await fetchVerses(surahId, reciterSlug, 'en.sahih', showTajweed);
       if (fresh.length && currentKey.current === key) {
-        setCachedVerses(surahId, cacheSlug, fresh); // cache raw original urls
-        const withLocal = await applyLocalAudio(fresh);
-        if (currentKey.current === key) {
-          setVerses(withLocal);
-        }
+        setCachedVerses(surahId, cacheSlug, fresh);
+        setVerses(fresh);
       }
     } catch (e) {
       console.warn('[useVerses] API error:', e.message);

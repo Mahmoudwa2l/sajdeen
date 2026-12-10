@@ -13,7 +13,7 @@
  *  - Tap opens SurahScreen directly via player.setPendingNavigate
  * ─────────────────────────────────────────────────────────────
  */
-import React, { useCallback, useMemo, useRef, useEffect, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useEffect } from 'react';
 import {
   View, Text, TouchableOpacity, StyleSheet, Dimensions,
   ActivityIndicator, Platform, Animated,
@@ -29,15 +29,13 @@ import { useTranslation } from 'react-i18next';
 import { formatNumber } from '../../utils/formatUtils';
 import { useGlobalAudio } from '../../utils/GlobalAudioContext';
 import { useQuranPlayerContext } from '../../utils/QuranPlayerContext';
-import SurahAudioPlayer from '../SurahAudioPlayer/SurahAudioPlayer';
-import { getSelectedReciter } from '../../services/quranStorage';
 import * as Haptics from 'expo-haptics';
-import TrackPlayer, {
+import {
   State as TrackPlayerState,
   usePlaybackState,
   useProgress,
   useActiveTrack,
-} from 'react-native-track-player';
+} from '../../utils/trackPlayerSafe';
 
 /* ── Conditionally import expo-glass-effect (iOS 26+) ── */
 let GlassView = null;
@@ -67,17 +65,7 @@ const GlobalMiniPlayer = () => {
 
   const { isSurahScreenOpen, miniPlayerDismissed, dismissMiniPlayer, undismissMiniPlayer } = useGlobalAudio();
   const player = useQuranPlayerContext();
-
-  const [isFullPlayerOpen, setIsFullPlayerOpen] = useState(false);
-  const [reciterSlug, setReciterSlug] = useState('ar.alafasy');
-  const [reciterName, setReciterName] = useState('Mishary Rashid Alafasy');
-
-  useEffect(() => {
-    getSelectedReciter().then((r) => {
-      if (r?.id) setReciterSlug(r.id);
-      if (r?.name) setReciterName(r.name);
-    }).catch(() => {});
-  }, []);
+  const { timestamps } = player;
 
   // ── RNTP hooks (Direct single source of truth) ─────────────
   const playbackState = usePlaybackState();
@@ -109,33 +97,7 @@ const GlobalMiniPlayer = () => {
     }
   }, [isPlaying, miniPlayerDismissed, undismissMiniPlayer]);
 
-  // Timestamps for ayah-level progress
-  const [timestamps, setTimestamps] = useState([]);
-  const lastFetchedSurahRef = useRef(null);
-
-  useEffect(() => {
-    let isCancelled = false;
-    if (!surahNumber || !isAudioActive) {
-      return;
-    }
-    if (lastFetchedSurahRef.current === surahNumber) {
-      return;
-    }
-    lastFetchedSurahRef.current = surahNumber;
-
-    fetch(`https://api.quran.com/api/v4/chapter_recitations/7/${surahNumber}?segments=true`)
-      .then((res) => (res.ok ? res.json() : null))
-      .then((json) => {
-        if (!isCancelled && Array.isArray(json?.audio_file?.timestamps)) {
-          setTimestamps(json.audio_file.timestamps);
-        }
-      })
-      .catch(() => {});
-
-    return () => { isCancelled = true; };
-  }, [surahNumber, isAudioActive]);
-
-  // Current Ayah timing segment
+  // Current Ayah timing segment from the single playback owner
   const currentAyahTiming = useMemo(() => {
     if (!timestamps || timestamps.length === 0) return null;
     const posMs = position * 1000;
@@ -172,48 +134,46 @@ const GlobalMiniPlayer = () => {
     e?.stopPropagation?.();
     try { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); } catch (hErr) {}
     try {
-      if (isPlaying) {
-        await TrackPlayer.pause();
-      } else {
-        await TrackPlayer.play();
-      }
+      await player.togglePlay();
     } catch (err) {}
-  }, [isPlaying]);
+  }, [player]);
 
   const handlePrev = useCallback((e) => {
     e?.stopPropagation?.();
     try { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); } catch (hErr) {}
-    if (surahNumber) {
-      const prevNum = surahNumber > 1 ? surahNumber - 1 : 114;
-      player.setPendingNavigate?.({ surahNumber: prevNum });
-      router.push('/quran');
-    }
-  }, [surahNumber, player, router]);
+    player.skipPrevSurah();
+    router.push('/quran');
+  }, [player, router]);
 
   const handleNext = useCallback((e) => {
     e?.stopPropagation?.();
     try { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); } catch (hErr) {}
-    if (surahNumber) {
-      const nextNum = surahNumber < 114 ? surahNumber + 1 : 1;
-      player.setPendingNavigate?.({ surahNumber: nextNum });
-      router.push('/quran');
-    }
-  }, [surahNumber, player, router]);
+    player.skipNextSurah();
+    router.push('/quran');
+  }, [player, router]);
 
   const handleStop = useCallback(async (e) => {
     e?.stopPropagation?.();
     try { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); } catch (hErr) {}
-    try { await TrackPlayer.reset(); } catch (err) {}
+    try { await player.stop(); } catch (err) {}
     dismissMiniPlayer();
-  }, [dismissMiniPlayer]);
+  }, [player, dismissMiniPlayer]);
 
   const handleOpen = useCallback(() => {
     try { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); } catch (e) {}
-    setIsFullPlayerOpen(true);
-  }, []);
+    if (surahNumber && player.session?.surahNumber !== surahNumber) {
+      player.updateSession({
+        surahNumber,
+        surahName: activeTrack?.title || '',
+        surahNameArabic: '',
+        reciterName: activeTrack?.artist || player.session?.reciterName || '',
+        verses: [],
+      });
+    }
+    player.openFullPlayer();
+  }, [surahNumber, player, activeTrack]);
 
-  // ── Show condition ─────────────────────────────────────────
-  // Do NOT render when SurahScreen itself is open (to avoid double player)
+  // SurahScreen draws its own bar while that screen is open.
   const shouldShow = !isSurahScreenOpen && isAudioActive && !miniPlayerDismissed;
 
   // Slide animation — translateY only (never animate opacity, as iOS UIVisualEffectView loses blur on opacity transitions)
@@ -237,7 +197,7 @@ const GlobalMiniPlayer = () => {
     }
   }, [shouldShow, slideAnim]);
 
-  if (!isAudioActive && !isFullPlayerOpen) {
+  if (!isAudioActive) {
     return null;
   }
 
@@ -528,18 +488,6 @@ const GlobalMiniPlayer = () => {
           </PanGestureHandler>
         </Animated.View>
       )}
-
-      {/* Full Screen Audio Player Sheet (opens directly over current screen without navigating away) */}
-      {surahNumber ? (
-        <SurahAudioPlayer
-          visible={isFullPlayerOpen}
-          onClose={() => setIsFullPlayerOpen(false)}
-          surahNumber={surahNumber}
-          surahName={activeTrack?.title || ''}
-          reciterSlug={reciterSlug}
-          reciterName={activeTrack?.artist || reciterName}
-        />
-      ) : null}
     </>
   );
 };

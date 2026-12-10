@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, TouchableOpacity, Switch, ScrollView, Alert, Linking, TextInput, Image } from 'react-native';
+import { View, Text, TouchableOpacity, Switch, ScrollView, Linking, TextInput, Image } from 'react-native';
 import { styles } from './ProfileScreen.styles';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
@@ -13,15 +13,11 @@ import FavoritesModal from '../../components/FavoritesModal/FavoritesModal';
 
 import PrayerAlertSheet from '../../components/PrayerAlertSheet';
 import useSharedPrayerTimes from '../../utils/PrayerTimesContext';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getSettings, saveSettings } from '../../services/quranStorage';
 import { getNotifSettings, saveNotifSettings, scheduleAllNotifications } from '../../services/notificationService';
 import appConfig from '../../../app.json';
 
-const PREMIUM_KEY = '@sajdeen_premium';
-const GOLD = '#D4A017';
-
-import { SettingRow, PremiumSettingRow } from '../../components/SettingRow';
+import { SettingRow } from '../../components/SettingRow';
 import { SectionHeader } from '../../components/SectionHeader';
 
 const ProfileScreen = () => {
@@ -31,7 +27,6 @@ const ProfileScreen = () => {
   const isRTL = ['ar', 'ur'].includes(i18n.language);
   const { prayerTimes, locationName, loading: locationLoading } = useSharedPrayerTimes();
 
-  const [isPremium, setIsPremium] = useState(false);
   const [reciterModalOpen, setReciterModalOpen] = useState(false);
   const [favModalOpen, setFavModalOpen] = useState(false);
 
@@ -55,12 +50,6 @@ const ProfileScreen = () => {
   useEffect(() => {
     const check = async () => {
       try {
-        const raw = await AsyncStorage.getItem(PREMIUM_KEY);
-        if (raw) {
-          const data = JSON.parse(raw);
-          setIsPremium(!!data.active);
-        }
-
         const s = await getSettings();
         setShowTranslit(s.showTransliteration ?? true);
         setShowTranslation(s.showTranslation ?? true);
@@ -72,19 +61,6 @@ const ProfileScreen = () => {
     };
     check();
   }, []);
-
-  /* Show upgrade prompt when tapping a locked feature */
-  const showUpgradePrompt = () => {
-    Alert.alert(
-      t('premiumLockedTitle'),
-      t('premiumLockedMsg'),
-      [
-        { text: t('cancel'), style: 'cancel' },
-        { text: t('premiumUpgradeBtn'), style: 'default' },
-      ]
-    );
-  };
-
 
   const toggleKhatmaNotif = async (val) => {
     if (!notifSettings) return;
@@ -235,19 +211,6 @@ const ProfileScreen = () => {
             }
           />
 
-          {/* Offline Downloads (Temporarily removed)
-        <PremiumSettingRow
-          icon="download-outline"
-          title={t('premiumOffline')}
-          subtitle={t('premiumOfflineSub')}
-          colors={colors}
-          isRTL={isRTL}
-          noBorder
-          isPremium={isPremium}
-          onLocked={showUpgradePrompt}
-          t={t}
-        />
-        */}
         </View>
 
         {/* ── Notifications Section ── */}

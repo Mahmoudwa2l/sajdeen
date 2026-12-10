@@ -63,14 +63,17 @@ import TrackPlayer, {
   usePlaybackState,
   useProgress,
   AppKilledPlaybackBehavior,
-} from 'react-native-track-player';
+} from '../../utils/trackPlayerSafe';
 import { setRemoteNavigationHandlers } from '../../../service';
+import { beginQueueChange, endQueueChange, notifyQueueCleared, setQueueClearedHandler, shouldHandleNaturalQueueEnd } from '../../services/quranPlaybackGuard';
 import { formatNumber } from '../../utils/formatUtils';
 
 import { fetchVerses, fetchChapters } from '../../services/quranApi';
 import {
   getCachedChapters,
   getBookmarks,
+  getSettings,
+  saveSettings,
   toggleBookmark,
   isBookmarked,
   subscribeToBookmarks,
@@ -121,8 +124,14 @@ const SLEEP_TIMER_OPTIONS = [
   { key: 'end', isEnd: true },
 ];
 
+const getReciterTimingId = (reciterSlug) => {
+  if (!Object.prototype.hasOwnProperty.call(QDC_RECITER_ID_MAP, reciterSlug)) return null;
+  return QDC_RECITER_ID_MAP[reciterSlug];
+};
+
 const getFullSurahFallbackUrl = (reciterSlug, surahNumber) => {
-  const path = FULL_SURAH_RECITER_MAP[reciterSlug] || 'mishaari_raashid_al_3afaasee';
+  const path = FULL_SURAH_RECITER_MAP[reciterSlug];
+  if (!path) return null;
   const surahStr = String(surahNumber).padStart(3, '0');
   return `https://download.quranicaudio.com/quran/${path}/${surahStr}.mp3`;
 };
@@ -139,6 +148,26 @@ const getTrackArtwork = () => {
   return require('../../../assets/icon.png');
 };
 
+
+const waitUntilTrackReady = async () => {
+  const deadline = Date.now() + 8000;
+  while (Date.now() < deadline) {
+    try {
+      const playback = await TrackPlayer.getPlaybackState();
+      const state = playback?.state ?? playback;
+      if (
+        state === State.Ready ||
+        state === State.Playing ||
+        state === State.Paused ||
+        state === State.Buffering
+      ) {
+        return true;
+      }
+    } catch (e) {}
+    await new Promise((resolve) => setTimeout(resolve, 40));
+  }
+  return false;
+};
 
 const formatTime = (seconds) => {
   if (!seconds || isNaN(seconds)) return '0:00';
@@ -347,6 +376,8 @@ const SurahAudioPlayer = forwardRef(({
   initialAyahNumber,
   onActiveAyahChange,
   onTimestampsLoaded,
+  onPlaybackSurahChange,
+  playbackSessionRef = null,
 }, ref) => {
   const { colors, isDark } = useTheme();
   const { t, i18n } = useTranslation();
@@ -425,6 +456,12 @@ const SurahAudioPlayer = forwardRef(({
   const loadedTrackKeyRef = useRef(null);
   const skipNextSurahRef = useRef(null);
   const skipPrevSurahRef = useRef(null);
+  const skipNextAyahRef = useRef(null);
+  const skipPrevAyahRef = useRef(null);
+  const togglePlayRef = useRef(null);
+  const seekToRef = useRef(null);
+  const stopPlaybackRef = useRef(null);
+  const applyPlaybackSettingsRef = useRef(null);
   const pendingAyahSeekRef = useRef(null);
   const timestampsRef = useRef(timestamps);
   timestampsRef.current = timestamps;
@@ -583,7 +620,15 @@ const SurahAudioPlayer = forwardRef(({
 
   // ─── Listen for Track Ending (Autoplay / Sleep Timer) ───
   useEffect(() => {
-    const subEnded = TrackPlayer.addEventListener(Event.PlaybackQueueEnded, () => {
+    const subEnded = TrackPlayer.addEventListener(Event.PlaybackQueueEnded, async () => {
+      let queueLength = 0;
+      try {
+        const queue = await TrackPlayer.getQueue();
+        queueLength = Array.isArray(queue) ? queue.length : 0;
+      } catch (e) {
+        queueLength = 0;
+      }
+      if (!shouldHandleNaturalQueueEnd(queueLength)) return;
       if (sleepTimerTypeRef.current === 'end') {
         TrackPlayer.pause().catch(() => {});
         setSleepTimerType(null);
@@ -645,6 +690,7 @@ const SurahAudioPlayer = forwardRef(({
         }, 300);
       } catch (e) {
         seekingInProgressRef.current = false;
+        return false;
       }
       return true;
     }
@@ -653,31 +699,40 @@ const SurahAudioPlayer = forwardRef(({
 
   // ─── Load & Play Surah ───
   const loadAndPlaySurah = useCallback(async (surahNum, forceReload = false, targetAyah = null) => {
-    const trackKey = `${reciterSlug}-${surahNum}`;
+    const liveSession = playbackSessionRef?.current;
+    const slug = liveSession?.reciterSlug || reciterSlug;
+    const artistName = liveSession?.reciterName || reciterName;
+    const trackKey = `${slug}-${surahNum}`;
     const ayahToSeek = targetAyah || pendingAyahSeekRef.current;
+    setActiveSurahNumber(surahNum);
+    if (typeof onPlaybackSurahChange === 'function') {
+      onPlaybackSurahChange(surahNum);
+    }
 
     if (!forceReload) {
       try {
         const activeTrack = await TrackPlayer.getActiveTrack();
-        if (activeTrack && activeTrack.id === `surah-${surahNum}`) {
-          // Track is already active in TrackPlayer! Do not reset or interrupt playback.
+        if (activeTrack && activeTrack.id === `surah-${surahNum}` && activeTrack.reciterSlug === slug) {
+          // Same surah and same reciter. Do not replace the file.
           loadedTrackKeyRef.current = trackKey;
           setIsLoading(false);
           let currentTs = timestampsRef.current;
           if (currentTs.length === 0) {
-            const reciterId = QDC_RECITER_ID_MAP[reciterSlug] || 7;
-            try {
-              const res = await fetch(
-                `https://api.quran.com/api/v4/chapter_recitations/${reciterId}/${surahNum}?segments=true`
-              );
-              if (res.ok) {
-                const json = await res.json();
-                if (Array.isArray(json?.audio_file?.timestamps) && json.audio_file.timestamps.length > 0) {
-                  currentTs = json.audio_file.timestamps;
-                  setTimestamps(currentTs);
+            const reciterId = getReciterTimingId(slug);
+            if (reciterId != null) {
+              try {
+                const res = await fetch(
+                  `https://api.quran.com/api/v4/chapter_recitations/${reciterId}/${surahNum}?segments=true`
+                );
+                if (res.ok) {
+                  const json = await res.json();
+                  if (Array.isArray(json?.audio_file?.timestamps) && json.audio_file.timestamps.length > 0) {
+                    currentTs = json.audio_file.timestamps;
+                    setTimestamps(currentTs);
+                  }
                 }
-              }
-            } catch (e) {}
+              } catch (e) {}
+            }
           }
           if (ayahToSeek) {
             await seekToAyahInTimestamps(currentTs, ayahToSeek);
@@ -691,32 +746,41 @@ const SurahAudioPlayer = forwardRef(({
     setIsLoading(true);
     setError(null);
     loadedTrackKeyRef.current = trackKey;
+    timestampsRef.current = [];
+    setTimestamps([]);
 
+    let queueToken;
     try {
       await ensurePlayerSetup();
 
-      const reciterId = QDC_RECITER_ID_MAP[reciterSlug] || 7;
-      let streamUrl = getFullSurahFallbackUrl(reciterSlug, surahNum);
+      const reciterId = getReciterTimingId(slug);
+      let streamUrl = getFullSurahFallbackUrl(slug, surahNum);
       let fetchedTs = [];
 
-      try {
-        const res = await fetch(
-          `https://api.quran.com/api/v4/chapter_recitations/${reciterId}/${surahNum}?segments=true`
-        );
-        if (res.ok) {
-          const json = await res.json();
-          if (json?.audio_file) {
-            if (json.audio_file.audio_url) {
-              streamUrl = json.audio_file.audio_url;
-            }
-            if (Array.isArray(json.audio_file.timestamps) && json.audio_file.timestamps.length > 0) {
-              fetchedTs = json.audio_file.timestamps;
-              setTimestamps(fetchedTs);
+      if (reciterId != null) {
+        try {
+          const res = await fetch(
+            `https://api.quran.com/api/v4/chapter_recitations/${reciterId}/${surahNum}?segments=true`
+          );
+          if (res.ok) {
+            const json = await res.json();
+            if (json?.audio_file) {
+              if (json.audio_file.audio_url) {
+                streamUrl = json.audio_file.audio_url;
+              }
+              if (Array.isArray(json.audio_file.timestamps) && json.audio_file.timestamps.length > 0) {
+                fetchedTs = json.audio_file.timestamps;
+                setTimestamps(fetchedTs);
+              }
             }
           }
+        } catch (apiErr) {
+          console.warn('[SurahAudioPlayer] Timestamps fetch failed:', apiErr.message);
         }
-      } catch (apiErr) {
-        console.warn('[SurahAudioPlayer] Timestamps fetch failed, using fallback stream:', apiErr.message);
+      }
+
+      if (!streamUrl) {
+        throw new Error('No audio for this reciter');
       }
 
       const currentCh = chaptersListRef.current?.find((c) => c.number === surahNum);
@@ -726,19 +790,22 @@ const SurahAudioPlayer = forwardRef(({
 
       const trackArtwork = getTrackArtwork();
 
+      queueToken = beginQueueChange();
       await TrackPlayer.reset();
       await TrackPlayer.add({
         id: `surah-${surahNum}`,
         url: streamUrl,
         title: trackTitle,
-        artist: reciterName,
+        artist: artistName,
         album: 'القرآن الكريم',
         artwork: trackArtwork,
+        reciterSlug: slug,
       });
 
       await TrackPlayer.setRate(speed);
 
       if (ayahToSeek && fetchedTs.length > 0) {
+        await waitUntilTrackReady();
         await seekToAyahInTimestamps(fetchedTs, ayahToSeek);
         pendingAyahSeekRef.current = null;
       }
@@ -748,20 +815,22 @@ const SurahAudioPlayer = forwardRef(({
       try {
         await TrackPlayer.updateNowPlayingMetadata({
           title: trackTitle,
-          artist: reciterName,
+          artist: artistName,
           album: 'القرآن الكريم',
           artwork: trackArtwork,
         });
       } catch (metaErr) {}
 
       setIsLoading(false);
+      endQueueChange(queueToken);
     } catch (e) {
       console.warn('[SurahAudioPlayer] Playback error:', e);
-
+      if (queueToken != null) endQueueChange(queueToken);
+      loadedTrackKeyRef.current = null;
       setError(e.message || 'Audio playback failed');
       setIsLoading(false);
     }
-  }, [ensurePlayerSetup, reciterSlug, reciterName, isRTL, surahNameArabic, surahName, speed, seekToAyahInTimestamps]);
+  }, [ensurePlayerSetup, reciterSlug, reciterName, isRTL, surahNameArabic, surahName, speed, seekToAyahInTimestamps, playbackSessionRef, onPlaybackSurahChange]);
 
   // ─── Play a specific Surah ───
   const playSurah = useCallback((num) => {
@@ -786,9 +855,13 @@ const SurahAudioPlayer = forwardRef(({
       return;
     }
 
-    // Same surah
+    // Same surah. After a stop the queue is empty, so seek cannot resume it.
+    let activeTrack = null;
+    try {
+      activeTrack = await TrackPlayer.getActiveTrack();
+    } catch (e) {}
     const currentTs = timestampsRef.current;
-    if (currentTs && currentTs.length > 0) {
+    if (activeTrack && currentTs && currentTs.length > 0) {
       const found = await seekToAyahInTimestamps(currentTs, ayahNum);
       if (found) {
         pendingAyahSeekRef.current = null;
@@ -820,13 +893,23 @@ const SurahAudioPlayer = forwardRef(({
       () => skipNextSurahRef.current?.(),
       () => skipPrevSurahRef.current?.()
     );
+    setQueueClearedHandler(() => {
+      loadedTrackKeyRef.current = null;
+    });
+    return () => setQueueClearedHandler(null);
   }, []);
 
   useImperativeHandle(ref, () => ({
     skipNextSurah: () => skipNextSurahRef.current?.(),
     skipPrevSurah: () => skipPrevSurahRef.current?.(),
+    skipNextAyah: () => skipNextAyahRef.current?.(),
+    skipPrevAyah: () => skipPrevAyahRef.current?.(),
     playSurah: (num) => playSurah(num),
     playFromAyah: (ayahNum, surahNum) => playFromAyah(ayahNum, surahNum),
+    togglePlay: () => togglePlayRef.current?.(),
+    seekTo: (seconds) => seekToRef.current?.(seconds),
+    stop: () => stopPlaybackRef.current?.(),
+    applyPlaybackSettings: (settings) => applyPlaybackSettingsRef.current?.(settings),
   }), [playSurah, playFromAyah]);
 
   // Sync initialAyahNumber prop if provided (run once per distinct ayahNumber)
@@ -837,14 +920,16 @@ const SurahAudioPlayer = forwardRef(({
     }
   }, [initialAyahNumber, surahNumber, playFromAyah]);
 
-  // Load and play when player is visible or active surah changes
+  // Load and play when the sheet opens or the requested surah changes.
+  // Use the surah prop directly so a same-render session change is not one frame behind.
   useEffect(() => {
-    if (!visible) return;
-    if (loadedTrackKeyRef.current === `${reciterSlug}-${activeSurahNumber}`) {
+    if (!visible || !surahNumber) return;
+    const slug = playbackSessionRef?.current?.reciterSlug || reciterSlug;
+    if (loadedTrackKeyRef.current === `${slug}-${surahNumber}`) {
       return;
     }
-    loadAndPlaySurah(activeSurahNumber);
-  }, [visible, activeSurahNumber, reciterSlug, loadAndPlaySurah]);
+    loadAndPlaySurah(surahNumber);
+  }, [visible, surahNumber, reciterSlug, loadAndPlaySurah, playbackSessionRef]);
 
 
   // ─── Calculate Active Reciting Ayah ───
@@ -880,17 +965,17 @@ const SurahAudioPlayer = forwardRef(({
     return allVerses.find((v) => v.number === activeAyahNumber) || allVerses[activeIndex] || null;
   }, [allVerses, activeAyahNumber, activeIndex]);
 
-  // Notify parent of active ayah change
+  // Publish the timed ayah only. The fallback number is for this sheet, not the surah list.
   useEffect(() => {
-    if (typeof onActiveAyahChange === 'function' && activeAyahNumber) {
-      onActiveAyahChange(activeAyahNumber);
-    }
-  }, [activeAyahNumber, onActiveAyahChange]);
+    if (typeof onActiveAyahChange !== 'function' || !activeTimestamp?.verse_key) return;
+    const num = parseInt(activeTimestamp.verse_key.split(':')[1], 10);
+    if (!isNaN(num)) onActiveAyahChange(num);
+  }, [activeTimestamp, onActiveAyahChange]);
 
-  // Notify parent of loaded timestamps for seamless ayah progress sync
+  // Publish timings, including an empty list cleared before a reciter change.
   useEffect(() => {
-    if (typeof onTimestampsLoaded === 'function' && Array.isArray(timestamps) && timestamps.length > 0) {
-      onTimestampsLoaded(timestamps);
+    if (typeof onTimestampsLoaded === 'function') {
+      onTimestampsLoaded(Array.isArray(timestamps) ? timestamps : []);
     }
   }, [timestamps, onTimestampsLoaded]);
 
@@ -1048,10 +1133,46 @@ const SurahAudioPlayer = forwardRef(({
     const nextIdx = (currentIdx + 1) % SPEED_OPTIONS.length;
     const newSpeed = SPEED_OPTIONS[nextIdx];
     setSpeed(newSpeed);
+    saveSettings({ playbackSpeed: newSpeed }).catch(() => {});
     try {
       await TrackPlayer.setRate(newSpeed);
     } catch (e) {}
   }, [speed]);
+
+  const applyPlaybackSettings = useCallback((settings) => {
+    if (!settings) return;
+    if (typeof settings.autoPlay === 'boolean') setAutoplayNext(settings.autoPlay);
+    const savedSpeed = Number(settings.playbackSpeed);
+    if (SPEED_OPTIONS.includes(savedSpeed)) {
+      setSpeed(savedSpeed);
+      TrackPlayer.setRate(savedSpeed).catch(() => {});
+    }
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    getSettings().then((settings) => {
+      if (!cancelled) applyPlaybackSettings(settings);
+    }).catch(() => {});
+    return () => { cancelled = true; };
+  }, [applyPlaybackSettings]);
+
+  const stopPlayback = useCallback(async () => {
+    const queueToken = beginQueueChange();
+    try {
+      await TrackPlayer.pause();
+      await TrackPlayer.reset();
+    } catch (e) {}
+    notifyQueueCleared();
+    endQueueChange(queueToken);
+  }, []);
+
+  togglePlayRef.current = togglePlay;
+  seekToRef.current = seekTo;
+  skipNextAyahRef.current = skipNextAyah;
+  skipPrevAyahRef.current = skipPrevAyah;
+  stopPlaybackRef.current = stopPlayback;
+  applyPlaybackSettingsRef.current = applyPlaybackSettings;
 
   /* ── Sheet gesture & animation — Apple Music-style fade + rise ── */
   const panY = useRef(new Animated.Value(0)).current;        // drag offset (0 = open position)
@@ -2136,7 +2257,10 @@ const SurahAudioPlayer = forwardRef(({
                       </Text>
                       <Switch
                         value={autoplayNext}
-                        onValueChange={setAutoplayNext}
+                        onValueChange={(value) => {
+                          setAutoplayNext(value);
+                          saveSettings({ autoPlay: value }).catch(() => {});
+                        }}
                         trackColor={{
                           false: isDark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.10)',
                           true: isDark ? 'rgba(255,255,255,0.70)' : 'rgba(0,0,0,0.70)',

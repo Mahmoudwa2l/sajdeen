@@ -1,4 +1,6 @@
-import { Stack, useRouter } from 'expo-router';
+import { navigationIntegration } from '../src/sentry';
+import * as Sentry from '@sentry/react-native';
+import { Stack, useNavigationContainerRef, useRouter } from 'expo-router';
 import { ThemeProvider as NavigationThemeProvider } from '@react-navigation/native';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { LogBox } from 'react-native';
@@ -67,16 +69,9 @@ function WidgetDeepLinkHandler() {
   return null;
 }
 
-import TrackPlayer from 'react-native-track-player';
-import PlaybackService from '../service';
 import { QuranPlayerProvider } from '../src/utils/QuranPlayerContext';
 import { GlobalAudioProvider } from '../src/utils/GlobalAudioContext';
 import GlobalMiniPlayer from '../src/components/GlobalMiniPlayer/GlobalMiniPlayer';
-
-try {
-  TrackPlayer.registerPlaybackService(() => PlaybackService);
-} catch (e) {}
-
 
 /**
  * Inner navigator that lives inside ThemeProvider so it can call useTheme()
@@ -124,7 +119,15 @@ function ThemedNavigator({ showSplash, onSplashFinish, fontsLoaded }) {
   );
 }
 
-export default function RootLayout() {
+function RootLayout() {
+  const navigationRef = useNavigationContainerRef();
+
+  useEffect(() => {
+    if (navigationRef) {
+      navigationIntegration.registerNavigationContainer(navigationRef);
+    }
+  }, [navigationRef]);
+
   const [fontsLoaded] = useFonts({
     Amiri_400Regular,
     Amiri_700Bold,
@@ -177,3 +180,5 @@ export default function RootLayout() {
     </GestureHandlerRootView>
   );
 }
+
+export default Sentry.wrap(RootLayout);

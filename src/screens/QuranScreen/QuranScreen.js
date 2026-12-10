@@ -536,7 +536,6 @@ const QuranScreen = () => {
     <View style={[styles.container, { backgroundColor: colors.background, paddingTop: insets.top }]}>
       <StatusBar
         barStyle={isDark ? 'light-content' : 'dark-content'}
-        backgroundColor={colors.background}
       />
 
       {/* ── Title row: "Al Quran" + Header Icons ──────────────── */}

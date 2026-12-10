@@ -4,7 +4,6 @@ export default {
   version: "1.0.4",
   orientation: "portrait",
   scheme: "sajdeen",
-  jsEngine: "hermes",
   icon: "./assets/icon.png",
   userInterfaceStyle: "automatic",
   backgroundColor: "#1A9B8A",
@@ -47,7 +46,6 @@ export default {
       foregroundImage: "./assets/adaptive-icon.png",
       backgroundColor: "#ffffff"
     },
-    edgeToEdgeEnabled: true,
     permissions: [
       "android.permission.ACCESS_COARSE_LOCATION",
       "android.permission.ACCESS_FINE_LOCATION",
@@ -85,6 +83,9 @@ export default {
     "@bacons/apple-targets",
     "expo-font",
     "expo-asset",
+    "expo-audio",
+    "expo-sharing",
+    "expo-status-bar",
     "expo-splash-screen",
     "expo-secure-store",
     [
@@ -98,7 +99,15 @@ export default {
     ],
     "expo-router",
     "./plugins/withWidgetReloader",
-    "./plugins/withAndroidPrayerWidget"
+    "./plugins/withAndroidPrayerWidget",
+    [
+      "@sentry/react-native/expo",
+      {
+        url: "https://de.sentry.io/",
+        organization: "sajdeen",
+        project: "sajdeen",
+      },
+    ],
   ],
   extra: {
     router: {},

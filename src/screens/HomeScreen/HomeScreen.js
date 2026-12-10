@@ -92,7 +92,7 @@ const HomeScreen = () => {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-      <StatusBar translucent barStyle="light-content" backgroundColor="transparent" />
+      <StatusBar barStyle="light-content" />
 
       {/* Notch filler to prevent white flash on mount */}
       <View style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 300, backgroundColor: colors.primary }} />

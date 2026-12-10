@@ -109,7 +109,7 @@ export default function CustomSplashScreen({ isReady, onFinish }) {
         { opacity: containerOpacity, transform: [{ scale: containerScale }] },
       ]}
     >
-      <StatusBar barStyle="light-content" backgroundColor="#1A9B8A" />
+      <StatusBar barStyle="light-content" />
 
       {/* Background Radial Glow */}
       <Animated.View
