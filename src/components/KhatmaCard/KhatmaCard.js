@@ -308,17 +308,40 @@ const KhatmaCard = () => {
   const isRTL = ['ar', 'ur'].includes(i18n.language);
 
   const [khatma, setKhatma] = useState(null); // { khatmaCount, days, pagesPerDay, totalPages, pagesRead, startDate }
+  const [khatmaLoaded, setKhatmaLoaded] = useState(false);
   const [setupVisible, setSetupVisible] = useState(false);
 
   useEffect(() => {
     loadKhatma();
   }, []);
 
+  useEffect(() => {
+    if (!khatmaLoaded) return;
+    const syncWidget = async () => {
+      try {
+        const { updateKhatmaWidget } = require('../../services/PrayerWidgetBridge');
+        if (!khatma) {
+          await updateKhatmaWidget({ number: 1, juzCompleted: 0, percentage: 0 });
+          return;
+        }
+        const percentage = khatma.totalPages > 0 ? khatma.pagesRead / khatma.totalPages : 0;
+        const juzCompleted = Math.min(30, Math.floor((khatma.pagesRead / TOTAL_PAGES) * 30));
+        await updateKhatmaWidget({
+          number: khatma.khatmaCount || 1,
+          juzCompleted,
+          percentage: Math.max(0, Math.min(1, percentage)),
+        });
+      } catch (_) {}
+    };
+    syncWidget();
+  }, [khatma, khatmaLoaded]);
+
   const loadKhatma = async () => {
     try {
       const raw = await AsyncStorage.getItem(STORAGE_KEY);
       if (raw) setKhatma(JSON.parse(raw));
     } catch (e) {}
+    setKhatmaLoaded(true);
   };
 
   const saveKhatma = async (data) => {

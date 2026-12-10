@@ -35,7 +35,8 @@ export default {
     entitlements: {
       "com.apple.security.application-groups": [
         "group.com.mahmoudbadr.sajdeen"
-      ]
+      ],
+      "com.apple.developer.usernotifications.time-sensitive": true
     },
     associatedDomains: []
   },
@@ -52,7 +53,6 @@ export default {
       "android.permission.ACCESS_FINE_LOCATION",
       "android.permission.FOREGROUND_SERVICE",
       "android.permission.FOREGROUND_SERVICE_LOCATION",
-      "android.permission.RECORD_AUDIO",
       "android.permission.MODIFY_AUDIO_SETTINGS"
     ]
   },
@@ -86,12 +86,6 @@ export default {
     "expo-font",
     "expo-asset",
     "expo-splash-screen",
-    [
-      "@react-native-google-signin/google-signin",
-      {
-        iosUrlScheme: process.env.GOOGLE_IOS_URL_SCHEME || "com.googleusercontent.apps.1234567890-abcdefg"
-      }
-    ],
     "expo-secure-store",
     [
       "expo-build-properties",
@@ -103,7 +97,8 @@ export default {
       }
     ],
     "expo-router",
-    "./plugins/withWidgetReloader"
+    "./plugins/withWidgetReloader",
+    "./plugins/withAndroidPrayerWidget"
   ],
   extra: {
     router: {},

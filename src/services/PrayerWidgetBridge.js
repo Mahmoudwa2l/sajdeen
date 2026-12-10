@@ -3,7 +3,11 @@
  *
  * Uses 'adhan-js' for calculation and exports clean structured JSON for iOS WidgetKit / Android RemoteViews.
  */
+import { Platform, Linking } from 'react-native';
 import { Coordinates, CalculationMethod, PrayerTimes } from 'adhan';
+
+const APP_GROUP = 'group.com.mahmoudbadr.sajdeen';
+const ANDROID_WIDGET_ACTION = 'com.mahmoudbadr.sajdeen.WIDGET_UPDATE';
 
 const METHOD_MAP = {
   Egypt: CalculationMethod.Egyptian,
@@ -25,6 +29,34 @@ const formatTimeStr = (date) => {
   const m = String(date.getMinutes()).padStart(2, '0');
   return `${h}:${m}`;
 };
+
+const clockOnDate = (hhmm, date) => {
+  const match = String(hhmm || '').match(/(\d{1,2}):(\d{2})/);
+  if (!match) return null;
+  const next = new Date(date);
+  next.setHours(Number(match[1]), Number(match[2]), 0, 0);
+  return next;
+};
+
+/**
+ * Write a string into the shared app group.
+ * Android needs useAndroidSharedPreferences so the home-screen widget
+ * can read the same SharedPreferences file.
+ */
+async function writeGroupItem(key, value) {
+  const SharedGroupPreferences = require('react-native-shared-group-preferences').default;
+  const payload = typeof value === 'string' ? value : JSON.stringify(value);
+  await SharedGroupPreferences.setItem(key, payload, APP_GROUP, {
+    useAndroidSharedPreferences: true,
+  });
+}
+
+async function reloadAndroidWidgets() {
+  if (Platform.OS !== 'android' || typeof Linking.sendIntent !== 'function') return;
+  try {
+    await Linking.sendIntent(ANDROID_WIDGET_ACTION);
+  } catch (_) {}
+}
 
 /**
  * Get formatted Hijri date details
@@ -98,12 +130,9 @@ export const updateHijriWidget = async (date = new Date()) => {
     ...details,
     updatedAt: new Date().toISOString(),
   });
-  const appGroup = 'group.com.mahmoudbadr.sajdeen';
 
   try {
-    const SharedGroupPreferences = require('react-native-shared-group-preferences').default;
-    await SharedGroupPreferences.setItem('sajdeen_hijri_date', jsonString, appGroup);
-    console.log('[PrayerWidgetBridge] Saved Hijri date to App Group:', appGroup);
+    await writeGroupItem('sajdeen_hijri_date', jsonString);
     return true;
   } catch (err) {
     return details;
@@ -182,6 +211,7 @@ export const calculateWidgetData = (latitude, longitude, methodName = 'Egypt', l
       maghrib,
       isha,
       nextPrayerName: nextPrayerItem.name,
+      nextPrayer: nextPrayerItem.name.toLowerCase(),
       nextPrayerTime: nextPrayerItem.time,
       countdown: countdownStr,
       hijriDate: getHijriDateString(now),
@@ -206,23 +236,89 @@ export const calculateWidgetData = (latitude, longitude, methodName = 'Egypt', l
 export const updatePrayerWidget = async (latitude, longitude, methodName = 'Egypt', locationName = 'Sajdeen') => {
   const widgetData = calculateWidgetData(latitude, longitude, methodName, locationName);
   if (!widgetData) return false;
+  return savePrayerWidgetPayload(widgetData);
+};
 
-  // Also sync Hijri calendar widget
+/**
+ * Build a widget payload from the same HH:MM times the app is showing,
+ * so the widget does not recalculate with a different prayer method.
+ */
+export const buildWidgetPayloadFromTimes = (times, locationName = 'Sajdeen', now = new Date()) => {
+  if (!times) return null;
+  const order = [
+    { key: 'fajr', name: 'Fajr', icon: '🌅' },
+    { key: 'dhuhr', name: 'Dhuhr', icon: '☀️' },
+    { key: 'asr', name: 'Asr', icon: '🌤' },
+    { key: 'maghrib', name: 'Maghrib', icon: '🌇' },
+    { key: 'isha', name: 'Isha', icon: '🌙' },
+  ];
+  const prayerList = order.map((item) => {
+    const match = String(times[item.key] || '').match(/(\d{1,2}:\d{2})/);
+    const time = match ? match[1].padStart(5, '0') : null;
+    return { ...item, time, date: time ? clockOnDate(time, now) : null };
+  });
+  if (prayerList.some((item) => !item.date)) return null;
+
+  let currentPrayerKey = null;
+  let nextPrayerItem = null;
+  for (const item of prayerList) {
+    if (now >= item.date) currentPrayerKey = item.key;
+    else if (!nextPrayerItem) nextPrayerItem = item;
+  }
+  if (!nextPrayerItem) {
+    const tomorrow = new Date(now);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    const fajr = prayerList[0];
+    nextPrayerItem = { ...fajr, date: clockOnDate(fajr.time, tomorrow) };
+  }
+
+  const diffMs = Math.max(0, nextPrayerItem.date.getTime() - now.getTime());
+  const totalMins = Math.floor(diffMs / (1000 * 60));
+  const countdownStr = `${String(Math.floor(totalMins / 60)).padStart(2, '0')}:${String(totalMins % 60).padStart(2, '0')}`;
+
+  return {
+    fajr: prayerList[0].time,
+    dhuhr: prayerList[1].time,
+    asr: prayerList[2].time,
+    maghrib: prayerList[3].time,
+    isha: prayerList[4].time,
+    nextPrayerName: nextPrayerItem.name,
+    nextPrayer: nextPrayerItem.name.toLowerCase(),
+    nextPrayerTime: nextPrayerItem.time,
+    countdown: countdownStr,
+    hijriDate: getHijriDateString(now),
+    locationName,
+    prayers: prayerList.map((item) => ({
+      name: item.name,
+      time: item.time,
+      isCurrent: item.key === currentPrayerKey,
+      isNext: item.key === nextPrayerItem.key,
+      icon: item.icon,
+    })),
+    updatedAt: now.toISOString(),
+  };
+};
+
+async function savePrayerWidgetPayload(widgetData) {
+  if (!widgetData) return false;
   try { await updateHijriWidget(); } catch (_) {}
-
   const jsonString = JSON.stringify(widgetData);
-  const appGroup = 'group.com.mahmoudbadr.sajdeen';
-
   try {
-    const SharedGroupPreferences = require('react-native-shared-group-preferences').default;
-    await SharedGroupPreferences.setItem('sajdeen_prayer_times', jsonString, appGroup);
-    await SharedGroupPreferences.setItem('SajdeenPrayerWidgetData', jsonString, appGroup);
-    console.log('[PrayerWidgetBridge] Successfully saved prayer widget data to App Group:', appGroup);
+    await writeGroupItem('sajdeen_prayer_times', jsonString);
+    await writeGroupItem('SajdeenPrayerWidgetData', jsonString);
+    await reloadAndroidWidgets();
     return true;
   } catch (err) {
     console.log('[PrayerWidgetBridge] Shared storage ready for native build:', err.message);
     return widgetData;
   }
+}
+
+/**
+ * Sync the widget to the prayer times already shown in the app.
+ */
+export const updatePrayerWidgetFromTimes = async (times, locationName = 'Sajdeen') => {
+  return savePrayerWidgetPayload(buildWidgetPayloadFromTimes(times, locationName));
 };
 
 /**
@@ -237,13 +333,8 @@ export const updateLastReadWidget = async ({ surahName, surahNameArabic, ayahNum
     progress: typeof progress === 'number' ? progress : 0.0,
     updatedAt: new Date().toISOString(),
   };
-  const jsonString = JSON.stringify(data);
-  const appGroup = 'group.com.mahmoudbadr.sajdeen';
-
   try {
-    const SharedGroupPreferences = require('react-native-shared-group-preferences').default;
-    await SharedGroupPreferences.setItem('sajdeen_last_read', jsonString, appGroup);
-    console.log('[PrayerWidgetBridge] Saved last read data to App Group:', appGroup);
+    await writeGroupItem('sajdeen_last_read', data);
     return true;
   } catch (err) {
     return data;
@@ -260,13 +351,8 @@ export const updateKhatmaWidget = async ({ number = 1, juzCompleted = 0, percent
     percentage,
     updatedAt: new Date().toISOString(),
   };
-  const jsonString = JSON.stringify(data);
-  const appGroup = 'group.com.mahmoudbadr.sajdeen';
-
   try {
-    const SharedGroupPreferences = require('react-native-shared-group-preferences').default;
-    await SharedGroupPreferences.setItem('sajdeen_khatma', jsonString, appGroup);
-    console.log('[PrayerWidgetBridge] Saved khatma data to App Group:', appGroup);
+    await writeGroupItem('sajdeen_khatma', data);
     return true;
   } catch (err) {
     return data;
@@ -287,13 +373,8 @@ export const updateStreakWidget = async ({ currentStreak = 0, bestStreak = 0, we
     pagesGoal,
     updatedAt: new Date().toISOString(),
   };
-  const jsonString = JSON.stringify(data);
-  const appGroup = 'group.com.mahmoudbadr.sajdeen';
-
   try {
-    const SharedGroupPreferences = require('react-native-shared-group-preferences').default;
-    await SharedGroupPreferences.setItem('sajdeen_streak', jsonString, appGroup);
-    console.log('[PrayerWidgetBridge] Saved streak data to App Group:', appGroup);
+    await writeGroupItem('sajdeen_streak', data);
 
     // Trigger an immediate widget reload so the streak widget updates live
     try {
@@ -322,13 +403,8 @@ export const updateVerseOfTheDayWidget = async ({ arabic, english, reference }) 
     reference: reference || 'Ash-Sharh 94:6',
     updatedAt: new Date().toISOString(),
   };
-  const jsonString = JSON.stringify(data);
-  const appGroup = 'group.com.mahmoudbadr.sajdeen';
-
   try {
-    const SharedGroupPreferences = require('react-native-shared-group-preferences').default;
-    await SharedGroupPreferences.setItem('sajdeen_verse_of_the_day', jsonString, appGroup);
-    console.log('[PrayerWidgetBridge] Saved verse of the day to App Group:', appGroup);
+    await writeGroupItem('sajdeen_verse_of_the_day', data);
     return true;
   } catch (err) {
     return data;

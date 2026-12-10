@@ -1,6 +1,6 @@
 import React, { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import {
-  View, Text, FlatList, StatusBar,
+  View, Text, FlatList, StatusBar, Modal,
   ActivityIndicator, TouchableOpacity, SectionList, Dimensions
 } from 'react-native';
 import { useSharedValue } from 'react-native-reanimated';
@@ -18,6 +18,8 @@ import TabSelector from '../../components/TabSelector';
 import SurahListItem from '../../components/SurahListItem';
 import SurahScreen from '../SurahScreen';
 import MemorizeQuranScreen from '../MemorizeQuranScreen';
+import MushafScreen from '../MushafScreen';
+import { SURAH_META } from '../../data/mushafMeta';
 import ModeSwitchPullGesture from '../../components/ModeSwitchPullGesture';
 import ModeSwitchTipModal from '../../components/ModeSwitchTipModal/ModeSwitchTipModal';
 import useChapters from '../../hooks/useChapters';
@@ -46,6 +48,9 @@ const QuranScreen = () => {
   const [selectedSurahId, setSelectedSurahId] = useState(null);
   const [selectedAyahNumber, setSelectedAyahNumber] = useState(null);
   const [isSearchVisible, setIsSearchVisible] = useState(false);
+  const [mushafOpen, setMushafOpen] = useState(false);
+  const [mushafPage, setMushafPage] = useState(1);
+  const [mushafSurahId, setMushafSurahId] = useState(1);
   const searchInputRef = useRef(null);
   const isRTL = ['ar', 'ur'].includes(i18n.language);
 
@@ -548,6 +553,19 @@ const QuranScreen = () => {
               <Ionicons name="information" size={20} color={colors.primary} />
             </TouchableOpacity>
           )}
+          <TouchableOpacity
+            style={[styles.iconButton, { backgroundColor: isDark ? colors.surfaceElevated : '#FFFFFF' }]}
+            onPress={async () => {
+              const last = await getLastRead();
+              const surahId = last?.surahId || 1;
+              setMushafSurahId(surahId);
+              setMushafPage(SURAH_META[surahId]?.page || 1);
+              setMushafOpen(true);
+            }}
+            accessibilityLabel={isRTL ? 'المصحف' : 'Mushaf'}
+          >
+            <Ionicons name="book-outline" size={20} color={colors.primary} />
+          </TouchableOpacity>
           <TouchableOpacity 
             style={[styles.iconButton, { backgroundColor: isDark ? colors.surfaceElevated : '#FFFFFF' }, activeTab === 'bookmarks' && { shadowColor: colors.primary, elevation: 4 }]} 
             onPress={() => setActiveTab(activeTab === 'bookmarks' ? 'surah' : 'bookmarks')}
@@ -604,6 +622,33 @@ const QuranScreen = () => {
           onModeSwitch={handleModeSwitch}
         />
       )}
+
+      <Modal
+        visible={mushafOpen}
+        animationType="slide"
+        onRequestClose={() => setMushafOpen(false)}
+      >
+        <View style={{ flex: 1, backgroundColor: isDark ? '#1a1a1a' : '#fcf5e5' }}>
+          <MushafScreen initialPage={mushafPage} surahId={mushafSurahId} />
+          <TouchableOpacity
+            onPress={() => setMushafOpen(false)}
+            accessibilityLabel={isRTL ? 'إغلاق' : 'Close'}
+            style={{
+              position: 'absolute',
+              top: insets.top + 8,
+              [isRTL ? 'left' : 'right']: 16,
+              width: 36,
+              height: 36,
+              borderRadius: 18,
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: isDark ? 'rgba(255,255,255,0.12)' : 'rgba(255,255,255,0.9)',
+            }}
+          >
+            <Ionicons name="close" size={22} color={colors.text} />
+          </TouchableOpacity>
+        </View>
+      </Modal>
 
       {/* ── Mode Switch Tip Modal ─── */}
       <ModeSwitchTipModal

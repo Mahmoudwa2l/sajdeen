@@ -97,8 +97,8 @@ export const PrayerTimesProvider = ({ children }) => {
 
       // Automatically sync updated prayer times to Home Screen Widget
       try {
-        const { updatePrayerWidget } = require('../services/PrayerWidgetBridge');
-        updatePrayerWidget(latitude, longitude, 'Egypt', locationName || 'Sajdeen');
+        const { updatePrayerWidgetFromTimes } = require('../services/PrayerWidgetBridge');
+        updatePrayerWidgetFromTimes(times, locationName || 'Sajdeen');
       } catch (widgetErr) {
         console.warn('[PrayerWidget] Widget sync error:', widgetErr?.message);
       }

@@ -100,12 +100,6 @@
       "expo-font",
       "expo-asset",
       "expo-splash-screen",
-      [
-        "@react-native-google-signin/google-signin",
-        {
-          "iosUrlScheme": "com.googleusercontent.apps.1234567890-abcdefg"
-        }
-      ],
       "expo-secure-store",
       [
         "expo-build-properties",
@@ -117,7 +111,8 @@
         }
       ],
       "expo-router",
-      "./plugins/withWidgetReloader"
+      "./plugins/withWidgetReloader",
+      "./plugins/withAndroidPrayerWidget"
     ],
     "extra": {
       "router": {},
@@ -126,15 +121,6 @@
           "experimental": {
             "ios": {
               "appExtensions": [
-                {
-                  "bundleIdentifier": "com.mahmoudbadr.sajdeen.widget",
-                  "targetName": "quranwidget",
-                  "entitlements": {
-                    "com.apple.security.application-groups": [
-                      "group.com.mahmoudbadr.sajdeen"
-                    ]
-                  }
-                },
                 {
                   "bundleIdentifier": "com.mahmoudbadr.sajdeen.widget",
                   "targetName": "quranwidget",
