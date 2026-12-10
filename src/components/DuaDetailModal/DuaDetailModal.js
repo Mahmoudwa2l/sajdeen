@@ -2,12 +2,13 @@ import React, { useState, useRef, useEffect, useCallback } from 'react';
 import {
   View, Text, Animated,
   TouchableOpacity, Modal, StatusBar, Share, Dimensions,
-  TouchableWithoutFeedback
 } from 'react-native';
 import { PanGestureHandler, State, GestureHandlerRootView } from 'react-native-gesture-handler';
 import { styles } from './DuaDetailModal.styles';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { Ionicons, MaterialCommunityIcons, FontAwesome5 } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
+import FanosRamadanIcon from '../FanosRamadanIcon';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../theme/ThemeContext';
 import { useTranslation } from 'react-i18next';
@@ -18,6 +19,17 @@ import { getSavedDuas, toggleSavedDua, isDuaSaved } from '../../services/duaStor
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const HERO_HEIGHT = 270;
 const DISMISS_THRESHOLD_X = SCREEN_WIDTH * 0.25;
+
+const DATA_KEY_MAP = {
+  '1': 'morning', '2': 'travel', '3': 'protection', '4': 'eating',
+  '5': 'sleeping', '6': 'waking', '7': 'success', '8': 'forgiveness',
+  '9': 'toilet', '10': 'ablution', '11': 'mosque', '12': 'prayer',
+  '13': 'home', '14': 'garment', '15': 'after_prayers', '16': 'rizq',
+  '17': 'knowledge', '18': 'faith', '19': 'day_of_judgement', '20': 'praising_allah',
+  '21': 'family', '22': 'health', '23': 'loss', '24': 'sorrow',
+  '25': 'patience', '26': 'debt', '27': 'menstruation', '28': 'deceased',
+  '29': 'hajj_umrah', '30': 'ramadan', '31': 'nature', '32': 'etiquette', '33': 'guidance',
+};
 
 /* Safe rgba() converter — avoids 8-digit hex crashes */
 const hexToRgba = (hex, alpha) => {
@@ -30,8 +42,27 @@ const hexToRgba = (hex, alpha) => {
 };
 
 /* ── Single dua card ── */
-const DuaCard = ({ dua, index, colors, isRTL, accentColor, t, initialSaved, onToggleSave }) => {
+const DuaCard = ({
+  dua,
+  index,
+  totalDuas = 1,
+  colors,
+  isRTL,
+  accentColor,
+  t,
+  initialSaved,
+  onToggleSave,
+  onNext,
+  onPrev,
+  isLastDua,
+}) => {
   const [saved, setSaved] = useState(initialSaved);
+
+  useEffect(() => {
+    setSaved(initialSaved);
+  }, [dua?.id, initialSaved]);
+
+  if (!dua) return null;
 
   const handleToggleSave = async () => {
     const newVal = !saved;
@@ -62,9 +93,11 @@ const DuaCard = ({ dua, index, colors, isRTL, accentColor, t, initialSaved, onTo
           backgroundColor: hexToRgba(accentColor, 0.12),
           borderColor: hexToRgba(accentColor, 0.32),
         }]}>
-          <Text style={[styles.numText, { color: accentColor }]}>{String(index + 1)}</Text>
+          <Text style={[styles.numText, { color: accentColor }]}>
+            {formatNumber(index + 1, isRTL)}
+          </Text>
         </View>
-        <Text style={[styles.sourceText, { color: colors.textSecondary }]}>
+        <Text style={[styles.sourceText, { color: colors.textSecondary }, isRTL && styles.textRTL]}>
           {t(`dua_${dua.id}_source`, { defaultValue: translateSource(dua.source, isRTL) })}
         </Text>
       </View>
@@ -95,13 +128,13 @@ const DuaCard = ({ dua, index, colors, isRTL, accentColor, t, initialSaved, onTo
       {(dua.benefit || t(`dua_${dua.id}_benefit`, { defaultValue: '' })) ? (
         <View style={[styles.benefitRow, isRTL && styles.rowRTL, { borderTopColor: colors.border }]}>
           <Ionicons name="sparkles-outline" size={13} color={accentColor} />
-          <Text style={[styles.benefitText, { color: accentColor }]}>
+          <Text style={[styles.benefitText, { color: accentColor }, isRTL && styles.textRTL]}>
             {t(`dua_${dua.id}_benefit`, { defaultValue: dua.benefit })}
           </Text>
         </View>
       ) : null}
 
-      {/* Actions */}
+      {/* Actions (Share & Save) */}
       <View style={[styles.actions, isRTL && styles.rowRTL]}>
         <TouchableOpacity
           style={[styles.actionBtn, { borderColor: colors.border }]}
@@ -131,30 +164,102 @@ const DuaCard = ({ dua, index, colors, isRTL, accentColor, t, initialSaved, onTo
           </Text>
         </TouchableOpacity>
       </View>
+
+      {/* Inline Next / Previous Buttons */}
+      {totalDuas > 1 && (
+        <View style={[styles.inlineNavContainer, isRTL && styles.rowRTL, { borderTopColor: colors.border }]}>
+          {index > 0 ? (
+            <TouchableOpacity
+              style={[styles.inlineNavBtn, styles.inlinePrevBtn, { borderColor: colors.border }]}
+              onPress={onPrev}
+              activeOpacity={0.7}
+            >
+              <Ionicons
+                name={isRTL ? "chevron-forward" : "chevron-back"}
+                size={18}
+                color={colors.textSecondary}
+              />
+              <Text style={[styles.inlineNavBtnText, { color: colors.textSecondary }]}>
+                {t('previousDua', { defaultValue: 'Previous' })}
+              </Text>
+            </TouchableOpacity>
+          ) : (
+            <View style={{ flex: 1 }} />
+          )}
+
+          <TouchableOpacity
+            style={[styles.inlineNavBtn, styles.inlineNextBtn, { backgroundColor: accentColor }]}
+            onPress={onNext}
+            activeOpacity={0.8}
+          >
+            <Text style={styles.inlineNextBtnText}>
+              {isLastDua
+                ? (isRTL ? 'تم' : t('done', { defaultValue: 'Done' }))
+                : t('nextDua', { defaultValue: 'Next Dua' })}
+            </Text>
+            <Ionicons
+              name={isLastDua ? "checkmark-circle" : (isRTL ? "chevron-back" : "chevron-forward")}
+              size={18}
+              color="#FFF"
+            />
+          </TouchableOpacity>
+        </View>
+      )}
     </View>
   );
 };
 
 /* ══════════════ Modal ══════════════ */
-const DuaDetailModal = ({ visible, category, customDuas, customTitle, customIcon, customPack, customColor, onClose, onBookmarksChanged }) => {
+const DuaDetailModal = ({
+  visible,
+  category,
+  customDuas,
+  initialIndex = 0,
+  customTitle,
+  customIcon,
+  customPack,
+  customColor,
+  onClose,
+  onBookmarksChanged,
+}) => {
   const { colors } = useTheme();
   const { t, i18n } = useTranslation();
   const isRTL = ['ar', 'ur'].includes(i18n.language);
   const insets = useSafeAreaInsets();
   const scrollY = useRef(new Animated.Value(0)).current;
+  const scrollViewRef = useRef(null);
 
   const [savedDuas, setSavedDuas] = useState([]);
+  const [currentIndex, setCurrentIndex] = useState(initialIndex || 0);
 
-  /* Horizontal Slide Animation */
+  /* Horizontal Slide Animation for modal dismissal */
   const panX = useRef(new Animated.Value(SCREEN_WIDTH)).current;
   const isDismissing = useRef(false);
+
+  /* Transition animation between duas */
+  const cardAnim = useRef(new Animated.Value(1)).current;
+
+  // Resolve list of duas
+  const dataKey = category?.dataKey || (category?.id && DATA_KEY_MAP[category.id]);
+  const duas = (customDuas && customDuas.length > 0)
+    ? customDuas
+    : (dataKey ? duasData[dataKey] : []) || [];
+
+  const accentColor = String(customColor || category?.color || colors.primary);
+  const title = customTitle || (category?.titleKey ? t(category.titleKey) : category?.label) || 'Duas';
+  const icon = customIcon || category?.icon || 'book-open-variant';
+  const pack = customPack || category?.pack || 'material';
 
   useEffect(() => {
     if (visible) {
       isDismissing.current = false;
       scrollY.setValue(0);
       panX.setValue(SCREEN_WIDTH); // Start off-screen to the right
-      
+
+      const validIndex = (initialIndex >= 0 && initialIndex < (duas.length || 1)) ? initialIndex : 0;
+      setCurrentIndex(validIndex);
+      cardAnim.setValue(1);
+
       Animated.spring(panX, {
         toValue: 0,
         damping: 24,
@@ -165,12 +270,12 @@ const DuaDetailModal = ({ visible, category, customDuas, customTitle, customIcon
 
       getSavedDuas().then(setSavedDuas).catch(() => {});
     }
-  }, [visible, category?.id, customDuas]);
+  }, [visible, initialIndex, category?.id, customDuas]);
 
   const dismissSheet = useCallback(() => {
     if (isDismissing.current) return;
     isDismissing.current = true;
-    
+
     // Slide out from left to right (back to +SCREEN_WIDTH)
     Animated.timing(panX, {
       toValue: SCREEN_WIDTH,
@@ -184,10 +289,9 @@ const DuaDetailModal = ({ visible, category, customDuas, customTitle, customIcon
   const dismissRef = useRef(dismissSheet);
   dismissRef.current = dismissSheet;
 
-  /* Horizontal Pan Gesture */
+  /* Horizontal Pan Gesture for dismissal */
   const onGestureEvent = (e) => {
     const { translationX } = e.nativeEvent;
-    // Allow dragging to the right (positive translationX)
     if (translationX > 0) {
       panX.setValue(translationX);
     }
@@ -196,11 +300,9 @@ const DuaDetailModal = ({ visible, category, customDuas, customTitle, customIcon
   const onHandlerStateChange = (e) => {
     if (e.nativeEvent.oldState === State.ACTIVE) {
       const { translationX, velocityX } = e.nativeEvent;
-      // If user swiped right past threshold or fast enough
       if (translationX > DISMISS_THRESHOLD_X || velocityX > 600) {
         dismissRef.current();
       } else {
-        // Snap back to 0
         Animated.spring(panX, {
           toValue: 0,
           damping: 22,
@@ -212,13 +314,50 @@ const DuaDetailModal = ({ visible, category, customDuas, customTitle, customIcon
     }
   };
 
+  /* Navigation between duas */
+  const handleNext = () => {
+    if (currentIndex < duas.length - 1) {
+      try {
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      } catch (_) {}
+
+      cardAnim.setValue(0.2);
+      setCurrentIndex(prev => prev + 1);
+      scrollViewRef.current?.scrollTo({ y: 0, animated: true });
+      Animated.timing(cardAnim, {
+        toValue: 1,
+        duration: 220,
+        useNativeDriver: true,
+      }).start();
+    } else {
+      try {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      } catch (_) {}
+      dismissSheet();
+    }
+  };
+
+  const handlePrev = () => {
+    if (currentIndex > 0) {
+      try {
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      } catch (_) {}
+
+      cardAnim.setValue(0.2);
+      setCurrentIndex(prev => prev - 1);
+      scrollViewRef.current?.scrollTo({ y: 0, animated: true });
+      Animated.timing(cardAnim, {
+        toValue: 1,
+        duration: 220,
+        useNativeDriver: true,
+      }).start();
+    }
+  };
+
   if (!category && !customDuas) return null;
 
-  const duas = customDuas || (category ? duasData[category.dataKey] : []) || [];
-  const accentColor = String(customColor || category?.color || colors.primary);
-  const title = customTitle || category?.label || 'Duas';
-  const icon = customIcon || category?.icon || 'book-open-variant';
-  const pack = customPack || category?.pack || 'material';
+  const currentDua = duas[currentIndex] || duas[0];
+  const isLastDua = currentIndex === duas.length - 1;
 
   /* ── Parallax animations ── */
   const headerOpacity = scrollY.interpolate({
@@ -246,12 +385,12 @@ const DuaDetailModal = ({ visible, category, customDuas, customTitle, customIcon
           activeOffsetX={[-20, 20]}
           failOffsetY={[-20, 20]}
         >
-          <Animated.View 
+          <Animated.View
             style={[
-              styles.container, 
-              { 
+              styles.container,
+              {
                 backgroundColor: colors.background,
-                transform: [{ translateX: panX }] 
+                transform: [{ translateX: panX }],
               }
             ]}
           >
@@ -280,8 +419,12 @@ const DuaDetailModal = ({ visible, category, customDuas, customTitle, customIcon
 
                 <View style={styles.heroCenter}>
                   <View style={styles.heroIconWrap}>
-                    {pack === 'ion' ? (
+                    {pack === 'custom' && icon === 'fanos-ramadan' ? (
+                      <FanosRamadanIcon size={42} color="#FFF" />
+                    ) : pack === 'ion' ? (
                       <Ionicons name={icon} size={40} color="#FFF" />
+                    ) : pack === 'fa5' ? (
+                      <FontAwesome5 name={icon} size={36} color="#FFF" />
                     ) : (
                       <MaterialCommunityIcons name={icon} size={40} color="#FFF" />
                     )}
@@ -289,7 +432,9 @@ const DuaDetailModal = ({ visible, category, customDuas, customTitle, customIcon
                   <Text style={styles.heroTitle}>{String(title)}</Text>
                   <View style={styles.heroPill}>
                     <Text style={styles.heroPillText}>
-                      {formatNumber(duas.length, isRTL) + ' ' + (isRTL ? 'دعاء' : t('duas'))}
+                      {duas.length > 1
+                        ? `${formatNumber(currentIndex + 1, isRTL)} / ${formatNumber(duas.length, isRTL)}`
+                        : (formatNumber(duas.length, isRTL) + ' ' + (isRTL ? 'دعاء' : t('duas')))}
                     </Text>
                   </View>
                 </View>
@@ -298,7 +443,14 @@ const DuaDetailModal = ({ visible, category, customDuas, customTitle, customIcon
 
             {/* ── Close button — always visible above hero ── */}
             <TouchableOpacity
-              style={[styles.closeBtn, { top: insets.top + 10, left: isRTL ? undefined : 16, right: isRTL ? 16 : undefined }]}
+              style={[
+                styles.closeBtn,
+                {
+                  top: insets.top + 10,
+                  left: isRTL ? undefined : 16,
+                  right: isRTL ? 16 : undefined,
+                },
+              ]}
               onPress={dismissSheet}
               activeOpacity={0.8}
             >
@@ -307,6 +459,7 @@ const DuaDetailModal = ({ visible, category, customDuas, customTitle, customIcon
 
             {/* ── Scrollable sheet that rises over the hero ── */}
             <Animated.ScrollView
+              ref={scrollViewRef}
               showsVerticalScrollIndicator={false}
               scrollEventThrottle={16}
               onScroll={Animated.event(
@@ -315,7 +468,10 @@ const DuaDetailModal = ({ visible, category, customDuas, customTitle, customIcon
               )}
               contentContainerStyle={[
                 styles.scrollContent,
-                { paddingTop: HERO_HEIGHT, paddingBottom: insets.bottom + 40 },
+                {
+                  paddingTop: HERO_HEIGHT,
+                  paddingBottom: insets.bottom + (duas.length > 1 ? 95 : 40),
+                },
               ]}
             >
               <Animated.View
@@ -331,7 +487,7 @@ const DuaDetailModal = ({ visible, category, customDuas, customTitle, customIcon
                 {/* Handle */}
                 <View style={[styles.handle, { backgroundColor: hexToRgba('#8E8E93', 0.4) }]} />
 
-                {/* Duas */}
+                {/* Dua Content */}
                 {duas.length === 0 ? (
                   <View style={styles.emptyWrap}>
                     <MaterialCommunityIcons name="hands-pray" size={52} color={colors.textSecondary} />
@@ -340,26 +496,114 @@ const DuaDetailModal = ({ visible, category, customDuas, customTitle, customIcon
                     </Text>
                   </View>
                 ) : (
-                  <View style={styles.duasList}>
-                    {duas.map((dua, i) => (
-                      <DuaCard
-                        key={String(dua.id)}
-                        dua={dua}
-                        index={i}
-                        colors={colors}
-                        isRTL={isRTL}
-                        accentColor={accentColor}
-                        t={t}
-                        initialSaved={isDuaSaved(savedDuas, dua.id)}
-                        onToggleSave={(duaId, isSaved) => {
-                          if (onBookmarksChanged) onBookmarksChanged();
-                        }}
-                      />
-                    ))}
-                  </View>
+                  <Animated.View style={{ opacity: cardAnim }}>
+                    <DuaCard
+                      key={String(currentDua?.id || currentIndex)}
+                      dua={currentDua}
+                      index={currentIndex}
+                      totalDuas={duas.length}
+                      colors={colors}
+                      isRTL={isRTL}
+                      accentColor={accentColor}
+                      t={t}
+                      initialSaved={currentDua ? isDuaSaved(savedDuas, currentDua.id) : false}
+                      onToggleSave={(duaId, isSaved) => {
+                        setSavedDuas(prev => {
+                          if (isSaved) {
+                            return [...prev, { id: duaId }];
+                          } else {
+                            return prev.filter(d => d.id !== duaId);
+                          }
+                        });
+                        if (onBookmarksChanged) onBookmarksChanged();
+                      }}
+                      onNext={handleNext}
+                      onPrev={handlePrev}
+                      isLastDua={isLastDua}
+                    />
+                  </Animated.View>
                 )}
               </Animated.View>
             </Animated.ScrollView>
+
+            {/* ── Floating Bottom Navigation Bar ── */}
+            {duas.length > 1 && (
+              <View
+                style={[
+                  styles.floatingNav,
+                  {
+                    backgroundColor: colors.surfaceElevated || colors.surface,
+                    borderTopColor: colors.border,
+                    paddingBottom: Math.max(insets.bottom, 12),
+                  },
+                  isRTL && styles.rowRTL,
+                ]}
+              >
+                {/* Previous Button */}
+                <TouchableOpacity
+                  style={[
+                    styles.navBtn,
+                    styles.prevBtn,
+                    { borderColor: colors.border },
+                    currentIndex === 0 && { opacity: 0.35 },
+                  ]}
+                  onPress={handlePrev}
+                  disabled={currentIndex === 0}
+                  activeOpacity={0.7}
+                >
+                  <Ionicons
+                    name={isRTL ? "chevron-forward" : "chevron-back"}
+                    size={18}
+                    color={currentIndex === 0 ? colors.textSecondary : colors.text}
+                  />
+                  <Text
+                    style={[
+                      styles.navBtnText,
+                      { color: currentIndex === 0 ? colors.textSecondary : colors.text },
+                    ]}
+                  >
+                    {t('previousDua', { defaultValue: 'Previous' })}
+                  </Text>
+                </TouchableOpacity>
+
+                {/* Counter Badge */}
+                <View
+                  style={[
+                    styles.counterBadge,
+                    {
+                      backgroundColor: hexToRgba(accentColor, 0.12),
+                      borderColor: hexToRgba(accentColor, 0.28),
+                    },
+                  ]}
+                >
+                  <Text style={[styles.counterText, { color: accentColor }]}>
+                    {formatNumber(currentIndex + 1, isRTL)} / {formatNumber(duas.length, isRTL)}
+                  </Text>
+                </View>
+
+                {/* Next Button */}
+                <TouchableOpacity
+                  style={[
+                    styles.navBtn,
+                    styles.nextBtn,
+                    { backgroundColor: accentColor },
+                  ]}
+                  onPress={handleNext}
+                  activeOpacity={0.8}
+                >
+                  <Text style={styles.nextBtnText}>
+                    {isLastDua
+                      ? (isRTL ? 'تم' : t('done', { defaultValue: 'Done' }))
+                      : t('nextDua', { defaultValue: 'Next Dua' })}
+                  </Text>
+                  <Ionicons
+                    name={isLastDua ? "checkmark-circle" : (isRTL ? "chevron-back" : "chevron-forward")}
+                    size={18}
+                    color="#FFF"
+                  />
+                </TouchableOpacity>
+              </View>
+            )}
           </Animated.View>
         </PanGestureHandler>
       </GestureHandlerRootView>

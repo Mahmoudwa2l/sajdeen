@@ -50,6 +50,24 @@ export const setCachedVerses = async (surahId, reciterSlug = 'ar.alafasy', verse
 };
 
 // ─── Bookmarks ───────────────────────────────
+const bookmarkListeners = new Set();
+
+export const subscribeToBookmarks = (listener) => {
+  if (typeof listener === 'function') {
+    bookmarkListeners.add(listener);
+    return () => {
+      bookmarkListeners.delete(listener);
+    };
+  }
+  return () => {};
+};
+
+const notifyBookmarkListeners = (bookmarks) => {
+  bookmarkListeners.forEach((fn) => {
+    try { fn(bookmarks); } catch (_) {}
+  });
+};
+
 export const getBookmarks = async () => {
   try {
     const raw = await AsyncStorage.getItem(KEYS.BOOKMARKS);
@@ -63,17 +81,29 @@ export const getBookmarks = async () => {
  */
 export const toggleBookmark = async (bookmark) => {
   const bookmarks = await getBookmarks();
-  const key = `${bookmark.surahId}:${bookmark.ayahNumber}`;
-  const exists = bookmarks.some((b) => `${b.surahId}:${b.ayahNumber}` === key);
+  const surahId = Number(bookmark.surahId);
+  const ayahNumber = Number(bookmark.ayahNumber);
+  const exists = bookmarks.some((b) => Number(b.surahId) === surahId && Number(b.ayahNumber) === ayahNumber);
   const updated = exists
-    ? bookmarks.filter((b) => `${b.surahId}:${b.ayahNumber}` !== key)
-    : [...bookmarks, { ...bookmark, savedAt: Date.now() }];
+    ? bookmarks.filter((b) => !(Number(b.surahId) === surahId && Number(b.ayahNumber) === ayahNumber))
+    : [...bookmarks, { ...bookmark, surahId, ayahNumber, savedAt: Date.now() }];
   await AsyncStorage.setItem(KEYS.BOOKMARKS, JSON.stringify(updated));
+  notifyBookmarkListeners(updated);
+  return updated;
+};
+
+export const removeBookmark = async (bookmark) => {
+  const bookmarks = await getBookmarks();
+  const surahId = Number(bookmark.surahId);
+  const ayahNumber = Number(bookmark.ayahNumber);
+  const updated = bookmarks.filter((b) => !(Number(b.surahId) === surahId && Number(b.ayahNumber) === ayahNumber));
+  await AsyncStorage.setItem(KEYS.BOOKMARKS, JSON.stringify(updated));
+  notifyBookmarkListeners(updated);
   return updated;
 };
 
 export const isBookmarked = (bookmarks, surahId, ayahNumber) =>
-  bookmarks.some((b) => b.surahId === surahId && b.ayahNumber === ayahNumber);
+  (bookmarks || []).some((b) => Number(b.surahId) === Number(surahId) && Number(b.ayahNumber) === Number(ayahNumber));
 
 // ─── Last Read ───────────────────────────────
 export const getLastRead = async () => {

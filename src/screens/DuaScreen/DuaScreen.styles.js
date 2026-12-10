@@ -148,9 +148,36 @@ export const styles = StyleSheet.create({
   accordionTitleRTL: {
     textAlign: 'right',
   },
+  accordionHeaderRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  playAllIconBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(0,0,0,0.05)',
+  },
   accordionContent: {
     paddingHorizontal: 14,
     paddingBottom: 10,
+  },
+  playAllExpandedBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 12,
+    borderRadius: 12,
+    marginBottom: 12,
+    gap: 8,
+  },
+  playAllExpandedText: {
+    color: '#FFF',
+    fontSize: 14,
+    fontWeight: '700',
   },
 
   /* Dua Row Items */

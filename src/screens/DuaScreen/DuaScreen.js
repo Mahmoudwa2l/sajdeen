@@ -14,11 +14,13 @@ import { Ionicons, MaterialCommunityIcons, FontAwesome5 } from '@expo/vector-ico
 import { useTheme } from '../../theme/ThemeContext';
 import { useTranslation } from 'react-i18next';
 import DuaDetailModal from '../../components/DuaDetailModal';
+import DuaStoryModal from '../../components/DuaStoryModal';
 import SearchBar from '../../components/SearchBar/SearchBar';
 import duasData from '../../data/duasData';
 import { formatNumber, translateSource } from '../../utils/formatUtils';
 import { getSavedDuas } from '../../services/duaStorage';
 import { GenericListItem } from '../../components/GenericListItem';
+import FanosRamadanIcon from '../../components/FanosRamadanIcon';
 
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
   UIManager.setLayoutAnimationEnabledExperimental(true);
@@ -63,9 +65,9 @@ const DUA_CATEGORIES = [
   { id: '25', titleKey: 'duaPatience',     icon: 'timer-sand',           pack: 'mci', color: '#F59E0B' },
   { id: '26', titleKey: 'duaDebt',         icon: 'currency-usd-off',     pack: 'mci', color: '#EF4444' },
   { id: '27', titleKey: 'duaMenstruation', icon: 'water-percent',        pack: 'mci', color: '#EC4899' },
-  { id: '28', titleKey: 'duaDeceased',     icon: 'coffin',               pack: 'mci', color: '#6B7280' },
+  { id: '28', titleKey: 'duaDeceased',     icon: 'grave-stone',          pack: 'mci', color: '#6B7280' },
   { id: '29', titleKey: 'duaHajjUmrah',    icon: 'kaaba',                pack: 'fa5', color: '#10B981' },
-  { id: '30', titleKey: 'duaRamadan',      icon: 'moon-full',            pack: 'mci', color: '#8B5CF6' },
+  { id: '30', titleKey: 'duaRamadan',      icon: 'fanos-ramadan',        pack: 'custom', color: '#8B5CF6' },
   { id: '31', titleKey: 'duaNature',       icon: 'leaf-outline',         pack: 'ion', color: '#10B981' },
   { id: '32', titleKey: 'duaEtiquette',    icon: 'handshake-outline',    pack: 'mci', color: '#3B82F6' },
   { id: '33', titleKey: 'duaGuidance',     icon: 'compass-outline',      pack: 'ion', color: '#F59E0B' },
@@ -108,7 +110,7 @@ const AccordionDuaRow = ({ dua, isLast, colors, isRTL, t, onPress }) => (
 );
 
 /* ── Accordion Category Card ── */
-const AccordionCategoryCard = ({ category, isExpanded, onToggle, onDuaPress, colors, isRTL, t }) => {
+const AccordionCategoryCard = ({ category, isExpanded, onToggle, onDuaPress, onPlayAll, colors, isRTL, t }) => {
   const label = t(category.titleKey);
   const dataKey = DATA_KEY_MAP[category.id];
   const duas = duasData[dataKey] || [];
@@ -122,7 +124,9 @@ const AccordionCategoryCard = ({ category, isExpanded, onToggle, onDuaPress, col
       >
         <View style={[styles.accordionHeaderLeft, isRTL && styles.accordionHeaderLeftRTL]}>
           <View style={[styles.accordionIconWrap, { backgroundColor: colors.primary + '15' }]}>
-            {category.pack === 'ion' ? (
+            {category.pack === 'custom' && category.icon === 'fanos-ramadan' ? (
+              <FanosRamadanIcon size={21} color={colors.primary} />
+            ) : category.pack === 'ion' ? (
               <Ionicons name={category.icon} size={20} color={colors.primary} />
             ) : category.pack === 'fa5' ? (
               <FontAwesome5 name={category.icon} size={18} color={colors.primary} />
@@ -134,11 +138,30 @@ const AccordionCategoryCard = ({ category, isExpanded, onToggle, onDuaPress, col
             {label}
           </Text>
         </View>
-        <Ionicons name={isExpanded ? "chevron-up" : "chevron-down"} size={20} color={colors.textSecondary} />
+        <View style={styles.accordionHeaderRight}>
+          <TouchableOpacity 
+            style={styles.playAllIconBtn} 
+            onPress={(e) => {
+              e.stopPropagation();
+              onPlayAll(category);
+            }}
+          >
+            <Ionicons name="play" size={16} color={colors.primary} style={{ marginLeft: isRTL ? 0 : 2, marginRight: isRTL ? 2 : 0 }} />
+          </TouchableOpacity>
+          <Ionicons name={isExpanded ? "chevron-up" : "chevron-down"} size={20} color={colors.textSecondary} />
+        </View>
       </TouchableOpacity>
       
       {isExpanded && (
         <View style={styles.accordionContent}>
+          <TouchableOpacity
+            style={[styles.playAllExpandedBtn, { backgroundColor: colors.primary }]}
+            onPress={() => onPlayAll(category)}
+            activeOpacity={0.8}
+          >
+            <Ionicons name="play-circle" size={20} color="#FFF" />
+            <Text style={styles.playAllExpandedText}>{t('playAll', { defaultValue: 'Play All' })}</Text>
+          </TouchableOpacity>
           {duas.map((dua, index) => (
             <AccordionDuaRow
               key={dua.id}
@@ -147,7 +170,7 @@ const AccordionCategoryCard = ({ category, isExpanded, onToggle, onDuaPress, col
               colors={colors}
               isRTL={isRTL}
               t={t}
-              onPress={() => onDuaPress(dua)}
+              onPress={() => onDuaPress(dua, index, duas, category)}
             />
           ))}
         </View>
@@ -164,7 +187,7 @@ const FeelingCard = ({ feeling, onPress, colors, isRTL, t }) => (
     onPress={onPress}
   >
     <Text style={styles.feelingEmoji}>{feeling.emoji}</Text>
-    <Text style={[styles.feelingText, { color: colors.text }]} numberOfLines={1} adjustsFontSizeToFit>
+    <Text style={[styles.feelingText, { color: colors.text }]} numberOfLines={2}>
       {t(feeling.titleKey, { defaultValue: feeling.defaultTitle })}
     </Text>
   </TouchableOpacity>
@@ -200,6 +223,9 @@ const DuaScreen = () => {
   const [expandedCategoryId, setExpandedCategoryId] = useState(null);
   
   const [selectedCustomDuas, setSelectedCustomDuas] = useState(null);
+  const [selectedDuaIndex, setSelectedDuaIndex] = useState(0);
+  const [selectedCategory, setSelectedCategory] = useState(null);
+  const [storyCategory, setStoryCategory] = useState(null);
   const [isSearchVisible, setIsSearchVisible] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [savedDuas, setSavedDuas] = useState([]);
@@ -224,8 +250,10 @@ const DuaScreen = () => {
     setExpandedCategoryId(prev => prev === id ? null : id);
   };
 
-  const handleDuaPress = (dua) => {
-    setSelectedCustomDuas([dua]);
+  const handleDuaPress = (dua, index = 0, fullList = null, category = null) => {
+    setSelectedCustomDuas(fullList || [dua]);
+    setSelectedDuaIndex(index >= 0 ? index : 0);
+    setSelectedCategory(category || null);
   };
 
   const handleFeelingPress = (feeling) => {
@@ -235,6 +263,14 @@ const DuaScreen = () => {
     });
     const uniqueDuas = Array.from(new Map(customDuas.map(item => [item.id, item])).values());
     setSelectedCustomDuas(uniqueDuas);
+    setSelectedDuaIndex(0);
+    setSelectedCategory({
+      titleKey: feeling.titleKey,
+      label: t(feeling.titleKey, { defaultValue: feeling.defaultTitle }),
+      icon: 'heart-outline',
+      pack: 'ion',
+      color: colors.primary,
+    });
   };
 
   const filteredDuasSearch = React.useMemo(() => {
@@ -327,8 +363,15 @@ const DuaScreen = () => {
           <View style={styles.cardsList}>
             {(isSearchVisible && searchQuery.trim() !== '') ? (
               filteredDuasSearch.length > 0 ? (
-                filteredDuasSearch.map((dua) => (
-                  <FlatDuaRow key={dua.id} dua={dua} colors={colors} isRTL={isRTL} t={t} onPress={() => handleDuaPress(dua)} />
+                filteredDuasSearch.map((dua, index) => (
+                  <FlatDuaRow
+                    key={dua.id}
+                    dua={dua}
+                    colors={colors}
+                    isRTL={isRTL}
+                    t={t}
+                    onPress={() => handleDuaPress(dua, index, filteredDuasSearch, null)}
+                  />
                 ))
               ) : (
                 <View style={{ padding: 40, alignItems: 'center' }}>
@@ -340,9 +383,25 @@ const DuaScreen = () => {
               )
             ) : activeTab === 'favourites' ? (
               savedDuas.length > 0 ? (
-                savedDuas.map(saved => {
+                savedDuas.map((saved, index) => {
                   const dua = allDuas.find(d => d.id === saved.id) || saved;
-                  return <FlatDuaRow key={dua.id} dua={dua} colors={colors} isRTL={isRTL} t={t} onPress={() => handleDuaPress(dua)} />;
+                  const fullSavedDuas = savedDuas.map(s => allDuas.find(d => d.id === s.id) || s);
+                  return (
+                    <FlatDuaRow
+                      key={dua.id}
+                      dua={dua}
+                      colors={colors}
+                      isRTL={isRTL}
+                      t={t}
+                      onPress={() => handleDuaPress(dua, index, fullSavedDuas, {
+                        titleKey: 'favourites',
+                        label: t('favourites', { defaultValue: 'Favourites' }),
+                        icon: 'heart',
+                        pack: 'ion',
+                        color: '#EF4444',
+                      })}
+                    />
+                  );
                 })
               ) : (
                 <View style={{ padding: 40, alignItems: 'center' }}>
@@ -373,6 +432,7 @@ const DuaScreen = () => {
                   isExpanded={expandedCategoryId === cat.id}
                   onToggle={() => toggleCategory(cat.id)}
                   onDuaPress={handleDuaPress}
+                  onPlayAll={() => setStoryCategory(cat)}
                   colors={colors}
                   isRTL={isRTL}
                   t={t}
@@ -386,14 +446,36 @@ const DuaScreen = () => {
       {/* Dua detail modal */}
       <DuaDetailModal
         visible={selectedCustomDuas !== null}
+        category={selectedCategory}
         customDuas={selectedCustomDuas}
-        customTitle={selectedCustomDuas ? t('duasTitle') : null}
-        onClose={() => setSelectedCustomDuas(null)}
+        initialIndex={selectedDuaIndex}
+        customTitle={
+          selectedCategory
+            ? (selectedCategory.titleKey ? t(selectedCategory.titleKey, { defaultValue: selectedCategory.label }) : selectedCategory.label)
+            : (activeTab === 'favourites' ? t('favourites') : t('duasTitle'))
+        }
+        customColor={selectedCategory?.color}
+        customIcon={selectedCategory?.icon}
+        customPack={selectedCategory?.pack}
+        onClose={() => {
+          setSelectedCustomDuas(null);
+          setSelectedCategory(null);
+          setSelectedDuaIndex(0);
+        }}
         onBookmarksChanged={() => {
           if (activeTab === 'favourites') {
             loadSavedDuas();
           }
         }}
+      />
+
+      {/* Story Mode modal */}
+      <DuaStoryModal
+        visible={storyCategory !== null}
+        duas={storyCategory ? (duasData[DATA_KEY_MAP[storyCategory.id]] || []) : []}
+        categoryTitle={storyCategory ? t(storyCategory.titleKey) : ''}
+        categoryColor={storyCategory?.color}
+        onClose={() => setStoryCategory(null)}
       />
     </View>
   );

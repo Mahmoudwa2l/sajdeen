@@ -61,7 +61,7 @@ const getEveryAyahFolder = (slug) => {
 };
 
 const UMMAH_BASE = 'https://ummahapi.com/api';
-const UMMAH_KEY = 'umh_8e7f4d119392daf43802c5c59cd3953ab393434c';
+const UMMAH_KEY = process.env.EXPO_PUBLIC_UMMAH_API_KEY || '';
 
 const UMMAH_RECITER_MAP = {
   'ar.alafasy': 1,
@@ -88,7 +88,8 @@ export const fetchVerses = async (
   const audioFolder = getEveryAyahFolder(reciterSlug);
   const reciterId = UMMAH_RECITER_MAP[reciterSlug] || 1;
 
-  /* Primary Provider: Ummah API */
+  /* Primary Provider: Ummah API (skipped when no key is configured) */
+  if (UMMAH_KEY) {
   try {
     const tajweedParam = showTajweed ? '&script=tajweed' : '';
     const ummahUrl = `${UMMAH_BASE}/quran/surah/${surahId}?reciter=${reciterId}${tajweedParam}`;
@@ -123,6 +124,7 @@ export const fetchVerses = async (
     }
   } catch (ummahErr) {
     console.warn('[quranApi] Ummah API fallback to QDC:', ummahErr.message);
+  }
   }
 
   /* Fallback Provider: QDC API */

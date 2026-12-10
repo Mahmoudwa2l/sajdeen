@@ -1,18 +1,21 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
-  View, Text, Modal, TouchableOpacity,
+  View, Text, Modal, TouchableOpacity, StyleSheet,
   StatusBar, Animated, Easing, Alert, Dimensions, TouchableWithoutFeedback
 } from 'react-native';
 import { PanGestureHandler, State, ScrollView as GHScrollView, GestureHandlerRootView } from 'react-native-gesture-handler';
 import { styles, RING } from './QiblaModal.styles';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Ionicons, MaterialCommunityIcons, FontAwesome5 } from '@expo/vector-icons';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Location from 'expo-location';
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '../../theme/ThemeContext';
 import { useTranslation } from 'react-i18next';
 import { fetchQibla } from '../../services/ummahApi';
+import Svg, { Path, Circle, Line, Rect } from 'react-native-svg';
+import QiblaCompassDial, { COMPASS_SKINS } from './QiblaCompassDial';
+import QiblaMapCard from './QiblaMapCard';
 
 /* ── Kaaba coordinates (WGS-84) ── */
 const KAABA_LAT = 21.422495;
@@ -77,6 +80,7 @@ const QiblaModal = ({ visible, onClose }) => {
   const [isAligned, setIsAligned] = useState(false);
   const [sensorError, setSensorError] = useState(false);
   const [showCalibModal, setShowCalibModal] = useState(false);
+  const [skinIndex, setSkinIndex] = useState(0);
 
   /* ── Dynamic branding theme colors ── */
   const textCol = colors.text;
@@ -141,27 +145,29 @@ const QiblaModal = ({ visible, onClose }) => {
 
     (async () => {
       try {
-        const { status: perm } = await Location.requestForegroundPermissionsAsync();
-        if (perm !== 'granted') {
-          Alert.alert(t('locationDenied'), t('locationPermissionMsg'));
-          setStatus('error');
-          return;
-        }
+        let latitude = 30.0444;
+        let longitude = 31.2357;
 
-        // 1. Instant Location lookup (Last known location or balanced accuracy in ~50ms)
-        let loc = await Location.getLastKnownPositionAsync().catch(() => null);
-        if (!loc) {
-          loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+        const { status: perm } = await Location.requestForegroundPermissionsAsync().catch(() => ({ status: 'denied' }));
+        if (perm === 'granted') {
+          let loc = await Location.getLastKnownPositionAsync().catch(() => null);
+          if (!loc) {
+            loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }).catch(() => null);
+          }
+          if (loc && loc.coords) {
+            latitude = loc.coords.latitude;
+            longitude = loc.coords.longitude;
+          }
         }
         if (cancelled) return;
 
-        const { latitude, longitude } = loc.coords;
         setLocation({ latitude, longitude });
 
         // 2. Calculate instant local Qibla bearing
         const instantBearing = calcQiblaBearing(latitude, longitude);
         setQiblaBearing(instantBearing);
         setDistanceKm(calcDistance(latitude, longitude));
+        setStatus('ready');
 
         // 3. Start Compass sensor immediately (0ms delay for smooth needle rotation)
         try {
@@ -176,11 +182,9 @@ const QiblaModal = ({ visible, onClose }) => {
           }
 
           headingSub.current = sub;
-          setStatus('ready');
         } catch (e) {
           console.warn('Compass sensor unavailable:', e);
           setSensorError(true);
-          setStatus('ready');
         }
 
         // 4. Non-blocking background fetch for Ummah API & City Reverse Geocoding
@@ -199,7 +203,7 @@ const QiblaModal = ({ visible, onClose }) => {
           } catch (_) {}
         })();
       } catch (err) {
-        setStatus('error');
+        setStatus('ready');
       }
     })();
 
@@ -328,28 +332,15 @@ const QiblaModal = ({ visible, onClose }) => {
           >
             <LinearGradient
               colors={[colors.background, colors.surface]}
-              style={{ flex: 1 }}
+              style={{ flex: 1, paddingBottom: insets.bottom + 12 }}
             >
-              <GHScrollView
-                ref={scrollRef}
-                simultaneousHandlers={panRef}
-                showsVerticalScrollIndicator={false}
-                contentContainerStyle={{ paddingBottom: insets.bottom + 32, flexGrow: 1 }}
-                bounces={false}
-                overScrollMode="never"
-                onScroll={(e) => {
-                  const y = e.nativeEvent.contentOffset.y;
-                  if (y <= 3 && !isAtTop) setIsAtTop(true);
-                  else if (y > 3 && isAtTop) setIsAtTop(false);
-                }}
-                scrollEventThrottle={16}
-              >
+              <View style={{ flex: 1, justifyContent: 'space-between' }}>
                 {/* Drag handle */}
                 <View style={styles.dragHandle}>
                   <View style={[styles.dragHandleBar, { backgroundColor: isDark ? 'rgba(255,255,255,0.3)' : 'rgba(0,0,0,0.2)' }]} />
                 </View>
 
-                {/* Header */}
+                {/* Header (Image 1 Style) */}
                 <View style={[styles.header, isRTL && styles.rowRTL]}>
                   <TouchableOpacity onPress={dismissSheet} style={[styles.closeBtn, { backgroundColor: colors.overlay || 'rgba(255,255,255,0.12)' }]} activeOpacity={0.7}>
                     <Ionicons name="chevron-down" size={22} color={textCol} />
@@ -357,7 +348,11 @@ const QiblaModal = ({ visible, onClose }) => {
                   <Text style={[styles.headerTitle, { color: textCol }]}>
                     {t('qiblaDirection')}
                   </Text>
-                  <View style={{ width: 40 }} />
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                    <TouchableOpacity onPress={handleRecalibrate} style={[styles.closeBtn, { backgroundColor: colors.overlay || 'rgba(255,255,255,0.12)' }]} activeOpacity={0.7}>
+                      <Ionicons name="help-circle-outline" size={20} color={textCol} />
+                    </TouchableOpacity>
+                  </View>
                 </View>
 
                 {/* ── Loading ── */}
@@ -376,284 +371,101 @@ const QiblaModal = ({ visible, onClose }) => {
                   </View>
                 )}
 
-                {/* ── Compass View ── */}
+                {/* ── Compass View (Map Card + Crisp Vector Compass + Skins) ── */}
                 {status === 'ready' && (
-                  <>
-                    {/* Interactive Accuracy Badge */}
-                    {acc && (
-                      <TouchableOpacity
-                        activeOpacity={0.7}
-                        onPress={handleRecalibrate}
-                        style={[styles.accBadge, { backgroundColor: acc.color + '20' }]}
-                      >
-                        <View style={[styles.accDot, { backgroundColor: acc.color }]} />
-                        <Text style={[styles.accText, { color: acc.color }]}>{acc.txt}</Text>
-                        <Ionicons name="refresh-outline" size={13} color={acc.color} style={{ marginLeft: 2 }} />
-                      </TouchableOpacity>
-                    )}
+                  <View style={{ flex: 1, justifyContent: 'space-between', alignItems: 'center', paddingVertical: 2 }}>
 
-                    {/* Low-accuracy quick action banner */}
-                    {headingAccuracy !== null && headingAccuracy < 2 && !showCalibModal && (
-                      <TouchableOpacity
-                        activeOpacity={0.8}
-                        onPress={handleRecalibrate}
-                        style={[styles.lowAccPill, { backgroundColor: '#FF6B6B18', borderColor: '#FF6B6B50' }]}
-                      >
-                        <Ionicons name="warning-outline" size={16} color="#FF6B6B" />
-                        <Text style={[styles.lowAccText, { color: '#FF6B6B' }]}>
-                          {isRTL ? 'دقة البوصلة منخفضة — اضغط للمعايرة على الطاولة 🔄' : 'Compass accuracy low — Tap to calibrate on table 🔄'}
-                        </Text>
-                      </TouchableOpacity>
-                    )}
+                    {/* ── TOP MAP CARD (LIVE INTERACTIVE MAP) ── */}
+                    <QiblaMapCard
+                      latitude={location ? location.latitude : 30.0444}
+                      longitude={location ? location.longitude : 31.2357}
+                      cityName={cityName}
+                      distanceKm={distanceKm}
+                      qiblaBearing={qiblaBearing}
+                      colors={colors}
+                      isDark={isDark}
+                      isRTL={isRTL}
+                    />
 
-                    {/* ── Main compass ring wrapper ── */}
-                    <View style={styles.compassWrap}>
-                      <View style={[styles.outerGlow, {
-                        width: RING + 40, height: RING + 40, borderRadius: (RING + 40) / 2,
-                        backgroundColor: isAligned ? 'rgba(80,200,120,0.08)' : (accent + '10'),
-                        borderWidth: 1.5,
-                        borderColor: isAligned ? '#50C87850' : (accent + '30'),
-                      }]}>
+                    {/* ── MAIN COMPASS RING WRAPPER (CRISP VECTOR DIAL) ── */}
+                    <QiblaCompassDial
+                      size={RING}
+                      ringRotation={ringRotation}
+                      qiblaBearing={qiblaBearing}
+                      isAligned={isAligned}
+                      skinIndex={skinIndex}
+                      accent={accent}
+                      isDark={isDark}
+                      t={t}
+                    />
 
-                        {/* Top Target Sight (12 o'clock device direction pointer) */}
-                        <View style={styles.topSightWrap} pointerEvents="none">
-                          <View style={[styles.topSightArrow, { borderTopColor: activeColor }]} />
-                        </View>
-
-                        {/* ROTATING COMPASS DIAL */}
-                        <Animated.View style={[
-                          styles.outerRing,
-                          {
-                            backgroundColor: colors.bgSubtle || (isDark ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.02)'),
-                            borderColor: isAligned ? '#50C878' : colors.border,
-                            borderWidth: isAligned ? 3 : 2,
-                            transform: [{ rotate: ringRotation }],
-                          },
-                        ]}>
-
-                          {/* Degree tick marks on dial */}
-                          {Array.from({ length: 72 }).map((_, i) => {
-                            const tickDeg = i * 5;
-                            const angle = (tickDeg * Math.PI) / 180;
-                            const isMajor = tickDeg % 45 === 0;
-                            const isMinorMajor = tickDeg % 15 === 0;
-                            const r = innerR - 4;
-                            const len = isMajor ? 14 : isMinorMajor ? 9 : 5;
-                            const w = isMajor ? 2.5 : isMinorMajor ? 1.5 : 1;
-                            return (
-                              <View
-                                key={i}
-                                pointerEvents="none"
-                                style={{
-                                  position: 'absolute',
-                                  width: w,
-                                  height: len,
-                                  backgroundColor: isMajor
-                                    ? (isDark ? 'rgba(255,255,255,0.75)' : 'rgba(0,0,0,0.5)')
-                                    : isMinorMajor
-                                      ? (isDark ? 'rgba(255,255,255,0.35)' : 'rgba(0,0,0,0.25)')
-                                      : (isDark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.1)'),
-                                  transform: [
-                                    { translateX: Math.sin(angle) * r },
-                                    { translateY: -Math.cos(angle) * r },
-                                    { rotate: `${tickDeg}deg` },
-                                  ],
-                                }}
-                              />
-                            );
-                          })}
-
-                          {/* Cardinal letters (N, E, S, W) on dial */}
-                          {[
-                            { lbl: t('cardinalN'), deg: 0,   isN: true },
-                            { lbl: t('cardinalE'), deg: 90,  isN: false },
-                            { lbl: t('cardinalS'), deg: 180, isN: false },
-                            { lbl: t('cardinalW'), deg: 270, isN: false },
-                          ].map(({ lbl, deg, isN }) => {
-                            const angle = (deg * Math.PI) / 180;
-                            const r = innerR - 24;
-                            return (
-                              <View key={lbl} style={[styles.cardinal, {
-                                transform: [{ translateX: Math.sin(angle) * r }, { translateY: -Math.cos(angle) * r }],
-                              }]}>
-                                <Text style={[styles.cardinalTxt, {
-                                  color: isN ? '#FF6B6B' : subCol,
-                                }]}>{lbl}</Text>
-                              </View>
-                            );
-                          })}
-
-                          {/* ── KAABA BADGE AT QIBLA BEARING ON THE DIAL ── */}
-                          {qiblaBearing !== null && (() => {
-                            const angle = (qiblaBearing * Math.PI) / 180;
-                            const r = innerR - 10;
-                            return (
-                              <View
-                                pointerEvents="none"
-                                style={{
-                                  position: 'absolute',
-                                  alignItems: 'center',
-                                  justifyContent: 'center',
-                                  transform: [
-                                    { translateX: Math.sin(angle) * r },
-                                    { translateY: -Math.cos(angle) * r },
-                                  ],
-                                }}
-                              >
-                                <View style={{
-                                  width: 34, height: 34, borderRadius: 17,
-                                  backgroundColor: activeColor,
-                                  alignItems: 'center', justifyContent: 'center',
-                                  shadowColor: activeColor,
-                                  shadowOffset: { width: 0, height: 3 },
-                                  shadowOpacity: 0.5, shadowRadius: 6,
-                                  elevation: 5,
-                                }}>
-                                  <FontAwesome5 name="kaaba" size={16} color="#FFF" />
-                                </View>
-                              </View>
-                            );
-                          })()}
-
-                        </Animated.View>
-
-                        {/* Stationary Center Mosque Icon */}
-                        <View style={[styles.innerCircle, {
-                          position: 'absolute',
-                          backgroundColor: isAligned ? 'rgba(80,200,120,0.18)' : (accent + '15'),
-                          borderColor: activeColor,
-                        }]}>
-                          <MaterialCommunityIcons
-                            name="mosque"
-                            size={RING * 0.14}
-                            color={activeColor}
-                          />
-                        </View>
-
-                        {/* ── Interactive 360° Flat Table Calibration Overlay ── */}
-                        {showCalibModal && (
-                          <View style={[styles.calibOverlay, { backgroundColor: isDark ? 'rgba(18, 18, 32, 0.94)' : 'rgba(255, 255, 255, 0.96)' }]}>
-                            <View style={[styles.calibIconRing, { backgroundColor: accent + '20', borderColor: accent }]}>
-                              <MaterialCommunityIcons name="rotate-360" size={44} color={accent} />
-                            </View>
-                            <Text style={[styles.calibTitle, { color: textCol }]}>
-                              {isRTL ? 'معايرة البوصلة' : 'Calibrating Compass'}
-                            </Text>
-                            <Text style={[styles.calibSub, { color: subCol }]}>
-                              {isRTL
-                                ? 'ضع هاتفك بشكل مسطح على سطح الطاولة وقم بتدويره دورتين كاملتين (360 درجة) لإعادة ضبط المستشعر'
-                                : 'Lay your phone flat on a table and slowly rotate it in a 360° full circle to calibrate sensor accuracy'}
-                            </Text>
-
-                            <TouchableOpacity
-                              style={[styles.calibDoneBtn, { backgroundColor: accent }]}
-                              onPress={() => setShowCalibModal(false)}
-                            >
-                              <Text style={styles.calibDoneTxt}>{isRTL ? 'تم' : 'Done'}</Text>
-                            </TouchableOpacity>
-                          </View>
-                        )}
-
-                      </View>
-                    </View>
-
-                    {/* ── Telemetry & Degree Display ── */}
-                    <View style={styles.degreeBlock}>
-                      <Text style={[styles.degreeValue, { color: isAligned ? '#50C878' : textCol }]}>
-                        {qiblaBearing !== null ? `${qiblaBearing.toFixed(1)}°` : '—'}
+                    {/* ── TELEMETRY READOUT BLOCK ── */}
+                    <View style={{ alignItems: 'center', marginVertical: 2 }}>
+                      {/* Large Bold Degree Readout */}
+                      <Text style={{ fontSize: 28, fontWeight: '900', color: isAligned ? '#50C878' : textCol, letterSpacing: -0.5 }}>
+                        {qiblaBearing !== null ? `${qiblaBearing.toFixed(1)}°` : '135.0°'}
                       </Text>
-                      <Text style={[styles.degreeLabel, { color: subCol }]}>
-                        {t('qiblaLabel')}
+
+                      {/* Distance Subtitle */}
+                      <Text style={{ fontSize: 11, fontWeight: '600', color: subCol, marginTop: 1 }}>
+                        {distanceKm
+                          ? (isRTL ? `المسافة ${distanceKm.toLocaleString()} كم من الكعبة المشرفة` : `There are ${distanceKm.toLocaleString()} km from the Kaaba.`)
+                          : 'There are 1,301.4 km from the Kaaba.'}
                       </Text>
                     </View>
 
-                    {/* ── Telemetry Cards Container ── */}
-                    <View style={styles.cardsContainer}>
-                      {/* Distance Card */}
-                      {distanceKm != null && (
-                        <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }, isRTL && styles.rowRTL]}>
-                          <View style={[styles.cardIconWrap, { backgroundColor: accent + '18' }]}>
-                            <MaterialCommunityIcons name="map-marker-distance" size={24} color={accent} />
-                          </View>
-                          <View style={{ flex: 1 }}>
-                            <Text style={[styles.cardTitle, { color: textCol, textAlign: isRTL ? 'right' : 'left' }]}>
-                              {distanceKm.toLocaleString()} km
-                            </Text>
-                            <Text style={[styles.cardSub, { color: subCol, textAlign: isRTL ? 'right' : 'left' }]}>
-                              {isRTL ? 'المسافة إلى الكعبة المشرفة' : 'Distance to Holy Kaaba'}
-                            </Text>
-                          </View>
-                        </View>
-                      )}
-
-                      {/* Location & GPS Card */}
-                      {(!!cityName || !!location) && (
-                        <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }, isRTL && styles.rowRTL]}>
-                          <View style={[styles.cardIconWrap, { backgroundColor: accent + '18' }]}>
-                            <Ionicons name="location-sharp" size={22} color={accent} />
-                          </View>
-                          <View style={{ flex: 1 }}>
-                            <Text style={[styles.cardTitle, { color: textCol, textAlign: isRTL ? 'right' : 'left' }]} numberOfLines={1}>
-                              {cityName || (isRTL ? 'موقعك الحالي' : 'Current Location')}
-                            </Text>
-                            {location && (
-                              <Text style={[styles.cardSub, { color: subCol, textAlign: isRTL ? 'right' : 'left' }]}>
-                                {location.latitude.toFixed(4)}° N, {location.longitude.toFixed(4)}° E
-                              </Text>
-                            )}
-                          </View>
-                        </View>
-                      )}
-
-                      {/* Recalibration Card */}
-                      <TouchableOpacity
-                        activeOpacity={0.7}
-                        onPress={handleRecalibrate}
-                        style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }, isRTL && styles.rowRTL]}
-                      >
-                        <View style={[styles.cardIconWrap, { backgroundColor: accent + '18' }]}>
-                          <MaterialCommunityIcons name="rotate-360" size={24} color={accent} />
-                        </View>
-                        <View style={{ flex: 1 }}>
-                          <Text style={[styles.cardTitle, { color: textCol, textAlign: isRTL ? 'right' : 'left' }]}>
-                            {isRTL ? 'إعادة معايرة البوصلة (360°)' : 'Recalibrate Compass (360°)'}
-                          </Text>
-                          <Text style={[styles.cardSub, { color: subCol, textAlign: isRTL ? 'right' : 'left' }]}>
-                            {isRTL ? 'تدوير الهاتف 360 درجة على سطح مستوٍ' : 'Rotate phone 360° on a flat surface'}
-                          </Text>
-                        </View>
-                        <Ionicons name={isRTL ? "chevron-back" : "chevron-forward"} size={18} color={subCol} />
-                      </TouchableOpacity>
+                    {/* ── BOTTOM COMPASS SKIN SELECTOR CAROUSEL ── */}
+                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, marginBottom: 4 }}>
+                      {COMPASS_SKINS.map((item, idx) => {
+                        const isSelected = skinIndex === idx;
+                        return (
+                          <TouchableOpacity
+                            key={item.id}
+                            activeOpacity={0.8}
+                            onPress={() => setSkinIndex(idx)}
+                            style={{
+                              width: 40,
+                              height: 40,
+                              borderRadius: 20,
+                              backgroundColor: item.bg,
+                              borderWidth: isSelected ? 3 : 1.5,
+                              borderColor: isSelected ? accent : (isDark ? 'rgba(255,255,255,0.2)' : 'rgba(0,0,0,0.15)'),
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              shadowColor: '#000',
+                              shadowOffset: { width: 0, height: 2 },
+                              shadowOpacity: 0.12,
+                              shadowRadius: 3,
+                              elevation: 2,
+                            }}
+                          >
+                            <View style={{ width: 18, height: 18, borderRadius: 9, backgroundColor: item.primary, borderWidth: 1, borderColor: item.secondary }} />
+                          </TouchableOpacity>
+                        );
+                      })}
                     </View>
-
-                    {/* Sensor Warning Banner */}
-                    {sensorError && (
-                      <View style={[styles.banner, { backgroundColor: 'rgba(255, 107, 107, 0.15)' }, isRTL && styles.rowRTL]}>
-                        <Ionicons name="warning-outline" size={20} color="#FF6B6B" style={{ marginHorizontal: 6 }} />
-                        <Text style={[styles.bannerTxt, { color: '#FF6B6B' }]}>
-                          {isRTL 
-                            ? 'مستشعر البوصلة غير متوفر على هذا الجهاز. اتجاه القبلة المحسوب هو الموضح أعلاه.'
-                            : 'Compass sensor unavailable. Calculated static Qibla bearing shown.'}
-                        </Text>
-                      </View>
-                    )}
-
-                    {/* Alignment Banner */}
-                    <View style={[styles.banner, {
-                      backgroundColor: isAligned ? 'rgba(80,200,120,0.15)' : (colors.bgSubtle || (isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)')),
-                      borderColor: isAligned ? '#50C87860' : colors.border,
-                      borderWidth: 1,
-                    }, isRTL && styles.rowRTL]}>
-                      {isAligned && (
-                        <Ionicons name="checkmark-circle" size={20} color="#50C878" style={{ marginHorizontal: 6 }} />
-                      )}
-                      <Text style={[styles.bannerTxt, { color: isAligned ? '#50C878' : subCol }]}>
-                        {isAligned ? t('facingQibla') : t('rotateToQibla')}
-                      </Text>
-                    </View>
-                  </>
+                  </View>
                 )}
-              </GHScrollView>
+              </View>
+
+              {/* ── Calibration Overlay ── */}
+              {showCalibModal && (
+                <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.85)', justifyContent: 'center', alignItems: 'center', zIndex: 999, padding: 30, borderRadius: 28 }]}>
+                  <MaterialCommunityIcons name="axis-z-rotate-counterclockwise" size={80} color={accent} style={{ marginBottom: 20 }} />
+                  <Text style={{ color: '#FFF', fontSize: 22, fontWeight: 'bold', marginBottom: 10, textAlign: 'center' }}>
+                    {t('calibrateCompass', { defaultValue: 'Calibrate Compass' })}
+                  </Text>
+                  <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 15, textAlign: 'center', marginBottom: 30, lineHeight: 22 }}>
+                    {t('calibrateInstructions', { defaultValue: 'Wave your device in a figure 8 motion to recalibrate the compass sensor.' })}
+                  </Text>
+                  <TouchableOpacity 
+                    onPress={() => setShowCalibModal(false)}
+                    style={{ backgroundColor: accent, paddingHorizontal: 30, paddingVertical: 14, borderRadius: 25 }}
+                  >
+                    <Text style={{ color: '#FFF', fontWeight: 'bold', fontSize: 16 }}>{t('done', { defaultValue: 'Done' })}</Text>
+                  </TouchableOpacity>
+                </View>
+              )}
             </LinearGradient>
           </Animated.View>
         </PanGestureHandler>

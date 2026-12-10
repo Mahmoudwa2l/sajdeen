@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, ImageBackground, Image } from 'react-native';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { View, Text, StyleSheet, ImageBackground, Image, Animated } from 'react-native';
 import { styles } from './PrayerHeader.styles';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
@@ -67,6 +67,82 @@ const MosqueSilhouette = ({ color }) => (
   </Svg>
 );
 
+
+/* --- Marquee Text (auto-scroll for overflowing text) --- */
+const MarqueeText = ({ children, style, containerWidth = 110, isRTL = false }) => {
+  const scrollX = useRef(new Animated.Value(0)).current;
+  const [textWidth, setTextWidth] = useState(0);
+  const animRef = useRef(null);
+
+  const onTextLayout = useCallback((e) => {
+    setTextWidth(e.nativeEvent.layout.width);
+  }, []);
+
+  useEffect(() => {
+    if (animRef.current) {
+      animRef.current.stop();
+      animRef.current = null;
+    }
+
+    const overflow = textWidth - containerWidth;
+    if (overflow > 0) {
+      // RTL: start from -overflow (text shifted left so end shows), scroll to 0
+      // LTR: start from 0 (text at start), scroll to -overflow
+      const startValue = isRTL ? -overflow : 0;
+      const endValue = isRTL ? 0 : -overflow;
+      scrollX.setValue(startValue);
+
+      const speed = 25; // pixels per second
+      const duration = (overflow / speed) * 1000;
+      const pauseDuration = 1500;
+
+      const anim = Animated.loop(
+        Animated.sequence([
+          Animated.delay(pauseDuration),
+          Animated.timing(scrollX, {
+            toValue: endValue,
+            duration,
+            useNativeDriver: true,
+          }),
+          Animated.delay(pauseDuration),
+          Animated.timing(scrollX, {
+            toValue: startValue,
+            duration,
+            useNativeDriver: true,
+          }),
+        ])
+      );
+      animRef.current = anim;
+      anim.start();
+    } else {
+      scrollX.setValue(0);
+    }
+
+    return () => {
+      if (animRef.current) {
+        animRef.current.stop();
+      }
+    };
+  }, [textWidth, containerWidth, isRTL]);
+
+  const needsScroll = textWidth > containerWidth;
+
+  return (
+    <View style={{ width: containerWidth, overflow: 'hidden' }}>
+      <Animated.Text
+        style={[
+          style,
+          { writingDirection: isRTL ? 'rtl' : 'ltr', textAlign: isRTL ? 'right' : 'left' },
+          needsScroll && { transform: [{ translateX: scrollX }] },
+        ]}
+        numberOfLines={1}
+        onLayout={onTextLayout}
+      >
+        {children}
+      </Animated.Text>
+    </View>
+  );
+};
 
 /* --- Header Component --- */
 const PrayerHeader = ({ children, prayerTimes, locationName }) => {
@@ -190,9 +266,9 @@ const PrayerHeader = ({ children, prayerTimes, locationName }) => {
           <Text style={styles.hijriDate}>{hijriStr}</Text>
           <View style={styles.locationPill}>
             <Ionicons name="location-sharp" size={11} color="#FFFFFF" />
-            <Text style={styles.locationText}>
+            <MarqueeText style={[styles.locationText, { maxWidth: undefined }]} containerWidth={100} isRTL={isRTL}>
               {'  '}{displayLocation}
-            </Text>
+            </MarqueeText>
           </View>
         </View>
       </View>

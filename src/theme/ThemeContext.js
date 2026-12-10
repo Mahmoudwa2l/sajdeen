@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { Appearance } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { lightColors, darkColors, themePalettes } from './colors';
 
@@ -60,6 +61,15 @@ export const ThemeProvider = ({ children }) => {
     const overrides = isDark ? (palette.dark || {}) : (palette.light || {});
     return { ...baseColors, ...overrides };
   }, [isDark, themeId]);
+
+  /* Force the native OS appearance to match our internal state */
+  useEffect(() => {
+    try {
+      Appearance.setColorScheme(isDark ? 'dark' : 'light');
+    } catch (e) {
+      // Ignore if not supported in this RN version
+    }
+  }, [isDark]);
 
   /* Update the OS-level system UI background color to prevent white flashes */
   useEffect(() => {

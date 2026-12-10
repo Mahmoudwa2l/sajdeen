@@ -35,12 +35,12 @@ export const styles = StyleSheet.create({
     flexShrink: 1,
   },
   nextPrayerLabel: {
-    fontFamily: 'Cairo_600SemiBold',
-    fontSize: 12,
-    lineHeight: 20,
-    paddingVertical: 2,
-    color: 'rgba(255,255,255,0.75)',
-    letterSpacing: 0.3,
+    fontFamily: 'Cairo_700Bold',
+    fontSize: 20,
+    lineHeight: 28,
+    paddingVertical: 0,
+    color: '#FFFFFF',
+    letterSpacing: 0.2,
   },
   timeText: {
     fontSize: 52,

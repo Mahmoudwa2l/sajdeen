@@ -1,7 +1,7 @@
 import { StyleSheet, Dimensions } from 'react-native';
 
-const { width } = Dimensions.get('window');
-export const RING = Math.min(width * 0.72, 280);
+const { width, height } = Dimensions.get('window');
+export const RING = Math.min(width * 0.64, height * 0.3, 235);
 
 export const styles = StyleSheet.create({
   container: { flex: 1 },
@@ -230,12 +230,85 @@ export const styles = StyleSheet.create({
   },
   bannerTxt: { fontSize: 14, lineHeight: 21, fontWeight: '700', textAlign: 'center' },
 
-  hint: {
+  /* Map Visual Card (Image 1 Style) */
+  mapCard: {
+    width: '92%',
+    alignSelf: 'center',
+    borderRadius: 22,
+    overflow: 'hidden',
+    borderWidth: 1,
+    marginVertical: 10,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.08,
+    shadowRadius: 10,
+    elevation: 3,
+  },
+  mapVisualArea: {
+    height: 140,
+    width: '100%',
+    position: 'relative',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  mapMetricsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 18,
+    paddingVertical: 12,
+    borderTopWidth: 1,
+  },
+  mapMetricBlock: {
+    flex: 1,
+  },
+  mapMetricValue: {
+    fontSize: 18,
+    lineHeight: 24,
+    fontWeight: '800',
+  },
+  mapMetricSub: {
     fontSize: 11,
-    textAlign: 'center',
-    marginTop: 8,
-    paddingHorizontal: 32,
     lineHeight: 16,
-    opacity: 0.6,
+    fontWeight: '500',
+    marginTop: 2,
+  },
+
+  /* Spirit Level Gauge (Image 1 Style) */
+  spiritLevel: {
+    position: 'absolute',
+    right: 18,
+    bottom: 24,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.15,
+    shadowRadius: 4,
+    elevation: 4,
+  },
+  spiritBubble: {
+    width: 14,
+    height: 14,
+    borderRadius: 7,
+  },
+
+  /* Lay Phone Flat Prompt (Image 1 Style) */
+  layFlatContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    marginVertical: 14,
+    alignSelf: 'center',
+  },
+  layFlatText: {
+    fontSize: 13,
+    lineHeight: 19,
+    fontWeight: '700',
   },
 });

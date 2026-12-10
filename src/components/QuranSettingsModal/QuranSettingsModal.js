@@ -5,7 +5,7 @@ import {
 } from 'react-native';
 import { PanGestureHandler, State, ScrollView as GHScrollView, GestureHandlerRootView } from 'react-native-gesture-handler';
 import { styles } from './QuranSettingsModal.styles';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../theme/ThemeContext';
 import { useTranslation } from 'react-i18next';
@@ -334,6 +334,20 @@ const QuranSettingsModal = ({ visible, onClose, onSettingsChange }) => {
                     icon="language-outline" label={t('translation')} colors={colors} isRTL={isRTL}
                     control={<Toggle value={settings.showTranslation} onToggle={(v) => updateSetting('showTranslation', v)} color={colors.primary} />}
                   />
+                  <SettingRow
+                    icon="brain" iconFamily="material-community" label={t('memorization')} colors={colors} isRTL={isRTL}
+                    control={
+                      <Toggle
+                        value={settings.quranMode === 'memorization'}
+                        onToggle={(v) => {
+                          const mode = v ? 'memorization' : 'reading';
+                          updateSetting('quranMode', mode);
+                          onSettingsChange?.({ quranMode: mode });
+                        }}
+                        color={colors.primary}
+                      />
+                    }
+                  />
                 </>
               )}
 
@@ -437,12 +451,16 @@ const QuranSettingsModal = ({ visible, onClose, onSettingsChange }) => {
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
 
-const SettingRow = ({ icon, label, control, colors, isRTL }) => (
+const SettingRow = ({ icon, iconFamily = 'ionicons', label, control, colors, isRTL }) => (
   <View style={[styles.settingCard, { backgroundColor: colors.surface }]}>
     <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'space-between' }}>
       <View style={[styles.settingLabelRow, isRTL && styles.rowRTL]}>
         <View style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: colors.primary + '15', alignItems: 'center', justifyContent: 'center' }}>
-          <Ionicons name={icon} size={17} color={colors.primary} />
+          {iconFamily === 'material-community' ? (
+            <MaterialCommunityIcons name={icon} size={18} color={colors.primary} />
+          ) : (
+            <Ionicons name={icon} size={17} color={colors.primary} />
+          )}
         </View>
         <Text style={[styles.settingLabel, { color: colors.text, lineHeight: 24 }, isRTL && { textAlign: 'right' }]}>
           {label}

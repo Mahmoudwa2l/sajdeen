@@ -3,7 +3,7 @@ export const ISLAMIC_STORIES = {
         10: {
             title: { en: 'The Day of Ashura', ar: 'يوم عاشوراء' },
             story: {
-                en: "On this day, Allah saved Prophet Musa (Moses) and the Children of Israel from Pharaoh. It is also the day when Imam Hussain (RA) was martyred at Karbala.",
+                en: "On this day, Allah saved Prophet Musa (Moses) and Bani Isra'il from Pharaoh. It is also the day when Imam Hussain (RA) was martyred at Karbala.",
                 ar: "في هذا اليوم، نجّى الله النبي موسى (عليه السلام) وبني إسرائيل من فرعون. وهو أيضاً اليوم الذي استشهد فيه الإمام الحسين (رضي الله عنه) في كربلاء."
             }
         }

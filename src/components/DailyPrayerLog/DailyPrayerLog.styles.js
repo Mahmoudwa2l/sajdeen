@@ -110,6 +110,13 @@ export const styles = StyleSheet.create({
   prayerLabelChecked: {
     fontWeight: '600',
   },
+  playDuaHeaderBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   checkbox: {
     width: 24,
     height: 24,
@@ -218,5 +225,53 @@ export const styles = StyleSheet.create({
     color: '#FFF',
     fontFamily: 'Cairo_700Bold',
     fontSize: 12, lineHeight: 18,
+  },
+
+  /* weekly progress strip */
+  weeklyStrip: {
+    marginTop: 16,
+    marginBottom: 4,
+    borderRadius: 14,
+    padding: 14,
+    borderWidth: 1,
+  },
+  weeklyHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: 12,
+  },
+  weeklyTitle: {
+    fontFamily: 'Cairo_700Bold',
+    fontSize: 12,
+    lineHeight: 18,
+  },
+  weeklyDaysRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  weeklyDayCol: {
+    alignItems: 'center',
+    gap: 4,
+    flex: 1,
+  },
+  weeklyDayCircle: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+  },
+  weeklyDayLabel: {
+    fontFamily: 'Cairo_600SemiBold',
+    fontSize: 9,
+    lineHeight: 14,
+  },
+  weeklyDayCount: {
+    fontFamily: 'Cairo_700Bold',
+    fontSize: 11,
+    lineHeight: 16,
   },
 });

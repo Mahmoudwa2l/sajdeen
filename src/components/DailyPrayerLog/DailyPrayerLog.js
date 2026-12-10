@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { View, Text, TouchableOpacity, Animated, AppState, Alert, LayoutAnimation, Platform, UIManager } from 'react-native';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { View, Text, TouchableOpacity, Animated, AppState, Alert, LayoutAnimation, Platform, UIManager, Dimensions } from 'react-native';
 import { styles } from './DailyPrayerLog.styles';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
@@ -8,9 +8,11 @@ import { useTheme } from '../../theme/ThemeContext';
 import { useTranslation } from 'react-i18next';
 import PrayerAlertSheet from '../PrayerAlertSheet';
 import StreakModal from '../StreakModal';
-import { getStreakTier, MILESTONES } from '../../utils/streakTiers';
+import StreakLostModal from './StreakLostModal';
+import { getStreakTier } from '../../utils/streakTiers';
 import { getPrayerStatus, PRAYER_KEYS } from '../../utils/prayerUtils';
 import { formatNumber } from '../../utils/formatUtils';
+import { cancelStreakReminder } from '../../services/notificationService';
 
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
   UIManager.setLayoutAnimationEnabledExperimental(true);
@@ -19,6 +21,119 @@ if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental
 const PRAYERS = PRAYER_KEYS.filter((k) => k !== 'sunrise');
 const STORAGE_KEY = '@sajdeen_prayer_log';
 const STREAK_KEY = '@sajdeen_streak';
+const PREV_STREAK_KEY = '@sajdeen_prev_streak';
+const STREAK_LOST_SHOWN_KEY = '@sajdeen_streak_lost_shown';
+const { width: SCREEN_W, height: SCREEN_H } = Dimensions.get('window');
+
+/* ── Confetti Celebration Overlay ── */
+const CONFETTI_COLORS = ['#FFD700', '#FF6B6B', '#50C878', '#4FC3F7', '#CE93D8', '#FFB74D', '#81C784', '#FF8A80'];
+const CONFETTI_COUNT = 40;
+
+const ConfettiCelebration = ({ visible, onFinish }) => {
+  const particles = useRef(
+    Array.from({ length: CONFETTI_COUNT }, () => ({
+      x: new Animated.Value(Math.random() * SCREEN_W),
+      y: new Animated.Value(Math.random() * SCREEN_H * 0.6),
+      rotate: new Animated.Value(0),
+      opacity: new Animated.Value(0),
+      color: CONFETTI_COLORS[Math.floor(Math.random() * CONFETTI_COLORS.length)],
+      size: 6 + Math.random() * 8,
+      isCircle: Math.random() > 0.5,
+      startX: Math.random() * SCREEN_W,
+      startY: Math.random() * SCREEN_H * 0.6,
+    }))
+  ).current;
+
+  useEffect(() => {
+    if (!visible) return;
+
+    // Reset particles to random positions across the screen
+    particles.forEach(p => {
+      p.startX = Math.random() * SCREEN_W;
+      p.startY = Math.random() * SCREEN_H * 0.6;
+      p.x.setValue(p.startX);
+      p.y.setValue(p.startY);
+      p.rotate.setValue(0);
+      p.opacity.setValue(0);
+    });
+
+    // Animate confetti: pop in then fall
+    const confettiAnimations = particles.map((p, i) => {
+      const delay = Math.random() * 600;
+      const duration = 1800 + Math.random() * 1200;
+      return Animated.sequence([
+        Animated.delay(delay),
+        // Pop in
+        Animated.timing(p.opacity, {
+          toValue: 1,
+          duration: 100,
+          useNativeDriver: true,
+        }),
+        // Fall down
+        Animated.parallel([
+          Animated.timing(p.y, {
+            toValue: SCREEN_H + 50,
+            duration,
+            useNativeDriver: true,
+          }),
+          Animated.timing(p.x, {
+            toValue: p.startX + (Math.random() - 0.5) * 160,
+            duration,
+            useNativeDriver: true,
+          }),
+          Animated.timing(p.rotate, {
+            toValue: 360 * (1 + Math.random() * 3),
+            duration,
+            useNativeDriver: true,
+          }),
+          Animated.timing(p.opacity, {
+            toValue: 0,
+            duration: duration * 0.3,
+            delay: duration * 0.7,
+            useNativeDriver: true,
+          }),
+        ]),
+      ]);
+    });
+
+    Animated.stagger(0, confettiAnimations).start(() => {
+      onFinish?.();
+    });
+  }, [visible]);
+
+  if (!visible) return null;
+
+  return (
+    <View style={{
+      position: 'absolute',
+      top: 0, left: 0, right: 0, bottom: 0,
+      zIndex: 999,
+      pointerEvents: 'none',
+    }}>
+      {particles.map((p, i) => (
+        <Animated.View
+          key={i}
+          style={{
+            position: 'absolute',
+            width: p.isCircle ? p.size : p.size * 0.75,
+            height: p.isCircle ? p.size : p.size * 2.0,
+            borderRadius: p.isCircle ? p.size / 2 : 2,
+            backgroundColor: p.color,
+            opacity: p.opacity,
+            transform: [
+              { translateX: p.x },
+              { translateY: p.y },
+              { rotate: p.rotate.interpolate({
+                  inputRange: [0, 360],
+                  outputRange: ['0deg', '360deg'],
+                }) },
+            ],
+          }}
+        />
+      ))}
+    </View>
+  );
+};
 
 const getDateKey = (date = new Date()) => {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
@@ -107,7 +222,7 @@ const PrayerCheck = React.memo(({ prayer, status, onMosqueLog, isNext, isCurrent
 });
 
 /* ── Main component ── */
-const DailyPrayerLog = ({ prayerTimes, onAzkarPrompt }) => {
+const DailyPrayerLog = ({ prayerTimes, onAzkarPrompt, onPlayAfterPrayers }) => {
   const { colors } = useTheme();
   const { t, i18n } = useTranslation();
   const isRTL = ['ar', 'ur'].includes(i18n.language);
@@ -116,6 +231,15 @@ const DailyPrayerLog = ({ prayerTimes, onAzkarPrompt }) => {
   const [streak, setStreak] = useState(0);
   const [streakModalVisible, setStreakModalVisible] = useState(false);
   const [todayKey, setTodayKey] = useState(getDateKey());
+  const [showCelebration, setShowCelebration] = useState(false);
+  const prevAllDone = useRef(false);
+
+  // Streak lost modal state
+  const [streakLostVisible, setStreakLostVisible] = useState(false);
+  const [lostStreakCount, setLostStreakCount] = useState(0);
+
+  // Weekly progress data
+  const [weekData, setWeekData] = useState([]);
 
 
   const loadData = useCallback(async () => {
@@ -127,10 +251,68 @@ const DailyPrayerLog = ({ prayerTimes, onAzkarPrompt }) => {
       setLogged(allLogs[currentToday] || {});
 
       const savedStreak = await AsyncStorage.getItem(STREAK_KEY);
-      if (savedStreak) setStreak(JSON.parse(savedStreak));
+      const currentStreakVal = savedStreak ? JSON.parse(savedStreak) : 0;
+      if (savedStreak) setStreak(currentStreakVal);
 
       // Recalculate streak
       recalcStreak(allLogs);
+
+      // --- Streak loss detection ---
+      try {
+        const prevRaw = await AsyncStorage.getItem(PREV_STREAK_KEY);
+        const prevStreak = prevRaw ? JSON.parse(prevRaw) : 0;
+        const shownRaw = await AsyncStorage.getItem(STREAK_LOST_SHOWN_KEY);
+        const shownDate = shownRaw || '';
+
+        // Recalc current streak to compare
+        let calcStreak = 0;
+        const d = new Date();
+        const todayLog = allLogs[getDateKey(d)] || {};
+        if (PRAYERS.every((p) => todayLog[p])) calcStreak++;
+        const d2 = new Date(d);
+        d2.setDate(d2.getDate() - 1);
+        while (true) {
+          const k = getDateKey(d2);
+          const dl = allLogs[k] || {};
+          if (!PRAYERS.every((p) => dl[p])) break;
+          calcStreak++;
+          d2.setDate(d2.getDate() - 1);
+        }
+
+        if (prevStreak > 0 && calcStreak === 0 && shownDate !== currentToday) {
+          setLostStreakCount(prevStreak);
+          setStreakLostVisible(true);
+          await AsyncStorage.setItem(STREAK_LOST_SHOWN_KEY, currentToday);
+        }
+        // Save current streak as prev for next comparison
+        await AsyncStorage.setItem(PREV_STREAK_KEY, JSON.stringify(calcStreak));
+      } catch (_) {}
+
+      // --- Build weekly progress data ---
+      try {
+        const now = new Date();
+        const dayOfWeek = now.getDay(); // 0=Sun
+        const sunday = new Date(now);
+        sunday.setDate(now.getDate() - dayOfWeek);
+        const week = [];
+        for (let i = 0; i < 7; i++) {
+          const dayDate = new Date(sunday);
+          dayDate.setDate(sunday.getDate() + i);
+          const dayKey = getDateKey(dayDate);
+          const log = allLogs[dayKey] || {};
+          const count = PRAYERS.filter((p) => log[p]).length;
+          const isFuture = dayDate > now && getDateKey(dayDate) !== currentToday;
+          week.push({
+            dayIndex: i, // 0=Sun
+            count,
+            full: count === PRAYERS.length,
+            partial: count > 0 && count < PRAYERS.length,
+            isToday: getDateKey(dayDate) === currentToday,
+            isFuture,
+          });
+        }
+        setWeekData(week);
+      } catch (_) {}
       
       // Update todayKey to trigger a re-render if it changed
       setTodayKey(currentToday);
@@ -176,6 +358,12 @@ const DailyPrayerLog = ({ prayerTimes, onAzkarPrompt }) => {
 
     setStreak(count);
     await AsyncStorage.setItem(STREAK_KEY, JSON.stringify(count));
+    await AsyncStorage.setItem(PREV_STREAK_KEY, JSON.stringify(count));
+
+    // Cancel streak reminder if all prayers logged today
+    if (todayComplete) {
+      cancelStreakReminder().catch(() => {});
+    }
 
     // Sync updated streak & 7-day progress to iOS App Group widget
     try {
@@ -220,8 +408,8 @@ const DailyPrayerLog = ({ prayerTimes, onAzkarPrompt }) => {
 
     setLogged(updated);
     
-    if (isChecking && (prayer === 'fajr' || prayer === 'asr')) {
-      onAzkarPrompt?.(prayer === 'fajr' ? 'morning' : 'evening');
+    if (isChecking) {
+      onAzkarPrompt?.({ type: 'after_prayers', prayer });
     } else {
       onAzkarPrompt?.(null);
     }
@@ -243,6 +431,7 @@ const DailyPrayerLog = ({ prayerTimes, onAzkarPrompt }) => {
     
     const updated = { ...logged, [prayer]: 'mosque' };
     setLogged(updated);
+    onAzkarPrompt?.({ type: 'after_prayers', prayer });
     
     try {
       const raw = await AsyncStorage.getItem(STORAGE_KEY);
@@ -256,6 +445,15 @@ const DailyPrayerLog = ({ prayerTimes, onAzkarPrompt }) => {
   const completedCount = PRAYERS.filter((p) => logged[p]).length;
   const progress = completedCount / PRAYERS.length;
   const allDone = completedCount === PRAYERS.length;
+
+  // Trigger celebration when transitioning to all-done
+  useEffect(() => {
+    if (allDone && !prevAllDone.current) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      setShowCelebration(true);
+    }
+    prevAllDone.current = allDone;
+  }, [allDone]);
   const tier = getStreakTier(streak);
 
   // Determine next prayer status
@@ -274,7 +472,21 @@ const DailyPrayerLog = ({ prayerTimes, onAzkarPrompt }) => {
         </View>
 
         <View style={[styles.headerRight, isRTL && styles.rowRTL]}>
-          {/* Notification settings button */}
+          {/* Play after prayer duas button */}
+          <TouchableOpacity
+            onPress={() => onPlayAfterPrayers?.()}
+            style={[styles.playDuaHeaderBtn, { backgroundColor: colors.primary + '18' }]}
+            activeOpacity={0.75}
+            accessibilityLabel={t('playAfterPrayerDuas', { defaultValue: isRTL ? 'تشغيل أذكار بعد الصلاة' : 'Play After Prayer Duas' })}
+          >
+            <Ionicons 
+              name="play" 
+              size={16} 
+              color={colors.primary} 
+              style={{ marginLeft: isRTL ? 0 : 2, marginRight: isRTL ? 2 : 0 }} 
+            />
+          </TouchableOpacity>
+
           {/* Notification settings button */}
           <PrayerAlertSheet triggerVariant="logBtn" />
 
@@ -323,92 +535,117 @@ const DailyPrayerLog = ({ prayerTimes, onAzkarPrompt }) => {
 
       {/* Prayer checkboxes */}
       <View style={styles.prayerList}>
-        {PRAYERS.map((prayer, index) => {
-          let isFuture = false;
+        {(() => {
+          let nextFound = false;
 
-          if (prayerTimes) {
-            const now = new Date();
-            const nowMin = now.getHours() * 60 + now.getMinutes();
-            const [h, m] = (prayerTimes[prayer] || '00:00').split(':').map(Number);
-            const pMin = h * 60 + m;
+          return PRAYERS.map((prayer) => {
+            let isFuture = false;
+            let isCurrent = false;
+            let isNext = false;
 
-            if (nowMin < pMin) {
-              isFuture = true;
+            if (prayerTimes && status) {
+              const now = new Date();
+              const nowMin = now.getHours() * 60 + now.getMinutes();
+              const [h, m] = (prayerTimes[prayer] || '00:00').split(':').map(Number);
+              const pMin = h * 60 + m;
+
+              if (nowMin < pMin) {
+                isFuture = true;
+                if (!nextFound) {
+                  isNext = true;
+                  nextFound = true;
+                }
+              }
+
+              isCurrent = prayer === PRAYER_KEYS[status.currentIdx];
             }
-          }
 
-          return (
-            <PrayerCheck
-              key={prayer}
-              prayer={prayer}
-              status={logged[prayer]}
-              isNext={index === nextIdx}
-              isCurrent={index === status?.currentIdx}
-              isFuture={isFuture}
-              onToggle={() => togglePrayer(prayer)}
-              onMosqueLog={() => logMosque(prayer)}
-              colors={colors}
-              isRTL={isRTL}
-              t={t}
-            />
-          );
-        })}
+            return (
+              <PrayerCheck
+                key={prayer}
+                prayer={prayer}
+                status={logged[prayer]}
+                isNext={isNext}
+                isCurrent={isCurrent}
+                isFuture={isFuture}
+                onToggle={() => togglePrayer(prayer)}
+                onMosqueLog={() => logMosque(prayer)}
+                colors={colors}
+                isRTL={isRTL}
+                t={t}
+              />
+            );
+          });
+        })()}
       </View>
 
+      {/* ── Weekly Progress Strip ── */}
+      {weekData.length === 7 && (
+        <View style={[styles.weeklyStrip, { backgroundColor: colors.primary + '08', borderColor: colors.primary + '20' }]}>
+          <View style={[styles.weeklyHeader, isRTL && styles.rowRTL]}>
+            <Ionicons name="calendar-outline" size={14} color={colors.primary} />
+            <Text style={[styles.weeklyTitle, { color: colors.primary }]}>{t('weeklyProgress')}</Text>
+          </View>
+          <View style={[styles.weeklyDaysRow, isRTL && styles.rowRTL]}>
+            {weekData.map((day, i) => {
+              const dayLabels = [
+                t('daySun'), t('dayMon'), t('dayTue'), t('dayWed'),
+                t('dayThu'), t('dayFri'), t('daySat'),
+              ];
+              const circleBg = day.full
+                ? colors.primary
+                : day.partial
+                ? colors.primary + '35'
+                : day.isFuture
+                ? 'transparent'
+                : colors.textSecondary + '15';
+              const circleBorder = day.isToday
+                ? colors.primary
+                : day.full
+                ? colors.primary
+                : day.partial
+                ? colors.primary + '60'
+                : colors.textSecondary + '25';
+              const labelColor = day.isToday ? colors.primary : colors.textSecondary;
+              const countColor = day.full ? '#FFF' : day.partial ? colors.primary : colors.textSecondary + '60';
 
-
-      {/* ── Milestone progress strip ── */}
-      <TouchableOpacity
-        onPress={() => setStreakModalVisible(true)}
-        activeOpacity={0.85}
-        style={[styles.milestoneStrip, { backgroundColor: tier.color + '10', borderColor: tier.color + '30' }]}
-      >
-        {/* Progress line */}
-        <View style={[styles.milestoneTrack, isRTL && styles.rowRTL]}>
-          {MILESTONES.map((m, i) => {
-            const unlocked = streak >= m.days;
-            const isNext   = !unlocked && (i === 0 || streak >= MILESTONES[i - 1].days);
-            return (
-              <React.Fragment key={i}>
-                {/* connector */}
-                {i > 0 ? (
-                  <View style={[styles.msConnector, {
-                    backgroundColor: streak >= MILESTONES[i - 1].days ? MILESTONES[i - 1].color : (colors.textSecondary + '25'),
-                    flex: 1,
-                  }]} />
-                ) : null}
-                {/* node */}
-                <View style={[
-                  styles.msNode,
-                  {
-                    backgroundColor: unlocked ? m.color + '25' : (colors.textSecondary + '15'),
-                    borderColor: unlocked ? m.color : (isNext ? tier.color : colors.textSecondary + '30'),
-                    borderWidth: isNext ? 2 : 1.5,
-                  },
-                ]}>
-                  <MaterialCommunityIcons
-                    name={m.icon}
-                    size={13}
-                    color={unlocked ? m.color : (isNext ? tier.color : colors.textSecondary + '60')}
-                  />
+              return (
+                <View key={i} style={styles.weeklyDayCol}>
+                  <View
+                    style={[
+                      styles.weeklyDayCircle,
+                      {
+                        backgroundColor: circleBg,
+                        borderColor: circleBorder,
+                        borderWidth: day.isToday ? 2.5 : 1.5,
+                      },
+                    ]}
+                  >
+                    {day.full ? (
+                      <Ionicons name="checkmark" size={16} color="#FFF" />
+                    ) : day.isFuture ? (
+                      <Text style={[styles.weeklyDayCount, { color: colors.textSecondary + '40' }]}>—</Text>
+                    ) : (
+                      <Text style={[styles.weeklyDayCount, { color: countColor }]}>
+                        {day.count}
+                      </Text>
+                    )}
+                  </View>
+                  <Text style={[
+                    styles.weeklyDayLabel,
+                    { color: labelColor, fontWeight: day.isToday ? '800' : '600' },
+                  ]}>
+                    {dayLabels[day.dayIndex]}
+                  </Text>
                 </View>
-              </React.Fragment>
-            );
-          })}
+              );
+            })}
+          </View>
         </View>
-
-        {/* Label row */}
-        <View style={[styles.msLabelRow, isRTL && styles.rowRTL]}>
-          <MaterialCommunityIcons name={tier.icon} size={13} color={tier.color} />
-          <Text style={[styles.msLabel, { color: tier.color }, isRTL && styles.textRTL]}>
-            {t(tier.motivKey, { count: formatNumber(tier.countToNext, isRTL) })}
-          </Text>
-          <Ionicons name={isRTL ? "chevron-back" : "chevron-forward"} size={12} color={tier.color} />
-        </View>
-      </TouchableOpacity>
+      )}
 
       {/* Completion banner */}
-      {allDone && (
+      {allDone && !showCelebration && (
         <View style={styles.completionBanner}>
           <Text style={styles.completionText}>
             {t('allPrayersLogged')}
@@ -416,11 +653,25 @@ const DailyPrayerLog = ({ prayerTimes, onAzkarPrompt }) => {
         </View>
       )}
 
+      {/* Confetti celebration overlay */}
+      <ConfettiCelebration
+        visible={showCelebration}
+        onFinish={() => setShowCelebration(false)}
+      />
+
+
 
       {/* Streak History Modal */}
       <StreakModal
         visible={streakModalVisible}
         onClose={() => setStreakModalVisible(false)}
+      />
+
+      {/* Streak Lost Modal */}
+      <StreakLostModal
+        visible={streakLostVisible}
+        lostCount={lostStreakCount}
+        onDismiss={() => setStreakLostVisible(false)}
       />
     </View>
   );

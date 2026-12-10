@@ -21,4 +21,13 @@ export const useQuranPlayerContext = () => {
   return context;
 };
 
+export const useGlobalQuranPlayer = () => {
+  const player = useQuranPlayerContext();
+  return {
+    player,
+    activeChapterMeta: player?.currentMeta,
+    activeReciterName: player?.currentMeta?.reciterName || 'Mishary Rashid Alafasy',
+  };
+};
+
 export default QuranPlayerContext;

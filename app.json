@@ -1,17 +1,18 @@
 {
   "expo": {
-    "name": "sajdeen",
+    "name": "Sajdeen",
     "slug": "sajdeen",
-    "version": "1.0.3",
+    "version": "1.0.4",
     "owner": "mahmoudwa2l",
     "scheme": "sajdeen",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "backgroundColor": "#1A9B8A",
     "splash": {
-      "image": "./assets/icon.png",
-      "resizeMode": "contain"
+      "image": "./assets/splash.png",
+      "resizeMode": "cover",
+      "backgroundColor": "#1A9B8A"
     },
     "assetBundlePatterns": [
       "**/*"
@@ -20,7 +21,7 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.mahmoudbadr.sajdeen",
       "appleTeamId": "43VJLKFZ47",
-      "buildNumber": "14",
+      "buildNumber": "15",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "NSLocationWhenInUseUsageDescription": "Sajdeen requires your location to calculate accurate daily prayer times and Qibla direction.",
@@ -32,7 +33,12 @@
         "LSApplicationQueriesSchemes": [
           "comgooglemaps",
           "waze",
-          "maps"
+          "maps",
+          "instagram",
+          "whatsapp",
+          "twitter",
+          "tg",
+          "snapchat"
         ]
       },
       "entitlements": {
@@ -43,6 +49,7 @@
       }
     },
     "android": {
+      "versionCode": 15,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#ffffff"
@@ -56,7 +63,13 @@
         "VIBRATE",
         "FOREGROUND_SERVICE",
         "FOREGROUND_SERVICE_MEDIA_PLAYBACK",
-        "WAKE_LOCK"
+        "WAKE_LOCK",
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_LOCATION",
+        "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
+        "android.permission.WAKE_LOCK"
       ]
     },
     "web": {
@@ -104,11 +117,37 @@
         }
       ],
       "expo-router",
-      "./plugins/withModularHeaders"
+      "./plugins/withWidgetReloader"
     ],
     "extra": {
       "router": {},
       "eas": {
+        "build": {
+          "experimental": {
+            "ios": {
+              "appExtensions": [
+                {
+                  "bundleIdentifier": "com.mahmoudbadr.sajdeen.widget",
+                  "targetName": "quranwidget",
+                  "entitlements": {
+                    "com.apple.security.application-groups": [
+                      "group.com.mahmoudbadr.sajdeen"
+                    ]
+                  }
+                },
+                {
+                  "bundleIdentifier": "com.mahmoudbadr.sajdeen.widget",
+                  "targetName": "quranwidget",
+                  "entitlements": {
+                    "com.apple.security.application-groups": [
+                      "group.com.mahmoudbadr.sajdeen"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        },
         "projectId": "e8122b73-696a-4fdc-9724-7a3a2269b927"
       }
     }

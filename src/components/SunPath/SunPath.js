@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { View, Dimensions, Animated } from 'react-native';
-import Svg, { Path, Circle, G } from 'react-native-svg';
+import Svg, { Path, Circle, G, Line } from 'react-native-svg';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 
 const { width } = Dimensions.get('window');
@@ -199,16 +199,36 @@ export const SunPath = ({ colors, isRTL, currentIdx, times, isToday = true }) =>
           );
         })}
 
-        {/* ── Sun disc — today only ── */}
-        {isToday && (
-          <>
-            <Circle cx={sunPos.x} cy={sunPos.y} r={24} fill="rgba(255,215,0,0.10)" />
-            <Circle cx={sunPos.x} cy={sunPos.y} r={15} fill="rgba(255,215,0,0.22)" />
-            <Circle cx={sunPos.x} cy={sunPos.y} r={10} fill="#FFDA44" />
-            <Circle cx={sunPos.x} cy={sunPos.y} r={6.5} fill="#FFE97F" />
-            <Circle cx={sunPos.x - 2.5} cy={sunPos.y - 2.5} r={2} fill="rgba(255,255,255,0.55)" />
-          </>
-        )}
+        {/* ── Sun — today only ── */}
+        {isToday && (() => {
+          const cx = sunPos.x;
+          const cy = sunPos.y;
+          const R = 8;
+          const rays = [];
+          for (let i = 0; i < 8; i++) {
+            const rad = (i * 45 * Math.PI) / 180;
+            rays.push(
+              <Line
+                key={`r${i}`}
+                x1={cx + Math.cos(rad) * (R + 3)}
+                y1={cy + Math.sin(rad) * (R + 3)}
+                x2={cx + Math.cos(rad) * (R + 8)}
+                y2={cy + Math.sin(rad) * (R + 8)}
+                stroke="rgba(255,220,60,0.6)"
+                strokeWidth={1.5}
+                strokeLinecap="round"
+              />
+            );
+          }
+          return (
+            <G>
+              <Circle cx={cx} cy={cy} r={20} fill="rgba(255,215,0,0.08)" />
+              {rays}
+              <Circle cx={cx} cy={cy} r={R} fill="#FFCC33" />
+              <Circle cx={cx} cy={cy} r={5} fill="#FFE080" />
+            </G>
+          );
+        })()}
 
 
       </Svg>

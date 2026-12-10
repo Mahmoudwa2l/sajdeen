@@ -250,7 +250,7 @@ const QuickActions = () => {
     // Fallbacks to web versions if the native app isn't installed
     switch (app) {
       case 'apple':
-        Linking.openURL(`http://maps.apple.com/?q=${label}&sll=${latitude},${longitude}&z=15`);
+        Linking.openURL(`https://maps.apple.com/?q=${label}&sll=${latitude},${longitude}&z=15`);
         break;
       case 'google':
         Linking.openURL(

@@ -1,17 +1,50 @@
-import React, { useState, useEffect } from 'react';
-import { View, Text, TouchableOpacity, Share, Alert } from 'react-native';
+import React, { useState, useEffect, useCallback } from 'react';
+import { View, Text, TouchableOpacity, Alert } from 'react-native';
 import { styles } from './VerseOfTheDay.styles';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
 import { useTheme } from '../../theme/ThemeContext';
 import { useTranslation } from 'react-i18next';
 import VerseShareModal from '../VerseShareModal';
 import { fetchVerseOfTheDay } from '../../services/ummahApi';
+import { getBookmarks, toggleBookmark, isBookmarked, subscribeToBookmarks } from '../../services/quranStorage';
+import { surahs } from '../../data/surahs';
+import { useFocusEffect } from 'expo-router';
 
 const DEFAULT_FALLBACK_VERSE = {
   arabic: 'إِنَّ مَعَ الْعُسْرِ يُسْرًا',
   english: 'Indeed, with hardship comes ease.',
   reference: 'Ash-Sharh 94:6',
+  surahNumber: 94,
+  ayahNumber: 6,
+  surahName: 'Ash-Sharh',
+};
+
+const getVerseMeta = (v) => {
+  let surahId = v?.surahNumber ? Number(v.surahNumber) : null;
+  let ayahNumber = v?.ayahNumber ? Number(v.ayahNumber) : null;
+  let surahName = v?.surahName || '';
+
+  if ((!surahId || !ayahNumber) && v?.reference) {
+    const match = v.reference.match(/(\d+):(\d+)/);
+    if (match) {
+      surahId = Number(match[1]);
+      ayahNumber = Number(match[2]);
+    }
+  }
+
+  if (!surahId) surahId = 94;
+  if (!ayahNumber) ayahNumber = 6;
+
+  const foundSurah = (surahs || []).find((s) => s.number === surahId);
+  if (foundSurah) {
+    surahName = foundSurah.name;
+  } else if (!surahName && v?.reference) {
+    surahName = v.reference.replace(/\s*\d+:\d+.*$/, '').trim() || `Surah ${surahId}`;
+  }
+
+  return { surahId, ayahNumber, surahName };
 };
 
 const VerseOfTheDay = () => {
@@ -22,29 +55,76 @@ const VerseOfTheDay = () => {
   const [shareModalVisible, setShareModalVisible] = useState(false);
   const [verse, setVerse] = useState(DEFAULT_FALLBACK_VERSE);
 
+  const checkBookmarkStatus = useCallback(async (v) => {
+    try {
+      const { surahId, ayahNumber } = getVerseMeta(v);
+      const bookmarks = await getBookmarks();
+      setSaved(isBookmarked(bookmarks, surahId, ayahNumber));
+    } catch (_) {}
+  }, []);
+
   useEffect(() => {
     let active = true;
     (async () => {
       const dailyVerse = await fetchVerseOfTheDay();
-      if (active && dailyVerse) {
-        setVerse(dailyVerse);
+      const currentVerse = dailyVerse || DEFAULT_FALLBACK_VERSE;
+      if (active) {
+        setVerse(currentVerse);
+        await checkBookmarkStatus(currentVerse);
       }
     })();
-    return () => { active = false; };
-  }, []);
+
+    const unsubscribe = subscribeToBookmarks((updatedBookmarks) => {
+      if (active) {
+        setVerse((curr) => {
+          const { surahId, ayahNumber } = getVerseMeta(curr);
+          setSaved(isBookmarked(updatedBookmarks, surahId, ayahNumber));
+          return curr;
+        });
+      }
+    });
+
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, [checkBookmarkStatus]);
+
+  useFocusEffect(
+    useCallback(() => {
+      checkBookmarkStatus(verse);
+    }, [verse, checkBookmarkStatus])
+  );
 
   const handleShare = () => {
     setShareModalVisible(true);
   };
 
-  const handleSave = () => {
-    setSaved(!saved);
-    if (!saved) {
-      Alert.alert(
-        t('saved'),
-        t('verseSaved'),
-        [{ text: t('ok') }]
-      );
+  const handleSave = async () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+    const { surahId, ayahNumber, surahName } = getVerseMeta(verse);
+    if (!surahId || !ayahNumber) return;
+
+    try {
+      const updatedBookmarks = await toggleBookmark({
+        surahId,
+        ayahNumber,
+        surahName,
+        arabic: verse.arabic,
+      });
+
+      const isNowSaved = isBookmarked(updatedBookmarks, surahId, ayahNumber);
+      setSaved(isNowSaved);
+
+      if (isNowSaved) {
+        Alert.alert(
+          t('saved', { defaultValue: 'Saved' }),
+          t('verseSaved', { defaultValue: 'Verse saved to favorites' }),
+          [{ text: t('ok', { defaultValue: 'OK' }) }]
+        );
+      }
+    } catch (e) {
+      console.warn('[VerseOfTheDay] handleSave error:', e);
     }
   };
 

@@ -275,6 +275,7 @@ export const updateKhatmaWidget = async ({ number = 1, juzCompleted = 0, percent
 
 /**
  * Save Reading Streak data to App Group for StreakWidget.
+ * After saving, triggers an immediate iOS widget timeline reload for live updates.
  */
 export const updateStreakWidget = async ({ currentStreak = 0, bestStreak = 0, weekDays = [], dayLabels = [], pagesRecitedToday = 0, pagesGoal = 10 }) => {
   const data = {
@@ -293,6 +294,18 @@ export const updateStreakWidget = async ({ currentStreak = 0, bestStreak = 0, we
     const SharedGroupPreferences = require('react-native-shared-group-preferences').default;
     await SharedGroupPreferences.setItem('sajdeen_streak', jsonString, appGroup);
     console.log('[PrayerWidgetBridge] Saved streak data to App Group:', appGroup);
+
+    // Trigger an immediate widget reload so the streak widget updates live
+    try {
+      const { NativeModules, Platform } = require('react-native');
+      if (Platform.OS === 'ios' && NativeModules.SajdeenWidgetReloader) {
+        NativeModules.SajdeenWidgetReloader.reloadTimeline('StreakWidget');
+        console.log('[PrayerWidgetBridge] Triggered StreakWidget timeline reload');
+      }
+    } catch (_reloadErr) {
+      // Native module not available (dev/Android) — widget will still refresh on its 15-min cadence
+    }
+
     return true;
   } catch (err) {
     return data;

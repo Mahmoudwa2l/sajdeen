@@ -15,18 +15,32 @@ import { formatNumber } from '../../utils/formatUtils';
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 const DISMISS_THRESHOLD = SCREEN_HEIGHT * 0.25;
 
-/* Nisab thresholds (approximate — user should verify with current prices) */
+/* Nisab thresholds (approximate) */
 const GOLD_NISAB_GRAMS = 87.48;   // grams of pure gold
 const SILVER_NISAB_GRAMS = 612.36; // grams of pure silver
-// Approximate USD prices — user adjusts currency
-const GOLD_PRICE_PER_GRAM = 95;   // $/g approximate
-const SILVER_PRICE_PER_GRAM = 1.1; // $/g approximate
+const GOLD_PRICE_PER_GRAM_USD = 75;   // $/g approximate
+const SILVER_PRICE_PER_GRAM_USD = 0.95; // $/g approximate
 
-const GOLD_NISAB_VALUE = GOLD_NISAB_GRAMS * GOLD_PRICE_PER_GRAM;
-const SILVER_NISAB_VALUE = SILVER_NISAB_GRAMS * SILVER_PRICE_PER_GRAM;
-const NISAB = Math.min(GOLD_NISAB_VALUE, SILVER_NISAB_VALUE); // use lower (silver) for nisab
+const GOLD_NISAB_USD = GOLD_NISAB_GRAMS * GOLD_PRICE_PER_GRAM_USD;
+const SILVER_NISAB_USD = SILVER_NISAB_GRAMS * SILVER_PRICE_PER_GRAM_USD;
+const NISAB_BASE_USD = Math.min(GOLD_NISAB_USD, SILVER_NISAB_USD); // Silver nisab (~$580 USD)
 
 const ZAKAT_RATE = 0.025; // 2.5%
+
+const CURRENCIES = [
+  { code: 'EGP', symbol: 'E£',  labelEn: 'EGP (E£)',   labelAr: 'EGP (ج.م)',     rate: 48.5 },
+  { code: 'USD', symbol: '$',   labelEn: 'USD ($)',    labelAr: 'USD (دولار)',    rate: 1.0 },
+  { code: 'EUR', symbol: '€',   labelEn: 'EUR (€)',    labelAr: 'EUR (يورو)',     rate: 0.92 },
+  { code: 'GBP', symbol: '£',   labelEn: 'GBP (£)',    labelAr: 'GBP (إسترليني)', rate: 0.78 },
+  { code: 'SAR', symbol: 'SAR', labelEn: 'SAR (SAR)',  labelAr: 'SAR (ر.س)',     rate: 3.75 },
+  { code: 'AED', symbol: 'AED', labelEn: 'AED (AED)',  labelAr: 'AED (د.إ)',     rate: 3.67 },
+  { code: 'KWD', symbol: 'KWD', labelEn: 'KWD (KD)',   labelAr: 'KWD (د.ك)',     rate: 0.31 },
+  { code: 'QAR', symbol: 'QAR', labelEn: 'QAR (QAR)',  labelAr: 'QAR (ر.ق)',     rate: 3.64 },
+  { code: 'JOD', symbol: 'JOD', labelEn: 'JOD (JD)',   labelAr: 'JOD (د.أ)',     rate: 0.71 },
+  { code: 'TRY', symbol: '₺',   labelEn: 'TRY (₺)',    labelAr: 'TRY (₺)',        rate: 32.5 },
+  { code: 'PKR', symbol: 'Rs',  labelEn: 'PKR (Rs)',   labelAr: 'PKR (Rs)',       rate: 278.0 },
+  { code: 'INR', symbol: '₹',   labelEn: 'INR (₹)',    labelAr: 'INR (₹)',        rate: 83.5 },
+];
 
 const ASSET_TYPES = [
   { key: 'cash',      icon: 'cash-outline',      en: 'Cash & Bank Savings',    ar: 'النقود والمدخرات',    color: '#10B981' },
@@ -50,8 +64,11 @@ const ZakatCalculatorModal = ({ visible, onClose }) => {
     business: '',
     receivable: '',
   });
-  const [currency, setCurrency] = useState('USD');
+  const [selectedCurrency, setSelectedCurrency] = useState(CURRENCIES[0]); // Default EGP
   const [liabilities, setLiabilities] = useState('');
+
+  /* Dynamic Nisab for selected currency */
+  const currentNisab = NISAB_BASE_USD * selectedCurrency.rate;
 
   /* ── Sheet animation state ── */
   const panY = useRef(new Animated.Value(SCREEN_HEIGHT)).current;
@@ -136,11 +153,10 @@ const ZakatCalculatorModal = ({ visible, onClose }) => {
   }, 0);
   const totalLiabilities = parseFloat(liabilities) || 0;
   const zakatable = Math.max(0, totalAssets - totalLiabilities);
-  const zakatDue = zakatable >= NISAB ? zakatable * ZAKAT_RATE : 0;
-  const aboveNisab = zakatable >= NISAB;
+  const zakatDue = zakatable >= currentNisab ? zakatable * ZAKAT_RATE : 0;
+  const aboveNisab = zakatable >= currentNisab;
 
   const updateValue = (key, val) => {
-    // Only allow digits and single decimal point
     const clean = val.replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1');
     setValues((prev) => ({ ...prev, [key]: clean }));
   };
@@ -149,8 +165,6 @@ const ZakatCalculatorModal = ({ visible, onClose }) => {
     setValues({ cash: '', gold: '', stocks: '', business: '', receivable: '' });
     setLiabilities('');
   };
-
-  const currencies = ['USD', 'EUR', 'GBP', 'SAR', 'AED'];
 
   return (
     <Modal visible={visible} transparent={true} animationType="none" onRequestClose={dismissSheet}>
@@ -191,7 +205,7 @@ const ZakatCalculatorModal = ({ visible, onClose }) => {
                   <Ionicons name="chevron-down" size={22} color="#FFF" />
                 </TouchableOpacity>
                 <Text style={styles.heroTitle}>
-                  {t('zakatCalculator')}
+                  {t('zakatLabel') || t('zakatCalculator') || 'Zakat Calculator'}
                 </Text>
                 <TouchableOpacity onPress={reset} style={styles.resetBtn} activeOpacity={0.7}>
                   <Ionicons name="refresh" size={18} color="#FFF" />
@@ -203,8 +217,8 @@ const ZakatCalculatorModal = ({ visible, onClose }) => {
                 <MaterialCommunityIcons name="information-outline" size={14} color="rgba(255,255,255,0.85)" />
                 <Text style={[styles.nisabText, isRTL && styles.textRTL]}>
                   {isRTL
-                    ? 'النصاب ≈ ' + formatNumber(NISAB.toFixed(0), true) + ' ' + currency + ' (قيمة ٦١٢ غ فضة)'
-                    : 'Nisab ≈ ' + currency + ' ' + formatNumber(NISAB.toFixed(0), false) + ' (value of 612g silver)'}
+                    ? 'النصاب ≈ ' + selectedCurrency.symbol + ' ' + formatNumber(currentNisab.toFixed(0), true) + ' (قيمة ٦١٢ غ فضة)'
+                    : 'Nisab ≈ ' + selectedCurrency.symbol + ' ' + formatNumber(currentNisab.toFixed(0), false) + ' (value of 612g silver)'}
                 </Text>
               </View>
 
@@ -245,34 +259,37 @@ const ZakatCalculatorModal = ({ visible, onClose }) => {
                     {/* Currency selector */}
                     <View style={[styles.card, { backgroundColor: colors.surface }]}>
                       <Text style={[styles.cardLabel, { color: colors.textSecondary }, isRTL && styles.textRTL]}>
-                        {t('currency')}
+                        {t('currency') || 'Select Currency'}
                       </Text>
                       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.currencyRow}>
-                        {currencies.map((c) => (
-                          <TouchableOpacity
-                            key={c}
-                            style={[
-                              styles.currencyPill,
-                              {
-                                backgroundColor: currency === c ? '#F59E0B' : colors.background,
-                                borderColor: currency === c ? '#F59E0B' : colors.border,
-                              },
-                            ]}
-                            onPress={() => setCurrency(c)}
-                            activeOpacity={0.8}
-                          >
-                            <Text style={[styles.currencyText, { color: currency === c ? '#FFF' : colors.textSecondary }]}>
-                              {c}
-                            </Text>
-                          </TouchableOpacity>
-                        ))}
+                        {CURRENCIES.map((c) => {
+                          const label = isRTL ? c.labelAr : c.labelEn;
+                          return (
+                            <TouchableOpacity
+                              key={c.code}
+                              style={[
+                                styles.currencyPill,
+                                {
+                                  backgroundColor: selectedCurrency.code === c.code ? '#F59E0B' : colors.background,
+                                  borderColor: selectedCurrency.code === c.code ? '#F59E0B' : colors.border,
+                                },
+                              ]}
+                              onPress={() => setSelectedCurrency(c)}
+                              activeOpacity={0.8}
+                            >
+                              <Text style={[styles.currencyText, { color: selectedCurrency.code === c.code ? '#FFF' : colors.textSecondary }]}>
+                                {label}
+                              </Text>
+                            </TouchableOpacity>
+                          );
+                        })}
                       </ScrollView>
                     </View>
 
                     {/* Asset inputs */}
                     <View style={[styles.card, { backgroundColor: colors.surface }]}>
                       <Text style={[styles.sectionTitle, { color: colors.text }, isRTL && styles.textRTL]}>
-                        {'+ ' + t('zakatableAssets')}
+                        {'+ ' + (t('zakatableAssets') || 'Zakatable Assets')}
                       </Text>
                       {ASSET_TYPES.map((asset) => (
                         <View key={asset.key} style={[styles.inputRow, isRTL && styles.rowRTL, { borderTopColor: colors.border }]}>
@@ -280,10 +297,10 @@ const ZakatCalculatorModal = ({ visible, onClose }) => {
                             <Ionicons name={asset.icon} size={18} color={asset.color} />
                           </View>
                           <Text style={[styles.assetLabel, { color: colors.text, flex: 1 }, isRTL && styles.textRTL]}>
-                            {t(`asset_${asset.key}`)}
+                            {t(`asset_${asset.key}`) || (isRTL ? asset.ar : asset.en)}
                           </Text>
                           <View style={[styles.inputWrap, { backgroundColor: colors.background, borderColor: colors.border }]}>
-                            <Text style={[styles.currencySymbol, { color: colors.textSecondary }]}>{currency}</Text>
+                            <Text style={[styles.currencySymbol, { color: colors.textSecondary }]}>{selectedCurrency.symbol}</Text>
                             <TextInput
                               testID="zakat-asset-input"
                               style={[styles.input, { color: colors.text }]}
@@ -302,17 +319,17 @@ const ZakatCalculatorModal = ({ visible, onClose }) => {
                     {/* Liabilities */}
                     <View style={[styles.card, { backgroundColor: colors.surface }]}>
                       <Text style={[styles.sectionTitle, { color: colors.text }, isRTL && styles.textRTL]}>
-                        {'− ' + t('liabilitiesAndDebts')}
+                        {'− ' + (t('liabilitiesAndDebts') || 'Liabilities & Debts')}
                       </Text>
                       <View style={[styles.inputRow, isRTL && styles.rowRTL, { borderTopColor: colors.border }]}>
                         <View style={[styles.assetIcon, { backgroundColor: 'rgba(239,68,68,0.15)' }]}>
                           <Ionicons name="arrow-down" size={18} color="#EF4444" />
                         </View>
                         <Text style={[styles.assetLabel, { color: colors.text, flex: 1 }, isRTL && styles.textRTL]}>
-                          {t('totalDebts')}
+                          {t('totalDebts') || (isRTL ? 'إجمالي الديون المستحقة' : 'Total Debts Owed')}
                         </Text>
                         <View style={[styles.inputWrap, { backgroundColor: colors.background, borderColor: colors.border }]}>
-                          <Text style={[styles.currencySymbol, { color: colors.textSecondary }]}>{currency}</Text>
+                          <Text style={[styles.currencySymbol, { color: colors.textSecondary }]}>{selectedCurrency.symbol}</Text>
                           <TextInput
                             testID="zakat-liability-input"
                             style={[styles.input, { color: colors.text }]}
@@ -342,37 +359,37 @@ const ZakatCalculatorModal = ({ visible, onClose }) => {
                         />
                         <Text style={styles.resultStatusText}>
                           {aboveNisab
-                            ? t('zakatIsDue')
-                            : t('belowNisab')}
+                            ? (t('zakatIsDue') || 'Zakat is due')
+                            : (t('belowNisab') || 'Below nisab — no zakat due')}
                         </Text>
                       </View>
 
                       <View style={styles.resultRows}>
                         <View style={[styles.resultLine, isRTL && styles.rowRTL]}>
-                          <Text style={styles.resultLineLabel}>{t('totalAssets')}</Text>
-                          <Text style={styles.resultLineVal}>{currency + ' ' + formatNumber(totalAssets.toFixed(2), isRTL)}</Text>
+                          <Text style={styles.resultLineLabel}>{t('totalAssets') || 'Total Assets'}</Text>
+                          <Text style={styles.resultLineVal}>{selectedCurrency.symbol + ' ' + formatNumber(totalAssets.toFixed(2), isRTL)}</Text>
                         </View>
                         <View style={[styles.resultLine, isRTL && styles.rowRTL]}>
-                          <Text style={styles.resultLineLabel}>{t('liabilities')}</Text>
-                          <Text style={styles.resultLineVal}>{'− ' + currency + ' ' + formatNumber(totalLiabilities.toFixed(2), isRTL)}</Text>
+                          <Text style={styles.resultLineLabel}>{t('liabilities') || 'Liabilities'}</Text>
+                          <Text style={styles.resultLineVal}>{'− ' + selectedCurrency.symbol + ' ' + formatNumber(totalLiabilities.toFixed(2), isRTL)}</Text>
                         </View>
                         <View style={[styles.resultDivider, { backgroundColor: 'rgba(255,255,255,0.25)' }]} />
                         <View style={[styles.resultLine, isRTL && styles.rowRTL]}>
-                          <Text style={styles.resultLineLabel}>{t('zakatableWealth')}</Text>
-                          <Text style={styles.resultLineVal}>{currency + ' ' + formatNumber(zakatable.toFixed(2), isRTL)}</Text>
+                          <Text style={styles.resultLineLabel}>{t('zakatableWealth') || 'Zakatable Wealth'}</Text>
+                          <Text style={styles.resultLineVal}>{selectedCurrency.symbol + ' ' + formatNumber(zakatable.toFixed(2), isRTL)}</Text>
                         </View>
                       </View>
 
                       {/* Big zakat amount */}
                       <View style={[styles.zakatBox, { backgroundColor: 'rgba(0,0,0,0.18)' }]}>
-                        <Text style={styles.zakatLabel}>{t('zakatRateLabel')}</Text>
+                        <Text style={styles.zakatLabel}>{t('zakatRateLabel') || 'Zakat Due (2.5%)'}</Text>
                         <Text style={styles.zakatAmount}>
-                          {currency + ' ' + formatNumber(zakatDue.toFixed(2), isRTL)}
+                          {selectedCurrency.symbol + ' ' + formatNumber(zakatDue.toFixed(2), isRTL)}
                         </Text>
                       </View>
 
                       <Text style={styles.disclaimer}>
-                        {t('zakatDisclaimer')}
+                        {t('zakatDisclaimer') || '* This is an estimate. Consult a scholar for confirmation.'}
                       </Text>
                     </LinearGradient>
                   </>
@@ -383,11 +400,11 @@ const ZakatCalculatorModal = ({ visible, onClose }) => {
                       <View style={[styles.cardHeader, isRTL && styles.rowRTL]}>
                         <MaterialCommunityIcons name="information-outline" size={20} color="#F59E0B" />
                         <Text style={[styles.cardTitle, { color: colors.text }]}>
-                          {t('whatIsZakat')}
+                          {t('whatIsZakat') || 'About Zakat'}
                         </Text>
                       </View>
                       <Text style={[styles.infoText, { color: colors.textSecondary }, isRTL && styles.textRTL]}>
-                        {t('zakatDefinition')}
+                        {t('zakatDefinition') || 'Zakat is one of the Five Pillars of Islam. It is obligatory on every Muslim who possesses wealth above the nisab for one full lunar year. The rate is 2.5% of total zakatable wealth.'}
                       </Text>
                     </View>
 

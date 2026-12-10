@@ -10,6 +10,8 @@
  * SDK 54 API: imports Icon, Label from 'expo-router/unstable-native-tabs'
  * ─────────────────────────────────────────────────────────────
  */
+import React from 'react';
+import { Platform } from 'react-native';
 import { NativeTabs, Icon, Label, VectorIcon } from 'expo-router/unstable-native-tabs';
 import { useTranslation } from 'react-i18next';
 import { Ionicons } from '@expo/vector-icons';
@@ -17,7 +19,7 @@ import { useTheme } from '../../src/theme/ThemeContext';
 
 export default function TabLayout() {
   const { t, i18n } = useTranslation();
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const isRTL = ['ar', 'ur'].includes(i18n.language);
 
   const triggers = [
@@ -73,13 +75,34 @@ export default function TabLayout() {
 
   return (
     <NativeTabs
-      key={`native-tabs-${i18n.language}`}
-      tintColor={colors.primary}
-      backgroundColor={colors.surface}
-      disableTransparentOnScrollEdge={true}
-      screenOptions={{
-        headerShown: false,
+      key={`native-tabs-${i18n.language}-${isDark ? 'dark' : 'light'}`}
+      tintColor={isDark ? '#FFFFFF' : colors.text}
+      iconColor={{
+        default: colors.textSecondary || (isDark ? '#9CA3AF' : '#8E8E93'),
+        selected: isDark ? '#FFFFFF' : colors.text,
       }}
+      labelStyle={{
+        default: {
+          color: colors.textSecondary || (isDark ? '#9CA3AF' : '#8E8E93'),
+          fontSize: 10,
+          fontFamily: 'Cairo_600SemiBold',
+        },
+        selected: {
+          color: isDark ? '#FFFFFF' : colors.text,
+          fontSize: 10,
+          fontWeight: '700',
+          fontFamily: 'Cairo_700Bold',
+        },
+      }}
+      // Floating indicator with neutral crystal glass translucency
+      disableIndicator={false}
+      indicatorColor={isDark ? 'rgba(255, 255, 255, 0.16)' : 'rgba(0, 0, 0, 0.07)'}
+      rippleColor={isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.04)'}
+      // Genuine iOS Liquid Glass & system blur
+      blurEffect={isDark ? 'systemChromeMaterialDark' : 'systemChromeMaterial'}
+      minimizeBehavior="automatic"
+      backgroundColor={Platform.OS === 'ios' ? 'transparent' : colors.surface}
+      disableTransparentOnScrollEdge={true}
     >
       {displayTriggers.map((trigger) => (
         <NativeTabs.Trigger key={trigger.name} name={trigger.name}>

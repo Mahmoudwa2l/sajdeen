@@ -1,13 +1,12 @@
 /**
  * ummahApi.js — Service layer for Ummah API
  * High-precision Islamic data service (Prayer Times, Qibla, Hijri Date, Duas, Asma-ul-Husna)
- * API Key: umh_8e7f4d119392daf43802c5c59cd3953ab393434c
  */
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const UMMAH_BASE_URL = 'https://ummahapi.com/api';
-const UMMAH_API_KEY = 'umh_8e7f4d119392daf43802c5c59cd3953ab393434c';
+const UMMAH_API_KEY = process.env.EXPO_PUBLIC_UMMAH_API_KEY || '';
 
 const defaultHeaders = {
   'x-api-key': UMMAH_API_KEY,
@@ -202,13 +201,13 @@ const VERSE_OF_THE_DAY_KEY = '@sajdeen_daily_verse_v1';
 const DAILY_VERSE_TARGETS = [
   { surahId: 94, ayah: 6 },   // Ash-Sharh 94:6
   { surahId: 65, ayah: 3 },   // At-Talaq 65:3
-  { surahId: 2,  ayah: 152 },  // Al-Baqarah 2:152
+  { surahId: 2, ayah: 152 },  // Al-Baqarah 2:152
   { surahId: 93, ayah: 5 },   // Ad-Duha 93:5
-  { surahId: 2,  ayah: 201 },  // Al-Baqarah 2:201
-  { surahId: 3,  ayah: 139 },  // Ali Imran 3:139
+  { surahId: 2, ayah: 201 },  // Al-Baqarah 2:201
+  { surahId: 3, ayah: 139 },  // Ali Imran 3:139
   { surahId: 39, ayah: 53 },  // Az-Zumar 39:53
   { surahId: 55, ayah: 60 },  // Ar-Rahman 55:60
-  { surahId: 2,  ayah: 286 },  // Al-Baqarah 2:286
+  { surahId: 2, ayah: 286 },  // Al-Baqarah 2:286
   { surahId: 13, ayah: 28 },  // Ar-Ra'd 13:28
 ];
 
@@ -217,16 +216,25 @@ const FALLBACK_VERSES = [
     arabic: 'إِنَّ مَعَ الْعُسْرِ يُسْرًا',
     english: 'Indeed, with hardship comes ease.',
     reference: 'Ash-Sharh 94:6',
+    surahNumber: 94,
+    ayahNumber: 6,
+    surahName: 'Ash-Sharh',
   },
   {
     arabic: 'وَمَن يَتَوَكَّلْ عَلَى اللَّهِ فَهُوَ حَسْبُهُ',
     english: 'And whoever relies upon Allah – then He is sufficient for him.',
     reference: 'At-Talaq 65:3',
+    surahNumber: 65,
+    ayahNumber: 3,
+    surahName: 'At-Talaq',
   },
   {
     arabic: 'فَاذْكُرُونِي أَذْكُرْكُمْ وَاشْكُرُوا لِي وَلَا تَكْفُرُونِ',
     english: 'So remember Me; I will remember you. And be grateful to Me and do not deny Me.',
     reference: 'Al-Baqarah 2:152',
+    surahNumber: 2,
+    ayahNumber: 152,
+    surahName: 'Al-Baqarah',
   },
 ];
 
@@ -250,7 +258,7 @@ export const fetchVerseOfTheDay = async () => {
         return cached.verse;
       }
     }
-  } catch (_) {}
+  } catch (_) { }
 
   // Fresh day or invalid cache — fetch fresh verse from Ummah API for today
   try {
@@ -275,7 +283,7 @@ export const fetchVerseOfTheDay = async () => {
       try {
         const { updateVerseOfTheDayWidget } = require('./PrayerWidgetBridge');
         updateVerseOfTheDayWidget(freshVerse);
-      } catch (_) {}
+      } catch (_) { }
 
       return freshVerse;
     }

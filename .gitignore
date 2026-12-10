@@ -8,3 +8,5 @@ src/i18n/fr.json
 src/i18n/de.json
 src/i18n/ur.json
 .env
+scratch/
+hs_err_pid*.log

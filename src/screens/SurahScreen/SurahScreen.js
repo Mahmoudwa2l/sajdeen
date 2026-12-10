@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import {
   View, Text, TouchableOpacity, Animated, StyleSheet,
   Modal, StatusBar, ActivityIndicator, FlatList, Dimensions, Platform
@@ -10,18 +10,58 @@ import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTheme } from '../../theme/ThemeContext';
 import { useTranslation } from 'react-i18next';
 import useVerses from '../../hooks/useVerses';
-import { useQuranPlayerContext } from '../../utils/QuranPlayerContext';
 import {
   getBookmarks, toggleBookmark, isBookmarked, setLastRead,
   getSettings, getSelectedReciter,
 } from '../../services/quranStorage';
+
 import QuranSettingsModal from '../../components/QuranSettingsModal';
 import VerseShareModal from '../../components/VerseShareModal';
+import SurahAudioPlayer from '../../components/SurahAudioPlayer';
+import MemorizationAyah from '../../components/MemorizationAyah';
 
 import { formatNumber } from '../../utils/formatUtils';
+import { useGlobalAudio } from '../../utils/GlobalAudioContext';
 import { BlurView } from 'expo-blur';
+import { LinearGradient } from 'expo-linear-gradient';
+import * as Haptics from 'expo-haptics';
+import TrackPlayer, {
+  State as TrackPlayerState,
+  usePlaybackState,
+  useProgress,
+  useActiveTrack,
+} from 'react-native-track-player';
+
+/* ── Conditionally import expo-glass-effect (iOS 26+ Liquid Glass) ── */
+let GlassView = null;
+let isLiquidGlassAvailable = () => false;
+let isGlassEffectAPIAvailable = () => false;
+try {
+  const glassModule = require('expo-glass-effect');
+  GlassView = glassModule.GlassView || glassModule.default;
+  if (typeof glassModule.isLiquidGlassAvailable === 'function') {
+    isLiquidGlassAvailable = glassModule.isLiquidGlassAvailable;
+  }
+  if (typeof glassModule.isGlassEffectAPIAvailable === 'function') {
+    isGlassEffectAPIAvailable = glassModule.isGlassEffectAPIAvailable;
+  }
+} catch (e) {}
 
 const FONT_SIZE_MAP = { small: 22, medium: 26, large: 32 };
+
+const QDC_RECITER_ID_MAP = {
+  'ar.alafasy': 7,
+  'ar.abdurrahmaansudais': 3,
+  'ar.saoodshuraym': 10,
+  'ar.minshawi': 9,
+  'ar.minshawimujawwad': 8,
+  'ar.husary': 6,
+  'ar.husarymujawwad': 6,
+  'ar.abdulbasitmurattal': 2,
+  'ar.abdulsamad': 1,
+  'ar.shaatree': 4,
+  'ar.hanirifai': 5,
+};
 
 const renderArabicText = (text, defaultColor, fontSize, showTajweed, style) => {
   if (!showTajweed || !text.includes('<span')) {
@@ -64,14 +104,19 @@ const renderArabicText = (text, defaultColor, fontSize, showTajweed, style) => {
  *   allChapters        {Array}   – from useChapters hook
  *   onClose            {function}
  *   onNavigate         {function(num)}
+ *   quranMode          {'reading'|'memorization'} – current Quran mode (managed by QuranScreen)
+ *   onModeSwitch       {function} – callback to toggle mode (managed by QuranScreen)
  */
-const SurahScreen = ({ visible, surahNumber, initialAyahNumber = null, allChapters = [], onClose, onNavigate }) => {
+const SurahScreen = ({ visible, surahNumber, initialAyahNumber = null, allChapters = [], onClose, onNavigate, quranMode = 'reading', onModeSwitch }) => {
   const { colors, isDark } = useTheme();
   const { t, i18n } = useTranslation();
   const isRTL = ['ar', 'ur'].includes(i18n.language);
   const insets = useSafeAreaInsets();
   const scrollRef = useRef(null);
   const ayahLayouts = useRef({});
+
+  // ─── Global Audio Context (for persistent mini-player) ───
+  const { setSurahScreenActive } = useGlobalAudio();
 
   // ─── Persisted settings ───────────────────
   const [reciterSlug, setReciterSlug] = useState('ar.alafasy');
@@ -82,9 +127,11 @@ const SurahScreen = ({ visible, surahNumber, initialAyahNumber = null, allChapte
   const [arabicFontSize, setArabicFontSize] = useState(FONT_SIZE_MAP.medium);
 
   const [settingsModalOpen, setSettingsModalOpen] = useState(false);
-  const [showMiniPlayer, setShowMiniPlayer] = useState(false);
   const [shareModalOpen, setShareModalOpen] = useState(false);
   const [verseToShare, setVerseToShare] = useState(null);
+
+  // ─── Memorization Mode ────────────────────
+  const [revealedAyahs, setRevealedAyahs] = useState(new Set());
 
   // Highlight state for jumped ayahs
   const [highlightedAyah, setHighlightedAyah] = useState(initialAyahNumber);
@@ -160,46 +207,6 @@ const SurahScreen = ({ visible, surahNumber, initialAyahNumber = null, allChapte
 
   // ─── Data & audio (reciter-aware) ────────
   const { verses, loading, error, reload: reloadVerses } = useVerses(surahNumber, reciterSlug, showTajweed);
-  const player = useQuranPlayerContext();
-
-  // ─── Smooth progress bar (native-driven) ───
-  const progressAnim = useRef(new Animated.Value(0)).current;
-  const animRunningRef = useRef(false);
-
-  useEffect(() => {
-    if (player.isPlaying && player.durationMillis > 0) {
-      if (!animRunningRef.current) {
-        const progress = player.positionMillis / player.durationMillis;
-        const remainingMs = Math.max(0, player.durationMillis - player.positionMillis);
-
-        progressAnim.setValue(progress);
-        animRunningRef.current = true;
-
-        Animated.timing(progressAnim, {
-          toValue: 1,
-          duration: remainingMs,
-          easing: (t) => t,
-          useNativeDriver: true, // runs on native thread = smooth
-        }).start(({ finished }) => {
-          if (finished) animRunningRef.current = false;
-        });
-      }
-    } else {
-      if (animRunningRef.current) {
-        progressAnim.stopAnimation();
-        animRunningRef.current = false;
-      }
-      if (player.durationMillis > 0) {
-        progressAnim.setValue(player.positionMillis / player.durationMillis);
-      }
-    }
-  }, [player.isPlaying, player.positionMillis, player.durationMillis]);
-
-  useEffect(() => {
-    progressAnim.stopAnimation();
-    progressAnim.setValue(0);
-    animRunningRef.current = false;
-  }, [player.activeIndex]);
 
   // ─── Bookmarks ───────────────────────────
   const [bookmarks, setBookmarks] = useState([]);
@@ -225,20 +232,231 @@ const SurahScreen = ({ visible, surahNumber, initialAyahNumber = null, allChapte
   const prevChapter = allChapters.find((c) => c.number === (surahNumber ?? 0) - 1) ?? null;
   const nextChapter = allChapters.find((c) => c.number === (surahNumber ?? 0) + 1) ?? null;
 
+  // ─── Notify GlobalAudioContext that SurahScreen is active ─────
+  useEffect(() => {
+    setSurahScreenActive(visible);
+    return () => {
+      setSurahScreenActive(false);
+    };
+  }, [visible, setSurahScreenActive]);
+
+  // ─── Audio Player & Mini Player State ─────
+  const audioPlayerRef = useRef(null);
+  const playbackState = usePlaybackState();
+  const isPlaying = playbackState?.state === TrackPlayerState.Playing || playbackState === TrackPlayerState.Playing;
+  const isBuffering = playbackState?.state === TrackPlayerState.Buffering || playbackState?.state === TrackPlayerState.Loading || playbackState === TrackPlayerState.Buffering || playbackState === TrackPlayerState.Loading;
+  const isPaused = playbackState?.state === TrackPlayerState.Paused || playbackState === TrackPlayerState.Paused;
+  const { position, duration } = useProgress(100);
+  const activeTrack = useActiveTrack();
+  const [miniPlayerDismissed, setMiniPlayerDismissed] = useState(false);
+  const [activeRecitingAyah, setActiveRecitingAyah] = useState(null);
+  const [playerTimestamps, setPlayerTimestamps] = useState([]);
+  const [surahAudioPlayerOpen, setSurahAudioPlayerOpen] = useState(false);
+
+  useEffect(() => {
+    if (isPlaying) {
+      setMiniPlayerDismissed(false);
+    }
+  }, [isPlaying]);
+
+  const canUseGlass =
+    Platform.OS === 'ios' &&
+    GlassView !== null &&
+    (typeof isLiquidGlassAvailable === 'function' ? isLiquidGlassAvailable() : false) &&
+    (typeof isGlassEffectAPIAvailable === 'function' ? isGlassEffectAPIAvailable() : false);
+
+  const isAudioActive = Boolean(isPlaying || isPaused || isBuffering || (position > 0 && duration > 0));
+  const showMiniPlayer = !surahAudioPlayerOpen && isAudioActive && !miniPlayerDismissed;
+
+  const playingSurahNumber = useMemo(() => {
+    if (activeTrack?.id && typeof activeTrack.id === 'string' && activeTrack.id.startsWith('surah-')) {
+      const num = parseInt(activeTrack.id.replace('surah-', ''), 10);
+      if (!isNaN(num)) return num;
+    }
+    return surahNumber;
+  }, [activeTrack, surahNumber]);
+
+  // Fetch or sync timestamps for active surah & reciter so ayah-level progress is always available
+  useEffect(() => {
+    let isCancelled = false;
+    const fetchTimestampsIfMissing = async () => {
+      if (!isAudioActive || (playerTimestamps && playerTimestamps.length > 0)) return;
+      try {
+        const reciterId = QDC_RECITER_ID_MAP[reciterSlug] || 7;
+        const res = await fetch(
+          `https://api.quran.com/api/v4/chapter_recitations/${reciterId}/${playingSurahNumber}?segments=true`
+        );
+        if (res.ok) {
+          const json = await res.json();
+          if (!isCancelled && Array.isArray(json?.audio_file?.timestamps) && json.audio_file.timestamps.length > 0) {
+            setPlayerTimestamps(json.audio_file.timestamps);
+          }
+        }
+      } catch (e) {}
+    };
+    fetchTimestampsIfMissing();
+    return () => { isCancelled = true; };
+  }, [isAudioActive, playerTimestamps, reciterSlug, playingSurahNumber]);
+
+  useEffect(() => {
+    setPlayerTimestamps([]);
+  }, [playingSurahNumber, reciterSlug]);
+
+  const playingChapterMeta = useMemo(() => {
+    if (allChapters && allChapters.length > 0) {
+      return allChapters.find((c) => c.number === playingSurahNumber) || chapterMeta;
+    }
+    return chapterMeta;
+  }, [allChapters, playingSurahNumber, chapterMeta]);
+
+  // Active Ayah timing segment for the current playback position
+  const currentAyahTiming = useMemo(() => {
+    if (!playerTimestamps || playerTimestamps.length === 0) return null;
+    const posMs = position * 1000;
+    const item = playerTimestamps.find(
+      (t) => posMs >= t.timestamp_from && posMs < t.timestamp_to
+    );
+    if (item) return item;
+    if (posMs < playerTimestamps[0].timestamp_from) return playerTimestamps[0];
+    return playerTimestamps[playerTimestamps.length - 1];
+  }, [playerTimestamps, position]);
+
+  // Synchronize active reciting ayah with live timing
+  useEffect(() => {
+    if (currentAyahTiming?.verse_key) {
+      const num = parseInt(currentAyahTiming.verse_key.split(':')[1], 10);
+      if (!isNaN(num) && num !== activeRecitingAyah) {
+        setActiveRecitingAyah(num);
+      }
+    }
+  }, [currentAyahTiming, activeRecitingAyah]);
+
+  const miniSurahTitle = playingChapterMeta
+    ? (isRTL ? playingChapterMeta.arabicName : playingChapterMeta.name)
+    : (activeTrack?.title || '');
+  const miniReciterTitle = activeTrack?.artist || reciterName;
+
+  // Ayah-level progress (0% to 100% for the current reciting ayah)
+  const ayahProgressPercent = useMemo(() => {
+    if (currentAyahTiming) {
+      const ayahDurationMs = currentAyahTiming.timestamp_to - currentAyahTiming.timestamp_from;
+      if (ayahDurationMs > 0) {
+        const elapsedMs = (position * 1000) - currentAyahTiming.timestamp_from;
+        return Math.min(100, Math.max(0, (elapsedMs / ayahDurationMs) * 100));
+      }
+    }
+    // Proportional ayah fallback if whole verses list is available
+    const totalAyahs = verses?.length || playingChapterMeta?.ayahs || 0;
+    if (totalAyahs > 0 && duration > 0) {
+      const surahProgress = position / duration;
+      const ayahIdx = Math.min(totalAyahs - 1, Math.floor(surahProgress * totalAyahs));
+      const ayahFraction = (surahProgress * totalAyahs) - ayahIdx;
+      return Math.min(100, Math.max(0, ayahFraction * 100));
+    }
+    // Fallback to Surah progress if timestamps & verse counts are unavailable
+    return duration > 0 ? Math.min(100, Math.max(0, (position / duration) * 100)) : 0;
+  }, [currentAyahTiming, position, duration, verses, playingChapterMeta]);
+
+  const handleMiniTogglePlay = useCallback(async (e) => {
+    e?.stopPropagation?.();
+    try {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    } catch (hErr) {}
+    try {
+      if (isPlaying) {
+        await TrackPlayer.pause();
+      } else {
+        await TrackPlayer.play();
+      }
+    } catch (err) {}
+  }, [isPlaying]);
+
+  const handleMiniPrevSurah = useCallback((e) => {
+    e?.stopPropagation?.();
+    try {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    } catch (hErr) {}
+    if (audioPlayerRef.current?.skipPrevSurah) {
+      audioPlayerRef.current.skipPrevSurah();
+    } else {
+      const prevNum = playingSurahNumber > 1 ? playingSurahNumber - 1 : 114;
+      if (typeof onNavigate === 'function') {
+        onNavigate(prevNum);
+      }
+    }
+  }, [playingSurahNumber, onNavigate]);
+
+  const handleMiniNextSurah = useCallback((e) => {
+    e?.stopPropagation?.();
+    try {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    } catch (hErr) {}
+    if (audioPlayerRef.current?.skipNextSurah) {
+      audioPlayerRef.current.skipNextSurah();
+    } else {
+      const nextNum = playingSurahNumber < 114 ? playingSurahNumber + 1 : 1;
+      if (typeof onNavigate === 'function') {
+        onNavigate(nextNum);
+      }
+    }
+  }, [playingSurahNumber, onNavigate]);
+
+  const handleStopMiniPlayer = useCallback(async (e) => {
+    e?.stopPropagation?.();
+    try {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    } catch (hErr) {}
+    try {
+      await TrackPlayer.reset();
+    } catch (err) {}
+    setMiniPlayerDismissed(true);
+  }, []);
+
   // ─── Reset layouts on surah change ────────
   useEffect(() => {
     ayahLayouts.current = {};
+    setRevealedAyahs(new Set());
   }, [surahNumber]);
 
-  // ─── Sync verses & metadata into global player ───
+  // ─── Reset memorization state when screen closes ──
   useEffect(() => {
-    if (verses && verses.length > 0) {
-      player.setSurahVerses(verses, {
-        surahName: chapterMeta?.name || '',
-        reciterName: reciterName || 'Mishary Rashid Alafasy',
-      });
+    if (!visible) {
+      setRevealedAyahs(new Set());
     }
-  }, [verses, chapterMeta, reciterName]);
+  }, [visible]);
+
+  // ─── Mode switch handler (delegates to parent) ────
+  const handleModeSwitch = useCallback(() => {
+    onModeSwitch?.();
+    setRevealedAyahs(new Set());
+  }, [onModeSwitch]);
+
+  // ─── Reveal/hide ayah in memorization ─────
+  const handleRevealAyah = useCallback((ayahNumber) => {
+    setRevealedAyahs((prev) => {
+      const next = new Set(prev);
+      next.add(ayahNumber);
+      return next;
+    });
+  }, []);
+
+  const handleRevealAll = useCallback(() => {
+    if (!verses.length) return;
+    setRevealedAyahs(new Set(verses.map((v) => v.number)));
+  }, [verses]);
+
+  const handleHideAll = useCallback(() => {
+    setRevealedAyahs(new Set());
+  }, []);
+
+  // ─── Initial Index Memo ─────────────────
+  const initialIndex = useMemo(() => {
+    if (initialAyahNumber && verses && verses.length > 0) {
+      const idx = verses.findIndex((v) => v.number === initialAyahNumber);
+      return idx !== -1 ? idx : 0;
+    }
+    return 0;
+  }, [initialAyahNumber, verses]);
 
   // ─── Initial Jump ────────────────────────
   useEffect(() => {
@@ -246,43 +464,29 @@ const SurahScreen = ({ visible, surahNumber, initialAyahNumber = null, allChapte
     if (visible && verses.length > 0 && initialAyahNumber) {
       const idx = verses.findIndex(v => v.number === initialAyahNumber);
       if (idx !== -1) {
+        try {
+          scrollRef.current?.scrollToIndex({
+            index: idx,
+            animated: false,
+            viewPosition: 0.1,
+          });
+        } catch (e) {
+          // onScrollToIndexFailed will handle fallback instantly with animated: false
+        }
+
         timer = setTimeout(() => {
           try {
             scrollRef.current?.scrollToIndex({
               index: idx,
               animated: false,
-              viewPosition: 0.1, // Show a bit of context above
+              viewPosition: 0.1,
             });
-          } catch (e) {
-            // onScrollToIndexFailed will handle the fallback
-          }
-        }, 300); // slightly longer wait to ensure layout is ready
+          } catch (e) {}
+        }, 50);
       }
     }
     return () => clearTimeout(timer);
   }, [visible, verses.length, initialAyahNumber]);
-
-  // ─── Auto-scroll to active ayah ──────────
-  useEffect(() => {
-    if (player.activeIndex === null || !scrollRef.current) return;
-    // Small delay to ensure render cycle completes
-    const timer = setTimeout(() => {
-      try {
-        scrollRef.current?.scrollToIndex({
-          index: player.activeIndex,
-          animated: true,
-          viewPosition: 0.3, // position at ~30% from top
-        });
-      } catch (e) {
-        // Fallback: use stored layout offset
-        const y = ayahLayouts.current[player.activeIndex];
-        if (y !== undefined) {
-          scrollRef.current?.scrollToOffset({ offset: Math.max(0, y - 120), animated: true });
-        }
-      }
-    }, 100);
-    return () => clearTimeout(timer);
-  }, [player.activeIndex]);
 
   // ─── Track last read on open ─────────────
   useEffect(() => {
@@ -297,19 +501,6 @@ const SurahScreen = ({ visible, surahNumber, initialAyahNumber = null, allChapte
     }
   }, [visible, chapterMeta, surahNumber, initialAyahNumber]);
 
-  // ─── Track last read on active audio playback ───
-  useEffect(() => {
-    if (visible && player.activeIndex !== null && verses[player.activeIndex]) {
-      const activeVerse = verses[player.activeIndex];
-      setLastRead({
-        surahId: surahNumber,
-        surahName: chapterMeta?.name || '',
-        surahNameArabic: chapterMeta?.arabicName || chapterMeta?.name || '',
-        ayahNumber: activeVerse.number,
-        juz: chapterMeta?.juz || 1,
-      });
-    }
-  }, [visible, player.activeIndex, verses, surahNumber, chapterMeta]);
 
   // ─── Track last read on scroll ───────────
   const onViewableItemsChanged = useRef(({ viewableItems }) => {
@@ -331,10 +522,21 @@ const SurahScreen = ({ visible, surahNumber, initialAyahNumber = null, allChapte
     itemVisiblePercentThreshold: 50,
   }).current;
 
-  // ─── Track last read on verse tap ────────
+  // ─── Track last read on verse tap & play from selected ayah ───
   const onAyahPress = useCallback(async (verse, index) => {
-    player.playAyah(index);
-    setShowMiniPlayer(true);
+    const isThisAyahActive = isPlaying && isAudioActive && playingSurahNumber === surahNumber && activeRecitingAyah === verse.number;
+    if (isThisAyahActive) {
+      try {
+        await TrackPlayer.pause();
+      } catch (e) {}
+      return;
+    }
+
+    setMiniPlayerDismissed(false);
+    if (audioPlayerRef.current?.playFromAyah) {
+      audioPlayerRef.current.playFromAyah(verse.number, surahNumber);
+    }
+
     await setLastRead({
       surahId: surahNumber,
       surahName: chapterMeta?.name || '',
@@ -342,9 +544,7 @@ const SurahScreen = ({ visible, surahNumber, initialAyahNumber = null, allChapte
       ayahNumber: verse.number,
       juz: chapterMeta?.juz || 1,
     });
-  }, [surahNumber, chapterMeta, player]);
-
-
+  }, [isPlaying, isAudioActive, playingSurahNumber, surahNumber, activeRecitingAyah, chapterMeta]);
 
   // ─── Bookmark ayah ───────────────────────
   const onBookmarkAyah = useCallback(async (verse) => {
@@ -377,20 +577,57 @@ const SurahScreen = ({ visible, surahNumber, initialAyahNumber = null, allChapte
        setReciterSlug(updated.reciter.id);
        setReciterName(updated.reciter.name ?? '');
     }
-    if (updated.playbackSpeed) player.changeSpeed(updated.playbackSpeed);
-    if (updated.autoPlay !== undefined) player.setAutoPlay(updated.autoPlay);
-  }, [player]);
+    if (updated.quranMode) {
+      // Delegate mode switch to parent QuranScreen
+      if (updated.quranMode !== quranMode) {
+        onModeSwitch?.();
+      }
+      setRevealedAyahs(new Set());
+    }
+  }, [quranMode, onModeSwitch]);
+
+  // ─── Surah selected from audio player ────
+  const handleSelectSurahFromPlayer = useCallback((newNum) => {
+    if (typeof onNavigate === 'function') {
+      onNavigate(newNum);
+    }
+  }, [onNavigate]);
 
   const typeLabel = chapterMeta
     ? chapterMeta.type === 'Makkiyah' ? t('mekkah') : t('madinah')
     : '';
 
+
   // ─── Render individual ayah ───────────────
   const renderAyah = useCallback(({ item: ayah, index }) => {
-    const isActive = player.activeIndex === index;
     const isHighlighted = ayah.number === highlightedAyah;
     const bookmarked = isBookmarked(bookmarks, surahNumber, ayah.number);
+    const isThisAyahPlaying = isPlaying && isAudioActive && playingSurahNumber === surahNumber && activeRecitingAyah === ayah.number;
 
+    // ── Memorization Mode rendering ──
+    if (quranMode === 'memorization') {
+      return (
+        <MemorizationAyah
+          ayah={ayah}
+          index={index}
+          isActive={isThisAyahPlaying}
+          isPlaying={isThisAyahPlaying}
+          isRevealed={revealedAyahs.has(ayah.number)}
+          isBookmarked={bookmarked}
+          onReveal={handleRevealAyah}
+          onAyahPress={onAyahPress}
+          onBookmarkAyah={onBookmarkAyah}
+          onShareAyah={handleShareAyah}
+          onLayout={(e) => { ayahLayouts.current[index] = e.nativeEvent.layout.y; }}
+          colors={colors}
+          isDark={isDark}
+          isRTL={isRTL}
+          arabicFontSize={arabicFontSize}
+        />
+      );
+    }
+
+    // ── Reading Mode rendering ──
     return (
       <View
         onLayout={(e) => {
@@ -399,17 +636,17 @@ const SurahScreen = ({ visible, surahNumber, initialAyahNumber = null, allChapte
         style={[
           styles.ayahCard,
           { borderBottomColor: colors.border + '50' },
-          isActive && { backgroundColor: colors.primary + '12' },
           isHighlighted && { backgroundColor: colors.primary + '33' }, // temporary highlight
+          isThisAyahPlaying && { backgroundColor: colors.primary + '12' }, // live recitation highlight
         ]}
       >
         {/* Badge row */}
         <View style={styles.ayahTopRow}>
           <View style={[styles.badge, {
-            borderColor: colors.primary + '55',
-            backgroundColor: isActive ? colors.primary : colors.primary + '0D',
+            borderColor: isThisAyahPlaying ? colors.primary : colors.primary + '55',
+            backgroundColor: isThisAyahPlaying ? colors.primary + '25' : colors.primary + '0D',
           }]}>
-            <Text style={[styles.badgeNum, { color: isActive ? '#FFF' : colors.primary }]}>
+            <Text style={[styles.badgeNum, { color: colors.primary }]}>
               {String(ayah.number)}
             </Text>
           </View>
@@ -429,15 +666,20 @@ const SurahScreen = ({ visible, surahNumber, initialAyahNumber = null, allChapte
                 color={bookmarked ? colors.primary : colors.textSecondary}
               />
             </TouchableOpacity>
-            {!!ayah.audioUrl && (
-              <TouchableOpacity onPress={() => onAyahPress(ayah, index)} activeOpacity={0.7} style={styles.ayahActionBtn}>
-                <Ionicons
-                  name={isActive && player.isPlaying ? 'pause-circle' : 'play-circle'}
-                  size={22}
-                  color={isActive ? colors.primary : colors.textSecondary}
-                />
-              </TouchableOpacity>
-            )}
+            <TouchableOpacity
+              onPress={() => onAyahPress(ayah, index)}
+              activeOpacity={0.7}
+              style={[
+                styles.ayahActionBtn,
+                isThisAyahPlaying && { backgroundColor: colors.primary + '20', borderRadius: 16 }
+              ]}
+            >
+              <Ionicons
+                name={isThisAyahPlaying ? "pause-circle" : "play-circle"}
+                size={22}
+                color={isThisAyahPlaying ? colors.primary : colors.textSecondary}
+              />
+            </TouchableOpacity>
           </View>
         </View>
 
@@ -457,7 +699,7 @@ const SurahScreen = ({ visible, surahNumber, initialAyahNumber = null, allChapte
         )}
       </View>
     );
-  }, [player.activeIndex, player.isPlaying, bookmarks, showTranslit, showTranslation, showTajweed, arabicFontSize, colors, isDark, isRTL, surahNumber, onAyahPress, onBookmarkAyah, highlightedAyah]);
+  }, [bookmarks, showTranslit, showTranslation, showTajweed, arabicFontSize, colors, isDark, isRTL, surahNumber, onAyahPress, onBookmarkAyah, highlightedAyah, quranMode, revealedAyahs, handleRevealAyah, isPlaying, isAudioActive, playingSurahNumber, activeRecitingAyah]);
 
   // ─── JSX ─────────────────────────────────
   return (
@@ -474,7 +716,7 @@ const SurahScreen = ({ visible, surahNumber, initialAyahNumber = null, allChapte
             {/* ── Top Bar ── */}
             <View style={[styles.topBar, { paddingTop: insets.top + 16, backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
               {/* Left spacer for perfect centering */}
-              <View style={{ width: 84, alignItems: 'flex-start' }}>
+              <View style={{ width: 126, alignItems: 'flex-start' }}>
                 <TouchableOpacity style={styles.iconBtn} onPress={dismissScreen} activeOpacity={0.7}>
                   <Ionicons name="chevron-back" size={24} color={colors.text} />
                 </TouchableOpacity>
@@ -498,9 +740,28 @@ const SurahScreen = ({ visible, surahNumber, initialAyahNumber = null, allChapte
           </View>
 
           {/* Right spacer for perfect centering */}
-          <View style={{ width: 84, flexDirection: 'row', justifyContent: 'flex-end' }}>
+          <View style={{ width: 126, flexDirection: 'row', justifyContent: 'flex-end' }}>
 
 
+            {/* Mode indicator pill */}
+            {quranMode === 'memorization' && (
+              <TouchableOpacity
+                style={[styles.iconBtn, { backgroundColor: colors.primary + '25', marginRight: 4 }]}
+                onPress={handleModeSwitch}
+                activeOpacity={0.7}
+              >
+                <MaterialCommunityIcons name="brain" size={19} color={colors.primary} />
+              </TouchableOpacity>
+            )}
+            {/* Full surah audio player button */}
+            <TouchableOpacity
+              style={[styles.iconBtn, { backgroundColor: colors.primary + (isDark ? '30' : '15'), marginRight: 4 }]}
+              onPress={() => setSurahAudioPlayerOpen(true)}
+              activeOpacity={0.7}
+              accessibilityLabel={t('surahAudioFull')}
+            >
+              <Ionicons name="headset-outline" size={21} color={colors.primary} />
+            </TouchableOpacity>
             <TouchableOpacity
               style={[styles.iconBtn, { backgroundColor: colors.primary + (isDark ? '30' : '15') }]}
               onPress={() => setSettingsModalOpen(true)}
@@ -532,21 +793,23 @@ const SurahScreen = ({ visible, surahNumber, initialAyahNumber = null, allChapte
             data={verses}
             renderItem={renderAyah}
             keyExtractor={(item) => String(item.number)}
+            initialScrollIndex={initialIndex > 0 ? initialIndex : undefined}
             showsVerticalScrollIndicator={false}
-            initialNumToRender={8}
-            maxToRenderPerBatch={6}
+            initialNumToRender={10}
+            maxToRenderPerBatch={10}
             windowSize={7}
             removeClippedSubviews={true}
             onViewableItemsChanged={onViewableItemsChanged}
             viewabilityConfig={viewabilityConfig}
             onScrollToIndexFailed={(info) => {
-              // Scroll to approximate offset, then retry
-              scrollRef.current?.scrollToOffset({ offset: info.averageItemLength * info.index, animated: true });
+              // Scroll to approximate offset instantly without animated sliding, then retry
+              const offset = info.averageItemLength * info.index;
+              scrollRef.current?.scrollToOffset({ offset, animated: false });
               setTimeout(() => {
                 try {
-                  scrollRef.current?.scrollToIndex({ index: info.index, animated: true, viewPosition: 0.3 });
+                  scrollRef.current?.scrollToIndex({ index: info.index, animated: false, viewPosition: 0.1 });
                 } catch (e) {}
-              }, 300);
+              }, 50);
             }}
             ListHeaderComponent={
               <ListHeader
@@ -559,6 +822,8 @@ const SurahScreen = ({ visible, surahNumber, initialAyahNumber = null, allChapte
                 isDark={isDark}
                 isRTL={isRTL}
                 onNavigate={onNavigate}
+                quranMode={quranMode}
+                t={t}
               />
             }
             ListFooterComponent={
@@ -571,91 +836,33 @@ const SurahScreen = ({ visible, surahNumber, initialAyahNumber = null, allChapte
                 t={t}
               />
             }
-            contentContainerStyle={{ paddingBottom: showMiniPlayer ? insets.bottom + 120 : insets.bottom + 40 }}
+            contentContainerStyle={{ paddingBottom: insets.bottom + (showMiniPlayer ? 100 : 40) }}
           />
         )}
 
-        {/* ── Inline Mini Audio Player ── */}
-        {showMiniPlayer && player.activeIndex !== null && (
-          <View style={[styles.miniPlayer, { 
-            backgroundColor: Platform.OS === 'ios' ? 'transparent' : colors.surface, 
-            borderTopColor: Platform.OS === 'ios' ? 'transparent' : colors.border,
-            borderColor: Platform.OS === 'ios' ? (isDark ? 'rgba(255,255,255,0.1)' : 'rgba(255,255,255,0.6)') : 'transparent',
-            borderWidth: Platform.OS === 'ios' ? 1 : 0,
-            paddingBottom: Platform.OS === 'ios' ? 12 : insets.bottom + 12 
-          }]}>
-            {Platform.OS === 'ios' && (
-              <BlurView
-                tint={isDark ? "dark" : "light"}
-                intensity={80}
-                style={[StyleSheet.absoluteFillObject, { backgroundColor: isDark ? 'rgba(0,0,0,0.2)' : 'rgba(255,255,255,0.4)' }]}
-              />
-            )}
-
-            {/* ── Smooth Progress Bar ── */}
-            <View style={{ height: 3, backgroundColor: colors.border + '30', marginHorizontal: -16, overflow: 'hidden' }}>
-              <Animated.View
-                style={{
-                  position: 'absolute',
-                  left: 0,
-                  top: 0,
-                  bottom: 0,
-                  right: 0,
-                  backgroundColor: colors.primary,
-                  transform: [
-                    { translateX: progressAnim.interpolate({
-                        inputRange: [0, 1],
-                        outputRange: isRTL 
-                          ? [Dimensions.get('window').width - (Platform.OS === 'ios' ? 40 : 0), 0] 
-                          : [-(Dimensions.get('window').width - (Platform.OS === 'ios' ? 40 : 0)), 0],
-                      })
-                    },
-                  ],
-                }}
-              />
-            </View>
-            <View style={[styles.miniContentRow, isRTL && { flexDirection: 'row-reverse' }]}>
-              <View style={[styles.miniLabelContainer, isRTL && { paddingRight: 0, paddingLeft: 8, alignItems: 'flex-end' }]}>
-                <Text style={[styles.miniLabel, { color: colors.text }]} numberOfLines={1}>
-                  {(isRTL ? (chapterMeta?.arabicName ?? '') : (chapterMeta?.name ?? '')) + ' · ' + t('ayahNumbered', { count: formatNumber(verses[player.activeIndex]?.number ?? '', isRTL) })}
-                </Text>
-                <Text style={[styles.miniReciterLabel, { color: colors.primary }]} numberOfLines={1}>
-                  {reciterName}
-                </Text>
-
-              </View>
-
-              <View style={[styles.miniMainControls, isRTL && styles.miniMainControlsRTL]}>
-                <TouchableOpacity onPress={player.playPrev} activeOpacity={0.7} style={styles.miniBtn}>
-                  <Ionicons name={isRTL ? "play-skip-forward" : "play-skip-back"} size={20} color={colors.text} />
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  onPress={player.togglePlay}
-                  activeOpacity={0.8}
-                  style={[styles.miniPlayBtn, { backgroundColor: colors.primary, shadowColor: colors.primary }]}
-                >
-                  {player.isLoading
-                    ? <ActivityIndicator size="small" color="#FFF" />
-                    : <Ionicons name={player.isPlaying ? 'pause' : 'play'} size={20} color="#FFF" style={{ marginLeft: player.isPlaying ? 0 : 2 }} />}
-                </TouchableOpacity>
-
-                <TouchableOpacity onPress={player.playNext} activeOpacity={0.7} style={styles.miniBtn}>
-                  <Ionicons name={isRTL ? "play-skip-back" : "play-skip-forward"} size={20} color={colors.text} />
-                </TouchableOpacity>
-
-                <View style={{ width: 1, height: 28, backgroundColor: colors.border, marginLeft: isRTL ? 6 : 14, marginRight: isRTL ? 14 : 6 }} />
-
-                <TouchableOpacity 
-                  onPress={() => { player.stop(); setShowMiniPlayer(false); }} 
-                  activeOpacity={0.7} 
-                  style={[styles.miniBtn, { width: 30, height: 30, backgroundColor: colors.textSecondary + '1A', borderRadius: 15 }]}
-                >
-                  <Ionicons name="close" size={18} color={colors.textSecondary} />
-                </TouchableOpacity>
-              </View>
-            </View>
-          </View>
+        {/* ── Memorization Mode FAB (Reveal All / Hide All) ── */}
+        {quranMode === 'memorization' && (
+          <TouchableOpacity
+            style={[
+              styles.memFab,
+              {
+                backgroundColor: colors.primary,
+                bottom: insets.bottom + (showMiniPlayer ? 100 : 60),
+                shadowColor: colors.primary,
+              },
+            ]}
+            onPress={revealedAyahs.size > 0 ? handleHideAll : handleRevealAll}
+            activeOpacity={0.8}
+          >
+            <Ionicons
+              name={revealedAyahs.size > 0 ? 'eye-off-outline' : 'eye-outline'}
+              size={18}
+              color="#FFF"
+            />
+            <Text style={styles.memFabText}>
+              {revealedAyahs.size > 0 ? t('hideAll') : t('revealAll')}
+            </Text>
+          </TouchableOpacity>
         )}
 
         {/* ── Settings Modal ── */}
@@ -673,6 +880,284 @@ const SurahScreen = ({ visible, surahNumber, initialAyahNumber = null, allChapte
             verse={verseToShare}
           />
         )}
+
+        {/* ── Mini Audio Player Bar (Apple Music iOS Liquid Glass Floating Capsule) ── */}
+        {showMiniPlayer && (
+          <PanGestureHandler
+            onHandlerStateChange={(e) => {
+              if ((e.nativeEvent.translationY < -12 || e.nativeEvent.velocityY < -200) && !surahAudioPlayerOpen) {
+                setSurahAudioPlayerOpen(true);
+              }
+            }}
+            activeOffsetY={[-10, 10]}
+          >
+            <TouchableOpacity
+              activeOpacity={0.92}
+              onPress={() => setSurahAudioPlayerOpen(true)}
+              style={[
+                styles.miniPlayerWrap,
+                {
+                  bottom: Math.max(insets.bottom, 12),
+                  shadowOpacity: isDark ? 0.38 : 0.16,
+                },
+              ]}
+            >
+              <View
+                style={[
+                  styles.miniPlayerGlass,
+                  {
+                    borderColor: isDark ? 'rgba(255, 255, 255, 0.25)' : 'rgba(0, 0, 0, 0.08)',
+                    borderWidth: StyleSheet.hairlineWidth,
+                    backgroundColor: Platform.OS === 'ios' ? 'transparent' : (isDark ? colors.surface : '#FFFFFF'),
+                  },
+                ]}
+              >
+                {/* ── Genuine Liquid Glass (iOS 26+) or BlurView Shell matching Navbar fog & transparency ── */}
+                {canUseGlass ? (
+                  <GlassView
+                    style={StyleSheet.absoluteFillObject}
+                    glassEffectStyle="regular"
+                    isInteractive
+                    colorScheme={isDark ? 'dark' : 'light'}
+                  />
+                ) : (
+                  <BlurView
+                    tint={Platform.OS === 'ios' ? (isDark ? 'systemChromeMaterialDark' : 'systemChromeMaterial') : (isDark ? 'dark' : 'light')}
+                    intensity={Platform.OS === 'ios' ? 92 : 85}
+                    style={StyleSheet.absoluteFillObject}
+                  />
+                )}
+
+                {/* Subtle depth tint matching LiquidGlassTabBar */}
+                <View
+                  style={[
+                    StyleSheet.absoluteFillObject,
+                    {
+                      backgroundColor: isDark
+                        ? 'rgba(30, 30, 48, 0.35)'
+                        : 'rgba(250, 250, 255, 0.25)',
+                    },
+                  ]}
+                  pointerEvents="none"
+                />
+
+                {/* Specular hairline highlight on top edge matching LiquidGlassTabBar */}
+                <View
+                  style={{
+                    position: 'absolute',
+                    top: 0,
+                    left: 24,
+                    right: 24,
+                    height: StyleSheet.hairlineWidth,
+                    backgroundColor: isDark
+                      ? 'rgba(255,255,255,0.06)'
+                      : 'rgba(255,255,255,0.55)',
+                    borderRadius: 1,
+                    zIndex: 2,
+                  }}
+                  pointerEvents="none"
+                />
+
+                {/* Top Slim Progress Line (Ayah Recitation Progress) */}
+                <View
+                  style={{
+                    position: 'absolute',
+                    top: 0,
+                    left: 20,
+                    right: 20,
+                    height: 2.5,
+                    backgroundColor: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.06)',
+                    borderRadius: 1.5,
+                    overflow: 'hidden',
+                    zIndex: 3,
+                  }}
+                >
+                  <View
+                    style={{
+                      height: '100%',
+                      width: `${ayahProgressPercent}%`,
+                      backgroundColor: isDark ? 'rgba(255, 255, 255, 0.90)' : colors.text,
+                      borderRadius: 1.5,
+                      alignSelf: isRTL ? 'flex-end' : 'flex-start',
+                    }}
+                  />
+                </View>
+
+                {/* Top Specular Rim */}
+                <View
+                  style={{
+                    position: 'absolute',
+                    top: 0,
+                    left: 18,
+                    right: 18,
+                    height: 1,
+                    backgroundColor: isDark ? 'rgba(255, 255, 255, 0.38)' : 'rgba(255, 255, 255, 0.95)',
+                    borderRadius: 1,
+                    pointerEvents: 'none',
+                  }}
+                />
+
+                {/* Bottom Subtle Sheen */}
+                <View
+                  style={{
+                    position: 'absolute',
+                    bottom: 0,
+                    left: 18,
+                    right: 18,
+                    height: StyleSheet.hairlineWidth,
+                    backgroundColor: isDark ? 'rgba(255, 255, 255, 0.15)' : 'rgba(255, 255, 255, 0.60)',
+                    borderRadius: 1,
+                    pointerEvents: 'none',
+                  }}
+                />
+
+                {/* Apple Music Layout: Artwork + Title/Reciter + Controls */}
+                <View style={[styles.miniContentRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                  {/* Artwork Thumbnail Tile */}
+                  <View
+                    style={[
+                      styles.miniArtworkBox,
+                      isRTL && styles.miniArtworkBoxRTL,
+                      {
+                        backgroundColor: isDark ? 'rgba(255, 255, 255, 0.10)' : 'rgba(255, 255, 255, 0.65)',
+                        borderColor: isDark ? 'rgba(255, 255, 255, 0.22)' : 'rgba(255, 255, 255, 0.85)',
+                      },
+                    ]}
+                  >
+                    <LinearGradient
+                      colors={
+                        isDark
+                          ? ['rgba(255, 255, 255, 0.18)', 'rgba(255, 255, 255, 0.04)']
+                          : ['rgba(255, 255, 255, 0.95)', 'rgba(255, 255, 255, 0.50)']
+                      }
+                      style={StyleSheet.absoluteFillObject}
+                    />
+                    <MaterialCommunityIcons
+                      name={isPlaying ? 'waveform' : 'book-open-page-variant-outline'}
+                      size={22}
+                      color={colors.text}
+                    />
+                  </View>
+
+                  {/* Left/Right Info: Surah Name + Reciter */}
+                  <View
+                    style={[
+                      styles.miniLabelContainer,
+                      isRTL
+                        ? { paddingLeft: 6, paddingRight: 0, alignItems: 'flex-end' }
+                        : { paddingRight: 6, alignItems: 'flex-start' },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.miniLabel,
+                        { color: colors.text, textAlign: isRTL ? 'right' : 'left' },
+                      ]}
+                      numberOfLines={1}
+                    >
+                      {miniSurahTitle}
+                      {activeRecitingAyah && playingSurahNumber === surahNumber
+                        ? ` · ${t('ayahNumbered', { count: formatNumber(activeRecitingAyah, isRTL) })}`
+                        : ''}
+                    </Text>
+                    <Text
+                      style={[
+                        styles.miniReciterLabel,
+                        { color: colors.textSecondary, textAlign: isRTL ? 'right' : 'left' },
+                      ]}
+                      numberOfLines={1}
+                    >
+                      {miniReciterTitle}
+                    </Text>
+                  </View>
+
+                  {/* Controls (Apple Music mini-player style) */}
+                  <View style={[styles.miniMainControls, isRTL && styles.miniMainControlsRTL]}>
+                    {/* Previous Surah */}
+                    <TouchableOpacity
+                      style={styles.miniBtn}
+                      onPress={handleMiniPrevSurah}
+                      hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                      activeOpacity={0.7}
+                    >
+                      <Ionicons
+                        name={isRTL ? 'play-skip-forward' : 'play-skip-back'}
+                        size={20}
+                        color={colors.text}
+                      />
+                    </TouchableOpacity>
+
+                    {/* Play / Pause - Apple Music prominent pill */}
+                    <TouchableOpacity
+                      style={[
+                        styles.miniPlayBtn,
+                        {
+                          backgroundColor: isDark ? '#FFFFFF' : '#1C1C1E',
+                          shadowColor: isDark ? '#FFFFFF' : '#000000',
+                        },
+                      ]}
+                      onPress={handleMiniTogglePlay}
+                      hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                      activeOpacity={0.8}
+                    >
+                      {isBuffering ? (
+                        <ActivityIndicator size="small" color={isDark ? '#121220' : '#FFFFFF'} />
+                      ) : (
+                        <Ionicons
+                          name={isPlaying ? 'pause' : 'play'}
+                          size={21}
+                          color={isDark ? '#121220' : '#FFFFFF'}
+                          style={!isPlaying && !isRTL ? { marginLeft: 2 } : {}}
+                        />
+                      )}
+                    </TouchableOpacity>
+
+                    {/* Next Surah */}
+                    <TouchableOpacity
+                      style={styles.miniBtn}
+                      onPress={handleMiniNextSurah}
+                      hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                      activeOpacity={0.7}
+                    >
+                      <Ionicons
+                        name={isRTL ? 'play-skip-back' : 'play-skip-forward'}
+                        size={20}
+                        color={colors.text}
+                      />
+                    </TouchableOpacity>
+
+                    {/* Dismiss / Stop */}
+                    <TouchableOpacity
+                      style={[styles.miniBtn, { marginLeft: 2 }]}
+                      onPress={handleStopMiniPlayer}
+                      hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                      activeOpacity={0.7}
+                    >
+                      <Ionicons name="close" size={18} color={colors.textSecondary} />
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              </View>
+            </TouchableOpacity>
+          </PanGestureHandler>
+        )}
+
+        {/* ── Full Surah Audio Player ── */}
+        <SurahAudioPlayer
+          ref={audioPlayerRef}
+          visible={surahAudioPlayerOpen}
+          onClose={() => setSurahAudioPlayerOpen(false)}
+          surahNumber={surahNumber}
+          surahName={chapterMeta?.name || ''}
+          surahNameArabic={chapterMeta?.arabicName || chapterMeta?.name || ''}
+          reciterSlug={reciterSlug}
+          reciterName={reciterName}
+          verses={verses}
+          allChapters={allChapters}
+          onSelectSurah={handleSelectSurahFromPlayer}
+          onActiveAyahChange={setActiveRecitingAyah}
+          onTimestampsLoaded={setPlayerTimestamps}
+        />
       </Animated.View>
       </PanGestureHandler>
       </GestureHandlerRootView>
@@ -681,7 +1166,7 @@ const SurahScreen = ({ visible, surahNumber, initialAyahNumber = null, allChapte
 };
 
 // ─── Header subcomponent ──────────────────────────────────────────────────────
-const ListHeader = React.memo(({ surahNumber, chapterMeta, prevChapter, nextChapter, typeLabel, colors, isDark, isRTL, onNavigate }) => (
+const ListHeader = React.memo(({ surahNumber, chapterMeta, prevChapter, nextChapter, typeLabel, colors, isDark, isRTL, onNavigate, quranMode, t }) => (
   <>
     {/* Surah nav tabs */}
     <View style={[styles.tabRow, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
@@ -713,6 +1198,16 @@ const ListHeader = React.memo(({ surahNumber, chapterMeta, prevChapter, nextChap
       <View style={[styles.bismillahBox, { backgroundColor: colors.primary + '0A' }]}>
         <Text style={[styles.bismillah, { color: colors.primary }]}>
           {'بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ'}
+        </Text>
+      </View>
+    )}
+
+    {/* Memorization mode banner */}
+    {quranMode === 'memorization' && (
+      <View style={[styles.memBanner, { backgroundColor: colors.primary + '12', borderBottomColor: colors.primary + '30' }]}>
+        <MaterialCommunityIcons name="brain" size={16} color={colors.primary} />
+        <Text style={[styles.memBannerText, { color: colors.primary }]}>
+          {t('memorizationMode')}
         </Text>
       </View>
     )}

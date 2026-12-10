@@ -1,3 +1,5 @@
 {
-    "git.ignoreLimitWarning": true
+    "git.ignoreLimitWarning": true,
+    "snyk.advanced.autoSelectOrganization": true,
+    "snyk.advanced.organization": "662c000b-ac1b-4639-a305-33dc16aef7f4"
 }

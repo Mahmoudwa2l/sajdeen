@@ -14,11 +14,19 @@ const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 const CIRCLE_RADIUS = 14;
 const CIRCLE_CIRCUMFERENCE = 2 * Math.PI * CIRCLE_RADIUS;
 
-const FloatingAzkarPrompt = ({ type, onClose }) => {
+const FloatingAzkarPrompt = ({ type, onPlay, onClose }) => {
   const { colors } = useTheme();
   const { t, i18n } = useTranslation();
   const router = useRouter();
-  const isRTL = ['ar', 'ur'].includes(i18n.language);
+  const isRTL = Boolean(
+    i18n.language?.startsWith('ar') || 
+    i18n.language?.startsWith('ur') || 
+    i18n.dir?.() === 'rtl' || 
+    ['ar', 'ur'].includes(i18n.language)
+  );
+
+  const promptType = typeof type === 'object' && type !== null ? type.type : type;
+  const prayerName = typeof type === 'object' && type !== null ? type.prayer : null;
 
   // We care about both horizontal and vertical movement for swiping
   const pan = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
@@ -28,17 +36,17 @@ const FloatingAzkarPrompt = ({ type, onClose }) => {
     // Animate circular progress
     Animated.timing(timerProgress, {
       toValue: 0,
-      duration: 5000,
+      duration: 6000,
       useNativeDriver: false,
     }).start();
 
-    // Auto-close after 5 seconds
+    // Auto-close after 6 seconds
     const timer = setTimeout(() => {
-      handleClose(1, 0); // slide right to close automatically
-    }, 5000);
+      handleClose(isRTL ? -1 : 1, 0); // slide in natural direction to close automatically
+    }, 6000);
 
     return () => clearTimeout(timer);
-  }, []);
+  }, [isRTL]);
 
   const handleClose = (dirX = 1, dirY = 0) => {
     Animated.timing(pan, {
@@ -51,11 +59,19 @@ const FloatingAzkarPrompt = ({ type, onClose }) => {
     }).start(() => onClose());
   };
 
+  const handlePlayPress = () => {
+    if (onPlay) {
+      onPlay();
+    } else {
+      onClose();
+      router.push('/duas');
+    }
+  };
+
   const panResponder = useRef(
     PanResponder.create({
       onMoveShouldSetPanResponder: (evt, gestureState) => {
         // Trigger if moving horizontally OR moving downwards
-        // Prevent scrolling up from triggering
         return Math.abs(gestureState.dx) > 10 || gestureState.dy > 10;
       },
       onPanResponderGrant: () => {
@@ -100,6 +116,27 @@ const FloatingAzkarPrompt = ({ type, onClose }) => {
     outputRange: [CIRCLE_CIRCUMFERENCE, 0]
   });
 
+  // Calculate Title, Icon, Description based on promptType
+  const isAfterPrayers = promptType === 'after_prayers';
+  const displayPrayer = prayerName ? t(prayerName, { defaultValue: prayerName }) : null;
+
+  const titleText = isAfterPrayers
+    ? (displayPrayer 
+        ? t('afterSpecificPrayerDuas', { prayer: displayPrayer, defaultValue: isRTL ? `أذكار بعد صلاة ${displayPrayer}` : `Duas After ${displayPrayer}` })
+        : t('afterPrayerDuaReminderTitle', { defaultValue: isRTL ? 'أذكار بعد الصلاة' : 'After Prayer Duas' }))
+    : (promptType === 'morning' 
+        ? (t('morningDuaReminderTitle') || 'Morning Azkar') 
+        : (t('eveningDuaReminderTitle') || 'Evening Azkar'));
+
+  const descText = isAfterPrayers
+    ? t('afterPrayerDuaReminderDesc', { defaultValue: isRTL ? 'استمع واقرأ الأدعية والأذكار المأثورة بعد إتمام صلاتك.' : 'Recite and listen to the authentic supplications after completing your prayer.' })
+    : (promptType === 'morning' 
+        ? (t('morningDuaReminderDesc') || 'Would you like to read your morning Azkar now?') 
+        : (t('eveningDuaReminderDesc') || 'Would you like to read your evening Azkar now?'));
+
+  const iconName = isAfterPrayers ? 'sparkles' : (promptType === 'morning' ? 'partly-sunny' : 'moon');
+  const accentColor = isAfterPrayers ? '#6366F1' : (promptType === 'morning' ? '#F59E0B' : '#6366F1');
+
   return (
     <Animated.View
       style={[
@@ -112,14 +149,22 @@ const FloatingAzkarPrompt = ({ type, onClose }) => {
       ]}
       {...panResponder.panHandlers}
     >
-      <View style={styles.header}>
+      {/* Header with Title + Icon on right (in RTL) and Close/Timer on left (in RTL) */}
+      <View style={[styles.header, isRTL && styles.headerRTL]}>
         <View style={[styles.headerLeft, isRTL && styles.rowRTL]}>
-          <Ionicons name={type === 'morning' ? 'partly-sunny' : 'moon'} size={20} color={type === 'morning' ? '#F59E0B' : '#6366F1'} />
-          <Text style={[styles.title, { color: colors.text }, isRTL && styles.textRTL, isRTL && { marginLeft: 0, marginRight: 8 }]}>
-            {type === 'morning' ? (t('morningDuaReminderTitle') || 'Morning Azkar') : (t('eveningDuaReminderTitle') || 'Evening Azkar')}
+          <Ionicons name={iconName} size={20} color={accentColor} />
+          <Text 
+            style={[
+              styles.title, 
+              { color: colors.text }, 
+              isRTL && styles.textRTL, 
+              isRTL ? { marginRight: 8, marginLeft: 0 } : { marginLeft: 8, marginRight: 0 }
+            ]}
+          >
+            {titleText}
           </Text>
         </View>
-        <TouchableOpacity onPress={() => handleClose(1, 0)} style={styles.closeButtonContainer} activeOpacity={0.7}>
+        <TouchableOpacity onPress={() => handleClose(isRTL ? -1 : 1, 0)} style={styles.closeButtonContainer} activeOpacity={0.7}>
           <Svg width="32" height="32" style={styles.timerSvg}>
             <Circle
               cx="16"
@@ -133,7 +178,7 @@ const FloatingAzkarPrompt = ({ type, onClose }) => {
               cx="16"
               cy="16"
               r={CIRCLE_RADIUS}
-              stroke={colors.primary}
+              stroke={accentColor || colors.primary}
               strokeWidth="2"
               fill="transparent"
               strokeDasharray={CIRCLE_CIRCUMFERENCE}
@@ -144,22 +189,57 @@ const FloatingAzkarPrompt = ({ type, onClose }) => {
           <Ionicons name="close" size={16} color={colors.textSecondary} style={styles.closeButton} />
         </TouchableOpacity>
       </View>
+
+      {/* Description Text */}
       <Text style={[styles.desc, { color: colors.textSecondary }, isRTL && styles.textRTL]}>
-        {type === 'morning' ? (t('morningDuaReminderDesc') || 'Would you like to read your morning Azkar now?') : (t('eveningDuaReminderDesc') || 'Would you like to read your evening Azkar now?')}
+        {descText}
       </Text>
-      <View style={[styles.actions, isRTL && styles.rowRTL]}>
-        <TouchableOpacity onPress={() => handleClose(1, 0)} style={styles.btnSecondary}>
-          <Text style={[styles.btnSecondaryText, { color: colors.textSecondary }]}>{t('cancel') || 'Later'}</Text>
-        </TouchableOpacity>
-        <TouchableOpacity 
-          onPress={() => {
-            onClose();
-            router.push('/duas');
-          }} 
-          style={[styles.btnPrimary, { backgroundColor: colors.primary }]}
-        >
-          <Text style={styles.btnPrimaryText}>{t('reciteNow') || 'Read Now'}</Text>
-        </TouchableOpacity>
+
+      {/* Actions */}
+      <View style={[styles.actions, isRTL && styles.actionsRTL]}>
+        {isRTL ? (
+          <>
+            <TouchableOpacity 
+              onPress={handlePlayPress} 
+              style={[styles.btnPrimary, { backgroundColor: accentColor || colors.primary }, styles.rowRTL]}
+              activeOpacity={0.8}
+            >
+              <Ionicons name="play" size={15} color="#FFF" style={{ marginLeft: 6 }} />
+              <Text style={styles.btnPrimaryText}>
+                {isAfterPrayers 
+                  ? t('playAfterPrayerDuas', { defaultValue: 'تشغيل الأذكار' })
+                  : (t('reciteNow') || 'اقرأ الآن')
+                }
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity onPress={() => handleClose(-1, 0)} style={styles.btnSecondary} activeOpacity={0.7}>
+              <Text style={[styles.btnSecondaryText, { color: colors.textSecondary }]}>
+                {t('cancel') || 'لاحقاً'}
+              </Text>
+            </TouchableOpacity>
+          </>
+        ) : (
+          <>
+            <TouchableOpacity onPress={() => handleClose(1, 0)} style={styles.btnSecondary} activeOpacity={0.7}>
+              <Text style={[styles.btnSecondaryText, { color: colors.textSecondary }]}>
+                {t('cancel') || 'Later'}
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity 
+              onPress={handlePlayPress} 
+              style={[styles.btnPrimary, { backgroundColor: accentColor || colors.primary }]}
+              activeOpacity={0.8}
+            >
+              <Ionicons name="play" size={15} color="#FFF" style={{ marginRight: 6 }} />
+              <Text style={styles.btnPrimaryText}>
+                {isAfterPrayers 
+                  ? t('playAfterPrayerDuas', { defaultValue: 'Play Duas' })
+                  : (t('reciteNow') || 'Read Now')
+                }
+              </Text>
+            </TouchableOpacity>
+          </>
+        )}
       </View>
     </Animated.View>
   );

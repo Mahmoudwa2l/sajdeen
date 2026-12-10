@@ -1,7 +1,7 @@
 import { StyleSheet, Dimensions } from 'react-native';
 
 const { width } = Dimensions.get('window');
-const LOGO_SIZE = Math.min(width * 0.32, 130);
+const LOGO_SIZE = Math.min(width * 0.35, 130);
 
 export const styles = StyleSheet.create({
   container: {
@@ -12,81 +12,47 @@ export const styles = StyleSheet.create({
     zIndex: 999,
   },
 
-  glow: {
+  /* ── Background Aura Glow ── */
+  auraGlow: {
     position: 'absolute',
-    width: LOGO_SIZE * 2.6,
-    height: LOGO_SIZE * 2.6,
-    borderRadius: LOGO_SIZE * 1.3,
-    backgroundColor: 'rgba(255, 255, 255, 0.25)',
+    width: LOGO_SIZE * 2.4,
+    height: LOGO_SIZE * 2.4,
+    borderRadius: LOGO_SIZE * 1.2,
+    backgroundColor: 'rgba(255, 255, 255, 0.22)',
   },
 
-  ring: {
-    position: 'absolute',
-    width: LOGO_SIZE * 1.6,
-    height: LOGO_SIZE * 1.6,
-    borderRadius: LOGO_SIZE * 0.8,
-    borderWidth: 1.5,
-    borderColor: 'rgba(255, 255, 255, 0.5)',
-  },
-
-  content: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
+  /* ── App Logo Container ── */
   logoWrapper: {
     width: LOGO_SIZE,
     height: LOGO_SIZE,
-    borderRadius: LOGO_SIZE * 0.28,
+    borderRadius: LOGO_SIZE * 0.24,
     overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: '#FFFFFF',
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.2,
-    shadowRadius: 16,
-    elevation: 10,
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.25,
+    shadowRadius: 20,
+    elevation: 12,
   },
 
-  logo: {
-    width: '100%',
-    height: '100%',
-    resizeMode: 'contain',
+  /* ── Logo Image ── */
+  logoImage: {
+    width: LOGO_SIZE,
+    height: LOGO_SIZE,
   },
 
-  title: {
-    marginTop: 28,
-    fontFamily: 'Cairo_700Bold',
-    fontSize: 24,
-    lineHeight: 32,
-    color: '#FFFFFF',
-    textAlign: 'center',
-    includeFontPadding: false,
-  },
-
+  /* ── Tagline ── */
   tagline: {
-    marginTop: 8,
+    marginTop: 36,
     paddingHorizontal: 40,
     fontFamily: 'Cairo_400Regular',
-    fontSize: 14,
-    lineHeight: 20,
-    color: 'rgba(255, 255, 255, 0.85)',
+    fontSize: 15,
+    lineHeight: 22,
+    color: 'rgba(255, 255, 255, 0.9)',
     textAlign: 'center',
     includeFontPadding: false,
-  },
-
-  dotsRow: {
-    position: 'absolute',
-    bottom: 60,
-    flexDirection: 'row',
-    gap: 8,
-  },
-
-  dot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: '#FFFFFF',
+    letterSpacing: 0.3,
   },
 });

@@ -3,148 +3,236 @@ import { StyleSheet, Dimensions } from 'react-native';
 const { width } = Dimensions.get('window');
 
 export const styles = StyleSheet.create({
-  /* ── Sheet animation (matches QiblaModal) ── */
+  /* ── Sheet / Modal ── */
   backdrop: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(0, 0, 0, 0.45)',
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
   },
-  backdropTouch: { flex: 1 },
+  backdropTouch: {
+    flex: 1,
+  },
   sheet: {
     position: 'absolute',
-    left: 0, right: 0, bottom: 0, top: 44,
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    top: 40,
+    borderTopLeftRadius: 32,
+    borderTopRightRadius: 32,
     overflow: 'hidden',
   },
   dragHandle: {
     alignItems: 'center',
-    paddingTop: 12,
-    paddingBottom: 6,
+    paddingTop: 10,
+    paddingBottom: 4,
     width: '100%',
   },
   dragHandleBar: {
-    width: 44,
-    height: 5,
+    width: 40,
+    height: 4.5,
     borderRadius: 2.5,
-    backgroundColor: 'rgba(255,255,255,0.4)',
+    backgroundColor: 'rgba(0,0,0,0.2)',
   },
 
-  /* ── Header ── */
-  container: { flex: 1, alignItems: 'center' },
-  header: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    width: '100%', paddingHorizontal: 16, marginBottom: 12,
-  },
-  rowRTL: { flexDirection: 'row-reverse' },
-  closeBtn: {
-    width: 40, height: 40, borderRadius: 20,
-    backgroundColor: 'rgba(0,0,0,0.22)',
-    alignItems: 'center', justifyContent: 'center',
-  },
-  headerTitle: { color: '#FFF', fontSize: 18, lineHeight: 27, fontWeight: '800' },
-
-  /* Selector Pills (Subhan Allah, Alhamdulillah, etc.) */
-  selectorWrap: {
-    minHeight: 64,
+  /* ── Top Bar ── */
+  topBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     width: '100%',
-    flexGrow: 0,
-    marginVertical: 4,
-  },
-  selectorScroll: {
-    paddingHorizontal: 16,
-    paddingVertical: 6,
-    gap: 8,
-    alignItems: 'center',
-  },
-  selectorPill: {
-    borderRadius: 24,
-    paddingHorizontal: 18,
-    paddingVertical: 10,
-    borderWidth: 1.5,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  selectorText: {
-    fontSize: 14,
-    lineHeight: 22,
-    fontWeight: '700',
-  },
-
-  /* Arabic Dhikr Display */
-  arabicDisplay: {
-    fontFamily: 'Amiri_700Bold',
-    color: '#FFF',
-    fontSize: 34,
-    textAlign: 'center',
-    marginTop: 6,
     paddingHorizontal: 20,
-    paddingTop: 14,
-    paddingBottom: 12,
-    lineHeight: 70,
+    paddingVertical: 6,
   },
-  translitDisplay: {
-    color: 'rgba(255,255,255,0.85)',
-    fontSize: 14,
-    lineHeight: 20,
-    fontStyle: 'italic',
-    textAlign: 'center',
-    marginTop: 0,
-    marginBottom: 6,
+  rowRTL: {
+    flexDirection: 'row-reverse',
   },
-
-  /* Hero Count Display Above Subha */
-  countHeroBox: {
+  closeBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
-    marginVertical: 4,
-    paddingVertical: 4,
   },
-  countHeroNumber: {
-    color: '#FFF',
-    fontSize: 54,
-    fontWeight: '900',
-    lineHeight: 60,
-    letterSpacing: -1,
-    textAlign: 'center',
+  resetBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 14,
   },
-  countHeroTarget: {
-    color: 'rgba(255, 255, 255, 0.65)',
-    fontSize: 18,
+  resetBtnText: {
+    fontSize: 12,
     fontWeight: '600',
   },
-  countHeroHint: {
-    color: 'rgba(255, 255, 255, 0.55)',
-    fontSize: 11,
+  topBarTitle: {
+    fontSize: 15,
     fontWeight: '700',
-    letterSpacing: 0.8,
-    marginTop: 2,
+    letterSpacing: 0.2,
+  },
+
+  /* ── 3-Tier Dhikr Card ── */
+  cardWrapper: {
+    width: '100%',
+    paddingHorizontal: 16,
+    marginTop: 6,
+    marginBottom: 4,
+  },
+  dhikrCard: {
+    width: '100%',
+    borderRadius: 24,
+    borderWidth: 1,
+    paddingVertical: 18,
+    paddingHorizontal: 20,
+    position: 'relative',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.06,
+    shadowRadius: 10,
+    elevation: 2,
+    overflow: 'hidden',
+  },
+  cornerOrnamentTL: {
+    position: 'absolute',
+    top: 8,
+    left: 8,
+  },
+  cornerOrnamentTR: {
+    position: 'absolute',
+    top: 8,
+    right: 8,
+    transform: [{ scaleX: -1 }],
+  },
+  cornerOrnamentBL: {
+    position: 'absolute',
+    bottom: 8,
+    left: 8,
+    transform: [{ scaleY: -1 }],
+  },
+  cornerOrnamentBR: {
+    position: 'absolute',
+    bottom: 8,
+    right: 8,
+    transform: [{ scale: -1 }],
+  },
+  cardInner: {
+    paddingHorizontal: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cardNavBtnLeft: {
+    position: 'absolute',
+    left: 6,
+    top: '50%',
+    marginTop: -16,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 10,
+  },
+  cardNavBtnRight: {
+    position: 'absolute',
+    right: 6,
+    top: '50%',
+    marginTop: -16,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 10,
+  },
+  arabicTextCard: {
+    fontFamily: 'Amiri_700Bold',
+    fontSize: 23,
     textAlign: 'center',
+    lineHeight: 38,
+  },
+  dashedDivider: {
+    width: '80%',
+    borderBottomWidth: 1,
+    borderStyle: 'dashed',
+    marginVertical: 10,
+  },
+  translationCard: {
+    fontSize: 14,
+    textAlign: 'center',
+    lineHeight: 20,
+    fontWeight: '400',
+  },
+  transliterationCard: {
+    fontSize: 13,
+    textAlign: 'center',
+    lineHeight: 19,
+    fontWeight: '500',
   },
 
-  /* Stats Row */
-  statsRow: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
-    marginTop: 8,
-    backgroundColor: 'rgba(255,255,255,0.12)',
-    borderRadius: 20, paddingVertical: 14, paddingHorizontal: 28,
-    borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)',
-    gap: 20,
+  /* ── Counter Readout ── */
+  counterContainer: {
+    width: '100%',
+    paddingHorizontal: 28,
+    marginTop: 14,
+    marginBottom: 4,
+    alignItems: 'flex-start',
   },
-  statBox: { alignItems: 'center', gap: 2 },
-  statVal: { color: '#FFF', fontSize: 20, lineHeight: 28, fontWeight: '800' },
-  statLbl: { color: 'rgba(255,255,255,0.7)', fontSize: 12, lineHeight: 17, fontWeight: '600' },
-  statDivider: { width: 1, height: 32 },
+  counterContainerRTL: {
+    alignItems: 'flex-end',
+  },
+  counterRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+  },
+  mainCountNumber: {
+    fontSize: 46,
+    lineHeight: 50,
+    fontWeight: '900',
+    letterSpacing: -1,
+  },
+  targetCountSlash: {
+    fontSize: 24,
+    lineHeight: 30,
+    fontWeight: '700',
+  },
+  roundLabel: {
+    fontSize: 16,
+    lineHeight: 22,
+    fontWeight: '600',
+    marginTop: 1,
+  },
 
-  /* Controls */
-  controls: {
-    flexDirection: 'row', justifyContent: 'center', alignItems: 'center',
-    marginTop: 16,
+  /* ── Main Bead Area ── */
+  beadArea: {
+    flex: 1,
+    width: '100%',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
-  controlBtn: {
-    flexDirection: 'row', alignItems: 'center', gap: 6,
-    paddingHorizontal: 22, paddingVertical: 11, borderRadius: 20,
-    backgroundColor: 'rgba(255,255,255,0.15)',
-    borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)',
+
+  /* ── Bottom Floating Action Buttons ── */
+  bottomBar: {
+    width: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 28,
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
   },
-  controlBtnText: { color: '#FFF', fontSize: 14, lineHeight: 20, fontWeight: '700' },
+  floatingActionBtn: {
+    width: 52,
+    height: 52,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.12,
+    shadowRadius: 8,
+    elevation: 4,
+  },
 });

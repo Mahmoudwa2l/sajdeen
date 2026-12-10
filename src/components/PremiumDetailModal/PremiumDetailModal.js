@@ -13,7 +13,7 @@ import { useTranslation } from 'react-i18next';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { arBold, arSemi, arReg } from '../../theme/fonts';
 import { STORAGE_KEYS } from '../../constants/storageKeys';
-
+import { RECITERS } from '../ReciterModal/ReciterModal';
 const PREMIUM_KEY = STORAGE_KEYS.PREMIUM;
 const GOLD       = '#D4A017';
 const GOLD_LIGHT = '#F5D76E';
@@ -283,10 +283,10 @@ const PremiumDetailModal = ({ visible, onClose }) => {
                 </View>
                 <View style={[styles.featureTextBlock, isRTL && { alignItems: 'flex-end' }]}>
                   <Text style={[styles.featureTitle, { color: colors.text }, isRTL && [styles.textRTL, arSemi]]}>
-                    {t(f.key)}
+                    {t(f.key, { count: RECITERS.length })}
                   </Text>
                   <Text style={[styles.featureDesc, { color: colors.textSecondary }, isRTL && [styles.textRTL, arReg]]}>
-                    {t(f.descKey)}
+                    {t(f.descKey, { count: RECITERS.length })}
                   </Text>
                 </View>
                 <View style={styles.featureCheck}>

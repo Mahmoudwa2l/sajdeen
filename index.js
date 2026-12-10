@@ -1,9 +1,28 @@
 import 'react-native-gesture-handler';
-import { registerRootComponent } from 'expo';
+import { LogBox } from 'react-native';
 
-import App from './App';
+// Suppress known upstream TrackPlayer sleep timer native stubs warnings on iOS
+LogBox.ignoreLogs([
+  'The objective-c `getSleepTimerProgress',
+  'The objective-c `setSleepTimer',
+  'The objective-c `sleepWhenActiveTrackReachesEnd',
+  'The objective-c `clearSleepTimer',
+  'The `getSleepTimerProgress` JS method will not be available.',
+  'The `setSleepTimer` JS method will not be available.',
+  'The `sleepWhenActiveTrackReachesEnd` JS method will not be available.',
+  'The `clearSleepTimer` JS method will not be available.',
+  /TrackPlayerModule/,
+  /SleepTimer/,
+]);
 
-// registerRootComponent calls AppRegistry.registerComponent('main', () => App);
-// It also ensures that whether you load the app in Expo Go or in a native build,
-// the environment is set up appropriately
-registerRootComponent(App);
+// Import TrackPlayer and service handler FIRST, before registering root component
+import TrackPlayer from 'react-native-track-player';
+import PlaybackService from './service';
+
+// Register background playback service BEFORE AppRegistry/registerRootComponent
+// so native remote command listeners bind cleanly before React tree mounts
+TrackPlayer.registerPlaybackService(() => PlaybackService);
+
+// Import expo-router entry to boot application
+import 'expo-router/entry';
+

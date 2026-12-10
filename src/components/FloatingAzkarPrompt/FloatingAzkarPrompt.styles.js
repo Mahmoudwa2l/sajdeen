@@ -57,10 +57,18 @@ export const styles = StyleSheet.create({
     fontFamily: 'Cairo_400Regular',
     marginBottom: 16,
     lineHeight: 20,
+    width: '100%',
   },
   actions: {
     flexDirection: 'row',
     justifyContent: 'flex-end',
+    alignItems: 'center',
+    gap: 12,
+  },
+  actionsRTL: {
+    flexDirection: 'row-reverse',
+    justifyContent: 'flex-start',
+    alignItems: 'center',
     gap: 12,
   },
   btnSecondary: {
@@ -74,20 +82,27 @@ export const styles = StyleSheet.create({
     fontFamily: 'Cairo_600SemiBold',
   },
   btnPrimary: {
-    paddingVertical: 8,
-    paddingHorizontal: 16,
-    borderRadius: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 9,
+    paddingHorizontal: 18,
+    borderRadius: 12,
   },
   btnPrimaryText: {
     color: '#fff',
     fontSize: 14,
-    fontFamily: 'Cairo_600SemiBold',
+    fontFamily: 'Cairo_700Bold',
+  },
+  headerRTL: {
+    flexDirection: 'row-reverse',
   },
   rowRTL: {
     flexDirection: 'row-reverse',
   },
   textRTL: {
     textAlign: 'right',
+    writingDirection: 'rtl',
   },
 });

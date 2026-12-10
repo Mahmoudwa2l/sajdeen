@@ -5,8 +5,13 @@ import {
   TouchableOpacity,
   StatusBar,
   Dimensions,
+  AppState,
+  Linking,
+  Platform,
 } from 'react-native';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import * as Notifications from 'expo-notifications';
+import * as Location from 'expo-location';
 import { styles } from './PrayerScreen.styles';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
@@ -18,6 +23,7 @@ import IslamicCalendarModal from '../../components/IslamicCalendarModal';
 import ZakatCalculatorModal from '../../components/ZakatCalculatorModal';
 import QiblaModal from '../../components/QiblaModal';
 import PrayerAlertSheet from '../../components/PrayerAlertSheet';
+import PermissionGuideModal from '../../components/PermissionGuideModal';
 import { SunPath } from '../../components/SunPath/SunPath';
 import { DateSelector } from '../../components/DateSelector/DateSelector';
 import { toHijri, HIJRI_MONTHS } from '../../utils/hijriUtils';
@@ -128,6 +134,58 @@ const PrayerScreen = () => {
   const [status, setStatus] = useState(() => getPrayerStatus(FALLBACK_TIMES));
   const [selectedDate, setSelectedDate] = useState(new Date());
 
+  /* Notification permission state */
+  const [notifDenied, setNotifDenied] = useState(false);
+  const [notifDismissed, setNotifDismissed] = useState(false);
+
+  /* Location permission state */
+  const [locDenied, setLocDenied] = useState(false);
+  const [locDismissed, setLocDismissed] = useState(false);
+
+  const appState = useRef(AppState.currentState);
+
+  const checkPermissions = async () => {
+    try {
+      const { status: notifStatus } = await Notifications.getPermissionsAsync();
+      setNotifDenied(notifStatus !== 'granted');
+    } catch (e) {}
+    try {
+      const { status: locStatus } = await Location.getForegroundPermissionsAsync();
+      setLocDenied(locStatus !== 'granted');
+    } catch (e) {}
+  };
+
+  useEffect(() => {
+    checkPermissions();
+    const sub = AppState.addEventListener('change', (nextState) => {
+      if (appState.current.match(/inactive|background/) && nextState === 'active') {
+        checkPermissions();
+      }
+      appState.current = nextState;
+    });
+    return () => sub.remove();
+  }, []);
+
+  const handleEnableNotifications = async () => {
+    const { status: permStatus, canAskAgain } = await Notifications.getPermissionsAsync();
+    if (permStatus === 'denied' && !canAskAgain) {
+      setGuideType('notification');
+    } else {
+      const { status: newStatus } = await Notifications.requestPermissionsAsync();
+      setNotifDenied(newStatus !== 'granted');
+    }
+  };
+
+  const handleEnableLocation = async () => {
+    const { status: permStatus, canAskAgain } = await Location.getForegroundPermissionsAsync();
+    if (permStatus === 'denied' && !canAskAgain) {
+      setGuideType('location');
+    } else {
+      const { status: newStatus } = await Location.requestForegroundPermissionsAsync();
+      setLocDenied(newStatus !== 'granted');
+    }
+  };
+
   const isToday = selectedDate.toDateString() === new Date().toDateString();
 
   const displayTimes = (!isToday && coords)
@@ -170,6 +228,7 @@ const PrayerScreen = () => {
   const [calendarVisible, setCalendarVisible] = useState(false);
   const [zakatVisible,    setZakatVisible]    = useState(false);
   const [qiblaVisible,    setQiblaVisible]    = useState(false);
+  const [guideType,       setGuideType]       = useState(null);
 
   const PRAYERS = buildPrayers(displayTimes);
 
@@ -256,6 +315,132 @@ const PrayerScreen = () => {
         {/* ═══════ CONTENT ═══════ */}
         <View style={[styles.content, { backgroundColor: colors.background }]}>
 
+          {/* Notification permission reminder */}
+          {notifDenied && !notifDismissed && (
+            <View style={{
+              flexDirection: isRTL ? 'row-reverse' : 'row',
+              alignItems: 'center',
+              backgroundColor: colors.surface,
+              borderRadius: 20,
+              padding: 14,
+              marginBottom: 14,
+              gap: 12,
+              borderWidth: 1,
+              borderColor: colors.primary + '30',
+              shadowColor: colors.cardShadow,
+              shadowOffset: { width: 0, height: 4 },
+              shadowOpacity: 0.08,
+              shadowRadius: 10,
+              elevation: 3,
+            }}>
+              <View style={{
+                width: 42, height: 42, borderRadius: 14,
+                backgroundColor: colors.primary + '18',
+                alignItems: 'center', justifyContent: 'center',
+              }}>
+                <Ionicons name="notifications-off" size={22} color={colors.primary} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={{
+                  fontSize: 13, fontWeight: '700', color: colors.text,
+                  textAlign: isRTL ? 'right' : 'left',
+                }}>
+                  {t('notifDisabledTitle', { defaultValue: 'Notifications Disabled' })}
+                </Text>
+                <Text style={{
+                  fontSize: 11, color: colors.textSecondary, marginTop: 2,
+                  textAlign: isRTL ? 'right' : 'left',
+                }}>
+                  {t('notifDisabledMsg', { defaultValue: 'Enable notifications to never miss a prayer time.' })}
+                </Text>
+              </View>
+              <View style={{ alignItems: 'center', gap: 6 }}>
+                <TouchableOpacity
+                  onPress={handleEnableNotifications}
+                  style={{
+                    backgroundColor: colors.primary,
+                    borderRadius: 12,
+                    paddingHorizontal: 14,
+                    paddingVertical: 8,
+                  }}
+                  activeOpacity={0.8}
+                >
+                  <Text style={{ fontSize: 11, fontWeight: '700', color: '#FFF' }}>
+                    {t('enableNotif', { defaultValue: 'Enable' })}
+                  </Text>
+                </TouchableOpacity>
+                <TouchableOpacity onPress={() => setNotifDismissed(true)} activeOpacity={0.6}>
+                  <Text style={{ fontSize: 10, color: colors.textSecondary }}>
+                    {t('dismiss', { defaultValue: 'Dismiss' })}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          )}
+
+          {/* Location permission reminder */}
+          {locDenied && !locDismissed && (
+            <View style={{
+              flexDirection: isRTL ? 'row-reverse' : 'row',
+              alignItems: 'center',
+              backgroundColor: colors.surface,
+              borderRadius: 20,
+              padding: 14,
+              marginBottom: 14,
+              gap: 12,
+              borderWidth: 1,
+              borderColor: colors.primary + '30',
+              shadowColor: colors.cardShadow,
+              shadowOffset: { width: 0, height: 4 },
+              shadowOpacity: 0.08,
+              shadowRadius: 10,
+              elevation: 3,
+            }}>
+              <View style={{
+                width: 42, height: 42, borderRadius: 14,
+                backgroundColor: colors.primary + '18',
+                alignItems: 'center', justifyContent: 'center',
+              }}>
+                <Ionicons name="location-outline" size={22} color={colors.primary} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={{
+                  fontSize: 13, fontWeight: '700', color: colors.text,
+                  textAlign: isRTL ? 'right' : 'left',
+                }}>
+                  {t('locDisabledTitle', { defaultValue: 'Location Disabled' })}
+                </Text>
+                <Text style={{
+                  fontSize: 11, color: colors.textSecondary, marginTop: 2,
+                  textAlign: isRTL ? 'right' : 'left',
+                }}>
+                  {t('locDisabledMsg', { defaultValue: 'Enable location for accurate prayer times for your area.' })}
+                </Text>
+              </View>
+              <View style={{ alignItems: 'center', gap: 6 }}>
+                <TouchableOpacity
+                  onPress={handleEnableLocation}
+                  style={{
+                    backgroundColor: colors.primary,
+                    borderRadius: 12,
+                    paddingHorizontal: 14,
+                    paddingVertical: 8,
+                  }}
+                  activeOpacity={0.8}
+                >
+                  <Text style={{ fontSize: 11, fontWeight: '700', color: '#FFF' }}>
+                    {t('enableLoc', { defaultValue: 'Enable' })}
+                  </Text>
+                </TouchableOpacity>
+                <TouchableOpacity onPress={() => setLocDismissed(true)} activeOpacity={0.6}>
+                  <Text style={{ fontSize: 10, color: colors.textSecondary }}>
+                    {t('dismiss', { defaultValue: 'Dismiss' })}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          )}
+
           {/* Prayer rows */}
           <View style={styles.prayerList}>
             {PRAYERS.map((prayer, i) => (
@@ -300,6 +485,7 @@ const PrayerScreen = () => {
       <IslamicCalendarModal visible={calendarVisible} onClose={() => setCalendarVisible(false)} />
       <ZakatCalculatorModal visible={zakatVisible} onClose={() => setZakatVisible(false)} />
       <QiblaModal visible={qiblaVisible} onClose={() => setQiblaVisible(false)} />
+      <PermissionGuideModal visible={guideType !== null} type={guideType || 'location'} onClose={() => setGuideType(null)} />
     </View>
   );
 };

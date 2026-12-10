@@ -219,14 +219,17 @@ const PrayerAlertSheet = ({ triggerVariant = 'pill' }) => {
   }, [open, stopAudio]);
 
   const selectSound = async (soundItem) => {
+    // Always select the sound
     const next = { ...state, sound: soundItem.id };
     persist(next);
 
+    // If already playing this sound, stop it
     if (playingId === soundItem.id) {
       await stopAudio();
       return;
     }
 
+    // Stop any currently playing sound first
     await stopAudio();
     setLoadingId(soundItem.id);
 
@@ -237,7 +240,8 @@ const PrayerAlertSheet = ({ triggerVariant = 'pill' }) => {
         interruptionMode: 'doNotMix',
       });
 
-      const player = createAudioPlayer(soundItem.asset, { downloadFirst: true });
+      const player = createAudioPlayer(soundItem.asset);
+      
       player.addListener('playbackStatusUpdate', (status) => {
         if (status.didJustFinish) {
           setPlayingId(null);
@@ -246,12 +250,21 @@ const PrayerAlertSheet = ({ triggerVariant = 'pill' }) => {
       });
       
       soundRef.current = player;
-      player.play();
       
-      setPlayingId(soundItem.id);
-      setLoadingId(null);
+      // Small delay to let the player initialize before playing
+      setTimeout(() => {
+        try {
+          player.play();
+          setPlayingId(soundItem.id);
+          setLoadingId(null);
+        } catch (err) {
+          console.error('Failed to play Azan:', err);
+          setLoadingId(null);
+          setPlayingId(null);
+        }
+      }, 100);
     } catch (e) {
-      console.error('Failed to play Azan:', e);
+      console.error('Failed to create Azan player:', e);
       setLoadingId(null);
       setPlayingId(null);
     }

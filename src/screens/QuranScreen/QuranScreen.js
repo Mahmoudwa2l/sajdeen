@@ -3,6 +3,9 @@ import {
   View, Text, FlatList, StatusBar,
   ActivityIndicator, TouchableOpacity, SectionList, Dimensions
 } from 'react-native';
+import { useSharedValue } from 'react-native-reanimated';
+import { FlatList as GHFlatList } from 'react-native-gesture-handler';
+
 import { styles } from './QuranScreen.styles';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
@@ -14,13 +17,18 @@ import SearchBar from '../../components/SearchBar';
 import TabSelector from '../../components/TabSelector';
 import SurahListItem from '../../components/SurahListItem';
 import SurahScreen from '../SurahScreen';
+import MemorizeQuranScreen from '../MemorizeQuranScreen';
+import ModeSwitchPullGesture from '../../components/ModeSwitchPullGesture';
+import ModeSwitchTipModal from '../../components/ModeSwitchTipModal/ModeSwitchTipModal';
 import useChapters from '../../hooks/useChapters';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
-  getChapters, getBookmarks, removeBookmark, getLastRead
+  getChapters, getBookmarks, removeBookmark, getLastRead, subscribeToBookmarks
 } from '../../services/quranStorage';
 import { GenericListItem } from '../../components/GenericListItem';
 import { formatNumber } from '../../utils/formatUtils';
 import juzData from '../../data/juzData';
+import { useQuranPlayerContext } from '../../utils/QuranPlayerContext';
 
 const { width: screenWidth } = Dimensions.get('window');
 const SURAH_ITEM_HEIGHT = 72;
@@ -41,6 +49,61 @@ const QuranScreen = () => {
   const searchInputRef = useRef(null);
   const isRTL = ['ar', 'ur'].includes(i18n.language);
 
+  // Listen for floating mini-player navigation requests
+  const player = useQuranPlayerContext();
+  useEffect(() => {
+    if (player.pendingNavigate) {
+      const { surahNumber, ayahIndex } = player.pendingNavigate;
+      player.setPendingNavigate(null);
+      if (surahNumber) {
+        setSelectedSurahId(surahNumber);
+        // ayahIndex is 0-based track index; ayah numbers are 1-based
+        setSelectedAyahNumber(ayahIndex != null ? ayahIndex + 1 : null);
+      }
+    }
+  }, [player.pendingNavigate]);
+
+  // ─── Memorization Mode (managed here, passed to SurahScreen) ────
+  const [quranMode, setQuranMode] = useState('reading'); // 'reading' | 'memorization'
+  const isAtTop = useSharedValue(true);
+  const surahScrollRef = useRef(null);
+
+  const [hasSeenModeSwitchTip, setHasSeenModeSwitchTip] = useState(true);
+  const [isTipModalVisible, setIsTipModalVisible] = useState(false);
+
+  useEffect(() => {
+    const loadTipPref = async () => {
+      try {
+        const val = await AsyncStorage.getItem('hasSeenModeSwitchTip');
+        if (val !== 'true') {
+          setHasSeenModeSwitchTip(false);
+        }
+      } catch (e) {}
+    };
+    loadTipPref();
+  }, []);
+
+  const handleDismissTip = async () => {
+    setIsTipModalVisible(false);
+    setHasSeenModeSwitchTip(true);
+    try {
+      await AsyncStorage.setItem('hasSeenModeSwitchTip', 'true');
+    } catch (e) {}
+  };
+
+  const handleModeSwitch = useCallback(() => {
+    setQuranMode((prev) => prev === 'reading' ? 'memorization' : 'reading');
+  }, []);
+
+  const handleBackFromMemorize = useCallback(() => {
+    setQuranMode('reading');
+  }, []);
+
+  const handleOpenSurahFromMemorize = useCallback((surahId) => {
+    setSelectedAyahNumber(null);
+    setSelectedSurahId(surahId);
+  }, []);
+
   const { chapters, allChapters, loading, error, search, setSearch } = useChapters();
 
   const [lastRead, setLastRead] = useState(null);
@@ -59,10 +122,21 @@ const QuranScreen = () => {
   const [filteredBookmarks, setFilteredBookmarks] = useState([]);
 
   useEffect(() => {
+    getBookmarks().then((data) => {
+      setBookmarks(data);
+      setFilteredBookmarks(data);
+    }).catch(() => {});
+
+    const unsubscribe = subscribeToBookmarks((data) => {
+      setBookmarks(data);
+    });
+    return () => unsubscribe();
+  }, []);
+
+  useEffect(() => {
     if (activeTab === 'bookmarks') {
       getBookmarks().then((data) => {
         setBookmarks(data);
-        setFilteredBookmarks(data);
       }).catch(() => {});
     }
   }, [activeTab]);
@@ -374,28 +448,84 @@ const QuranScreen = () => {
 
     // ── Surah tab (default) ───────────────────
     return (
-      <FlatList
-        data={chapters}
-        renderItem={renderSurah}
-        keyExtractor={(item) => item.number.toString()}
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={[styles.listContent, { paddingBottom: insets.bottom + 90 }]}
-        getItemLayout={getItemLayout}
-        initialNumToRender={15}
-        maxToRenderPerBatch={10}
-        windowSize={5}
-        removeClippedSubviews={true}
-        ListEmptyComponent={
-          <View style={styles.center}>
-            <Ionicons name="search-outline" size={40} color={colors.textSecondary} />
-            <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
-              {t('noResults')}
-            </Text>
-          </View>
-        }
-      />
+      <ModeSwitchPullGesture
+        isAtTop={isAtTop}
+        currentMode={quranMode}
+        onModeSwitch={handleModeSwitch}
+        scrollRef={surahScrollRef}
+      >
+        <GHFlatList
+          ref={surahScrollRef}
+          data={chapters}
+          renderItem={renderSurah}
+          keyExtractor={(item) => item.number.toString()}
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={[styles.listContent, { paddingBottom: insets.bottom + 90 }]}
+          getItemLayout={getItemLayout}
+          initialNumToRender={15}
+          maxToRenderPerBatch={10}
+          windowSize={5}
+          removeClippedSubviews={true}
+          bounces={false}
+          overScrollMode="never"
+          onScroll={(e) => {
+            const y = e.nativeEvent.contentOffset.y;
+            isAtTop.value = y <= 2;
+          }}
+          scrollEventThrottle={16}
+          ListEmptyComponent={
+            <View style={styles.center}>
+              <Ionicons name="search-outline" size={40} color={colors.textSecondary} />
+              <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
+                {t('noResults')}
+              </Text>
+            </View>
+          }
+        />
+      </ModeSwitchPullGesture>
     );
   };
+
+  // ── Memorization Mode: render MemorizeQuranScreen ──
+  if (quranMode === 'memorization') {
+    return (
+      <View style={[styles.container, { backgroundColor: colors.background }]}>
+        <MemorizeQuranScreen
+          onBack={handleBackFromMemorize}
+          allChapters={allChapters}
+          onOpenSurah={handleOpenSurahFromMemorize}
+          scrollRef={surahScrollRef}
+          isAtTop={isAtTop}
+          currentMode={quranMode}
+          onModeSwitch={handleModeSwitch}
+          onScroll={(e) => {
+            const y = e.nativeEvent.contentOffset.y;
+            isAtTop.value = y <= 2;
+          }}
+        />
+
+        {/* ── Surah reader modal — available in memorization mode too ─── */}
+        {selectedSurahId !== null && (
+          <SurahScreen
+            visible={true}
+            surahNumber={selectedSurahId}
+            initialAyahNumber={selectedAyahNumber}
+            onClose={() => {
+              setSelectedSurahId(null);
+              setSelectedAyahNumber(null);
+            }}
+            onNavigate={(num) => {
+              setSelectedAyahNumber(null);
+              setSelectedSurahId(num);
+            }}
+            allChapters={allChapters}
+            quranMode={quranMode}
+            onModeSwitch={handleModeSwitch}
+          />
+        )}
+      </View>
+    );
+  }
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background, paddingTop: insets.top }]}>
@@ -410,6 +540,14 @@ const QuranScreen = () => {
           {t('alQuran')}
         </Text>
         <View style={[styles.headerIcons, isRTL && styles.headerIconsRTL]}>
+          {!hasSeenModeSwitchTip && (
+            <TouchableOpacity 
+              style={[styles.iconButton, { backgroundColor: isDark ? colors.surfaceElevated : '#FFFFFF', marginRight: 8 }]} 
+              onPress={() => setIsTipModalVisible(true)}
+            >
+              <Ionicons name="information" size={20} color={colors.primary} />
+            </TouchableOpacity>
+          )}
           <TouchableOpacity 
             style={[styles.iconButton, { backgroundColor: isDark ? colors.surfaceElevated : '#FFFFFF' }, activeTab === 'bookmarks' && { shadowColor: colors.primary, elevation: 4 }]} 
             onPress={() => setActiveTab(activeTab === 'bookmarks' ? 'surah' : 'bookmarks')}
@@ -462,8 +600,17 @@ const QuranScreen = () => {
             setSelectedSurahId(num);
           }}
           allChapters={allChapters}
+          quranMode={quranMode}
+          onModeSwitch={handleModeSwitch}
         />
       )}
+
+      {/* ── Mode Switch Tip Modal ─── */}
+      <ModeSwitchTipModal
+        visible={isTipModalVisible}
+        onClose={() => setIsTipModalVisible(false)}
+        onDismissForever={handleDismissTip}
+      />
     </View>
   );
 };

@@ -52,6 +52,11 @@ export const DEFAULT_NOTIF_SETTINGS = {
   azkarMorningMinute: 0,
   azkarEveningHour: 17,
   azkarEveningMinute: 0,
+
+  // Streak reminder
+  streakReminderEnabled: true,
+  streakReminderHour: 21,   // 9:00 PM
+  streakReminderMinute: 0,
 };
 
 // Athan sound file mapping
@@ -300,6 +305,37 @@ export async function scheduleAzkarNotifications(settings, lang = 'en') {
   });
 }
 
+// ─── Schedule Streak Reminder notification ─────────────────────
+export async function scheduleStreakReminderNotification(settings, lang = 'en') {
+  await Notifications.cancelScheduledNotificationAsync('streak_reminder').catch(() => {});
+  if (!settings.streakReminderEnabled) return;
+  await ensureChannel();
+
+  const isAr = lang === 'ar';
+  await Notifications.scheduleNotificationAsync({
+    identifier: 'streak_reminder',
+    content: {
+      title: isAr ? '🔥 لا تفقد سلسلتك!' : '🔥 Don\'t lose your streak!',
+      body:  isAr
+        ? 'لا تزال لديك صلوات لم تُسجَّل اليوم. سجّلها للحفاظ على سلسلتك!'
+        : 'You still have unlogged prayers today. Log them to keep your streak alive!',
+      sound: 'default',
+      data: { type: 'streak_reminder' },
+      ...(Platform.OS === 'android' && { channelId: 'reminders' }),
+    },
+    trigger: {
+      type: Notifications.SchedulableTriggerInputTypes.DAILY,
+      hour:   settings.streakReminderHour ?? 21,
+      minute: settings.streakReminderMinute ?? 0,
+    },
+  });
+}
+
+// ─── Cancel streak reminder (called when all prayers logged) ───
+export async function cancelStreakReminder() {
+  await Notifications.cancelScheduledNotificationAsync('streak_reminder').catch(() => {});
+}
+
 // ─── Master scheduler: schedule everything at once ────────────
 export async function scheduleAllNotifications(prayerTimes, settings, lang = 'en') {
   const granted = await requestNotificationPermission();
@@ -309,6 +345,7 @@ export async function scheduleAllNotifications(prayerTimes, settings, lang = 'en
   await scheduleKhatmaNotification(settings, lang);
   await scheduleKahfNotification(settings, lang);
   await scheduleAzkarNotifications(settings, lang);
+  await scheduleStreakReminderNotification(settings, lang);
 }
 
 // ─── DEBUG: Test All Notifications Immediately ──────────────────

@@ -12,8 +12,10 @@ struct StreakProvider: TimelineProvider {
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<StreakEntry>) -> Void) {
         let entry = WidgetStore.streak()
-        // Refresh every 1 hour
-        let nextUpdate = Calendar.current.date(byAdding: .hour, value: 1, to: Date()) ?? Date()
+        // Refresh every 15 minutes as a fallback.
+        // The main app also triggers an immediate reload via
+        // WidgetCenter.shared.reloadTimelines(ofKind:) whenever streak data changes.
+        let nextUpdate = Calendar.current.date(byAdding: .minute, value: 15, to: Date()) ?? Date()
         let timeline = Timeline(entries: [entry], policy: .after(nextUpdate))
         completion(timeline)
     }
@@ -140,7 +142,7 @@ struct StreakWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: StreakProvider()) { entry in
             StreakWidgetEntryView(entry: entry)
-                .widgetURL(URL(string: "sajdeen://streak"))
+                .widgetURL(URL(string: "sajdeen://index"))
         }
         .configurationDisplayName("Reading Streak")
         .description("Track your daily Quran reading and prayer streak.")
@@ -159,6 +161,6 @@ struct StreakWidgetEntryView: View {
             default:           StreakSmallView(entry: entry)
             }
         }
-        .widgetURL(URL(string: "sajdeen://streak"))
+        .widgetURL(URL(string: "sajdeen://index"))
     }
 }
