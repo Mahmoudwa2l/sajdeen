@@ -8,14 +8,14 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
-    "backgroundColor": "#1A9B8A",
+    "backgroundColor": "#01776C",
     "splash": {
-      "image": "./assets/splash.png",
-      "resizeMode": "cover",
-      "backgroundColor": "#1A9B8A"
+      "image": "./assets/splash-logo.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#01776C"
     },
     "assetBundlePatterns": [
-      "**/*"
+      "assets/**/*"
     ],
     "ios": {
       "supportsTablet": true,
@@ -24,9 +24,8 @@
       "buildNumber": "15",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
-        "NSLocationWhenInUseUsageDescription": "Sajdeen requires your location to calculate accurate daily prayer times and Qibla direction.",
-        "NSLocationAlwaysAndWhenInUseUsageDescription": "Sajdeen requires your location to calculate accurate daily prayer times and Qibla direction.",
-        "NSLocationAlwaysUsageDescription": "Sajdeen requires your location to calculate accurate daily prayer times and Qibla direction.",
+        "NSLocationWhenInUseUsageDescription": "Sajdeen needs your location to calculate accurate prayer times and show the Qibla direction.",
+        "NSPhotoLibraryAddUsageDescription": "Sajdeen needs permission to save verse images to your photo library.",
         "UIBackgroundModes": [
           "audio"
         ],
@@ -52,24 +51,19 @@
       "versionCode": 15,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#ffffff"
+        "backgroundColor": "#01776C"
       },
       "package": "com.mahmoudbadr.sajdeen",
       "permissions": [
-        "ACCESS_COARSE_LOCATION",
-        "ACCESS_FINE_LOCATION",
-        "POST_NOTIFICATIONS",
-        "RECEIVE_BOOT_COMPLETED",
-        "VIBRATE",
-        "FOREGROUND_SERVICE",
-        "FOREGROUND_SERVICE_MEDIA_PLAYBACK",
-        "WAKE_LOCK",
         "android.permission.ACCESS_COARSE_LOCATION",
         "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.RECEIVE_BOOT_COMPLETED",
+        "android.permission.VIBRATE",
         "android.permission.FOREGROUND_SERVICE",
-        "android.permission.FOREGROUND_SERVICE_LOCATION",
         "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
-        "android.permission.WAKE_LOCK"
+        "android.permission.WAKE_LOCK",
+        "android.permission.MODIFY_AUDIO_SETTINGS"
       ]
     },
     "web": {
@@ -80,11 +74,10 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Sajdeen needs your location to determine the Qibla direction.",
-          "isAndroidForegroundServiceEnabled": true
+          "locationWhenInUsePermission": "Sajdeen needs your location to calculate accurate prayer times and show the Qibla direction.",
+          "isAndroidForegroundServiceEnabled": false
         }
       ],
-      "expo-sensors",
       [
         "expo-notifications",
         {
@@ -92,14 +85,38 @@
             "./assets/sounds/azan_default.wav",
             "./assets/sounds/azan_makkah.wav",
             "./assets/sounds/azan_madinah.wav",
+            "./assets/sounds/azan_alaqsa.wav",
             "./assets/sounds/azan_mishary.wav"
           ]
+        }
+      ],
+      [
+        "expo-media-library",
+        {
+          "photosPermission": false,
+          "savePhotosPermission": "Sajdeen needs permission to save verse images to your photo library.",
+          "granularPermissions": ["photo"]
         }
       ],
       "@bacons/apple-targets",
       "expo-font",
       "expo-asset",
-      "expo-splash-screen",
+      "expo-audio",
+      "expo-sharing",
+      "expo-status-bar",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#01776C",
+          "image": "./assets/splash-logo.png",
+          "imageWidth": 220,
+          "resizeMode": "contain",
+          "dark": {
+            "backgroundColor": "#01776C",
+            "image": "./assets/splash-logo.png"
+          }
+        }
+      ],
       "expo-secure-store",
       [
         "expo-build-properties",
@@ -107,12 +124,25 @@
           "ios": {
             "deploymentTarget": "16.4",
             "useFrameworks": "static"
+          },
+          "android": {
+            "enableMinifyInReleaseBuilds": true,
+            "enableShrinkResourcesInReleaseBuilds": true,
+            "enableBundleCompression": true
           }
         }
       ],
       "expo-router",
       "./plugins/withWidgetReloader",
-      "./plugins/withAndroidPrayerWidget"
+      "./plugins/withAndroidPrayerWidget",
+      [
+        "@sentry/react-native/expo",
+        {
+          "url": "https://de.sentry.io/",
+          "organization": "sajdeen",
+          "project": "sajdeen"
+        }
+      ]
     ],
     "extra": {
       "router": {},
@@ -135,7 +165,8 @@
           }
         },
         "projectId": "e8122b73-696a-4fdc-9724-7a3a2269b927"
-      }
+      },
+      "privacyPolicyUrl": "https://mahmoudwa2l.github.io/sajdeen/privacy-policy.html"
     }
   }
 }
