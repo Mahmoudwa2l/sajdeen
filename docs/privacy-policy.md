@@ -1,6 +1,6 @@
 # Privacy Policy for Sajdeen
 
-**Last updated:** December 12, 2026
+**Last updated:** December 12, 2026 (rev. 2)
 
 This Privacy Policy explains how Sajdeen (“we”, “us”, or “our”) collects, uses, and shares information when you use the Sajdeen mobile application (the “App”).
 
@@ -64,11 +64,13 @@ We configure Sentry not to send unnecessary personally identifying profile data.
 
 ### 2.6 Network requests to content providers
 
-When you use online features (for example, Quran verses, recitations, prayer-time helpers, or Qibla helpers), the App may send technical requests to third-party content/API providers. Those requests can include:
+When you use online features (for example, Quran verses, recitations, reciter portraits, prayer-time helpers, or Qibla helpers), the App may send technical requests to third-party content/API and media providers. Those requests can include:
 
 - Your IP address and standard device/network headers (as with any internet request)  
 - Coordinates or location-derived values needed to return prayer times / Qibla, when you have granted location permission  
 - Requested content identifiers (for example, surah/ayah or reciter identifiers)
+
+Reciter portrait images may be loaded from Quran content CDNs (including services such as Quran.com / Qurancdn and Quranhub). Those providers process the request like any normal image download and are not used by Us for advertising or cross-app tracking.
 
 We do not sell this information.
 
@@ -117,7 +119,7 @@ We may share limited information with:
 ### 5.1 Service providers
 
 - **Sentry** — crash and performance diagnostics  
-- **Content / API providers** used to fetch Quran content, audio, prayer times, or Qibla data when those features are used online  
+- **Content / API / media providers** used to fetch Quran content, audio, reciter portraits, prayer times, or Qibla data when those features are used online  
 - **Apple App Store / Google Play** — as needed for distribution, payments (if any), and platform services  
 
 These providers process data on our behalf or as independent controllers for their platform services, and only as needed to operate the App.
